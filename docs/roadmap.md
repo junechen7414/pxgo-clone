@@ -10,11 +10,17 @@
 | 完成 | Swagger UI／H2 Console／banner | local-dev兩個網頁均已真Edge操作；同執行中DB查詢、Console登入中正常關閉與檔案釋放通過 |
 | 完成 | OpenAPI 單一 HTTP 契約 | 移除重複規格檔，產生文件與HTTP一致性測試通過；只保留操作與實測證據 |
 | 完成 | 後端提交／CI | `984c1c8` 與 hosted CI SHA 一致；下載XML確認19 tests全通過，沒有合併main |
-| 進行中 | 獨立 CI 維護 | 已核對穩定版與完整SHA，選basic cache、CI加Javadoc；待本維護提交推送後的hosted驗證 |
-| 進行中 | workflow 與提交規範 | 已整理 CONTRIBUTING 與 docs/ci.md：來源可取原則、Conventional Commits及單一快取責任；與CI維護一起提交，不搬舊副作用 |
-| 等待 CI 維護與規範 | 里程碑與 compact | 核對分支／提交／CI／未完成事項後，同 session compact；compact 不等於 commit 或備份 |
+| 完成 | 獨立 CI 維護 | `8bcbd9c` 已推送，CI run `46349058932` 的19項測試、Javadoc、打包與報告上傳成功；Basic cache實際為唯讀且0還原／0保存 |
+| 完成 | workflow 與提交規範 | CONTRIBUTING 與 docs/ci.md 已隨獨立CI維護提交，保留來源可取原則、Conventional Commits及單一快取責任，不搬舊副作用 |
+| 已備妥，建議此時執行 | 里程碑與 compact | 狀態與下一步已留本頁；後端與CI維護均已推送驗證，可在同session compact後規劃前端。尚未替使用者執行compact，也不把它當備份 |
 | 等待前項與新計畫 | 前端最小架構、選型與接後端 | 商品／現價 → 選數量 → 確認送單 → 逐項結果 → 原意圖重試／查詢；規劃框架／建置、目錄／狀態責任、開發proxy、OpenAPI整合與必要商品讀取端點。先畫流程再選最小架構，不默默開始實作 |
 | 與前端規劃一起討論 | 回傳結構與錯誤呈現 | 以真畫面需求檢視兩層code／message、errors[]與成功DTO；本次只保留待議，不把現行格式視為不可調整 |
+
+## Compact 後從這裡接續
+
+先讀 [CONTRIBUTING](../CONTRIBUTING.md)、本頁與 [backend README](../backend/README.md)。後端提交 `984c1c8` 與 CI 維護 `8bcbd9c` 均已推送並通過各自 CI；證據分別在 [送單驗證](purchase-submission-verification.md) 與 [CI 說明](ci.md)。未合併 main、未選前端框架或建立前端。
+
+下一步是**前端最小架構的計畫與討論**，不是直接寫前端。先設計正常／結果不明／重試的使用者流程，再評估最小選型與狀態責任；目前缺商品／現價讀取入口。回應格式（兩層 code／message 與 errors）留此步共同檢視，不在 CI 維護時擅改。前述兩項對應待辦 #30／#32；即使工具任務未還原，也以這些未完成事項接續。
 
 ## 不變的界線
 

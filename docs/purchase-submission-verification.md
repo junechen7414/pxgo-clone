@@ -126,4 +126,4 @@
 - 先前 [骨架 CI](backend-bootstrap-verification.md) 只驗證 `30bf530`，本次業務證據以本節的 `984c1c8` 與其 run 為準。
 - H2 2.5.252 新於 Flyway 宣告已驗證的2.3.232，警告仍在；本機migration／validate／upgrade通過不等於官方正式驗證整組版本。未自行pin／降版以隱藏警告。
 - 尚未驗證負載容量、完整HTTP過載控制、所有5秒交易timeout路徑、崩潰／斷電復原、重要資料備份還原、多後端實例、正式認證／授權或人工作業競態。2秒鎖等待與5秒交易timeout設定不是端到端SLA。
-- source兩repo／既有Oracle資源／ignored.env均未修改；三份歷史HTML及V1原檔保持不動。Actions版本升級與正式提交規範只是另案建議，本次不順便更動workflow。
+- source兩repo／既有Oracle資源／ignored.env均未修改；三份歷史HTML及V1原檔保持不動。Actions升級與精簡提交規範已另以 `8bcbd9c` 完成，獨立CI證據見 [CI說明](ci.md#已驗證的維護提交)，沒有混改業務程式。

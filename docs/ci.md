@@ -44,6 +44,15 @@ Node24是action本身的執行環境，不改應用Java25。Hosted Ubuntu管理r
 
 採完整SHA固定不等於永不維護；每次更新先核對官方release／migration及tag所指commit，再以獨立CI變更重驗。不新增未有需求的自動更新工具；未來需要時可再評估Dependabot。
 
+## 已驗證的維護提交
+
+2026-11-30，維護提交 [`8bcbd9c168f82ccacef6845af51eb74debe31d62`](https://github.com/junechen7414/pxgo-clone/commit/8bcbd9c168f82ccacef6845af51eb74debe31d62) 對應 [Backend CI run 46349058932](https://github.com/junechen7414/pxgo-clone/actions/runs/46349058932) 為 **success**，head SHA 一致。
+
+- 四個鎖定 SHA 的 Actions、`check bootJar javadoc` 與報告上傳均成功；Gradle 顯示 **BUILD SUCCESSFUL in 53s，7 tasks 實際執行**，日誌確認 Javadoc task 已執行。
+- 下載該 run 的 XML 核對：**5 suites、19 tests、0 failures／errors／skipped**。HTML／XML artifact 已上傳，保留至2026-12-14。
+- 快取實際為 **Basic (read-only)，0 restored／0 saved**；工作分支沒有可還原項目，沒有將成功誤稱為 cache hit。Build Scan 未發布，dependency graph 關閉。
+- 以上證據只對應該維護提交；後續記錄結果的 docs-only 提交不在 path filter 內，不會因此重跑，也不冒稱是同一次驗證。PR／fork 與 cache-write 路徑仍未實測。
+
 ## 官方依據
 
 - [setup-gradle v6：快取責任](https://github.com/gradle/actions/blob/v6.4.1/docs/setup-gradle.md)／[basic與enhanced實作授權](https://github.com/gradle/actions/blob/v6.4.1/DISTRIBUTION.md)
