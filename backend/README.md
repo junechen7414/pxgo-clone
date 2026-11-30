@@ -119,4 +119,4 @@ H2 只有一個 JVM 能直接開同一份檔案；Console 例外在於它就在�
 
 V1／V2 已存在資料不重設；以新 migration 演進，不改已套用檔、不 clean／baseline／刪 DB。後續仍需備份還原、正式認證及人工作業設計。
 
-CI 僅測試與打包；不發布 image、dispatch 或改其他 repo。跨階段待辦見 [roadmap](../docs/roadmap.md)，不把 Actions 維護或最薄前端混進本輪。
+CI 測試、打包與產生 Javadoc，不發布 image、dispatch 或改其他 repo；快取責任與 Actions 升級取捨只維護於 [CI 說明](../docs/ci.md)。開發與提交見 [CONTRIBUTING](../CONTRIBUTING.md)，跨階段待辦見 [roadmap](../docs/roadmap.md)。

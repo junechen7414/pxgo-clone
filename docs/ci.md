@@ -1,0 +1,51 @@
+# 後端 CI 與快取
+
+執行定義只有 [backend-ci.yml](../.github/workflows/backend-ci.yml)；本頁記錄用途與取捨，不維護第二份 workflow。開發／提交約定見 [CONTRIBUTING](../CONTRIBUTING.md)。
+
+## 觸發與工作
+
+相關 backend／workflow／gitattributes 路徑的 push、pull request 會驗證，也保留手動 workflow_dispatch。單一 Ubuntu runner：checkout → Temurin Java25 → setup-gradle → `check bootJar javadoc` → 即使失敗仍嘗試上傳 HTML／XML 測試報告（保留14天）。只有 contents:read，不部署、不發 image、不 dispatch、不更新其他 repo。
+
+Workflow 的最終結論、測試數與上傳結果要一起核對。編譯失敗時可能沒有測試報告，upload 的 warn 不是測試成功。每次證據記錄測試的 head SHA 與 run URL；docs-only 不在 path filter 時不重跑，不能把舊 run 改稱新 docs commit 的驗證。
+
+## 四個不同層次
+
+| 項目 | 責任 |
+| --- | --- |
+| setup-java | 準備JDK；沒有啟用其Gradle dependency cache或額外JDK cache |
+| setup-gradle | 唯一的Gradle User Home快取管理者；明選開源MIT的basic provider |
+| Gradle本身 | 依設定執行編譯／測試；build cache及configuration cache是不同功能，未額外啟用 |
+| upload-artifact | 留給人下載的HTML／XML診斷證據，不是下次build的依賴快取 |
+
+不要同時加 `setup-java cache: gradle` 或 `actions/cache` 管同一份Gradle User Home。快取不包含本機H2資料檔，也不是整份backend/build；依賴cache hit不代表不跑測試。
+
+setup-gradle預設只允許default branch寫入cache，其他分支唯讀；basic使用一般GitHub Actions cache，沒有enhanced的fallback restore keys。這個repo尚未將新workflow合併main時，工作分支可能持續miss／不保存，這是目前政策，不是測試錯誤；不要為種cache自動合併main。判斷是否命中看實際run日誌，不用執行時間猜。
+
+原SpringBoot以setup-java `cache: gradle`管理依賴，另有Docker layer cache；原Playwright UI流程快取pnpm store、瀏覽器由容器提供。這些是來源觀察，不是本案要一起啟用的功能。現在沒有前端／容器發布，不搬Node/browser/Docker cache。
+
+## 2026-11-30 Actions 維護
+
+官方stable release重新核對後以完整commit SHA固定，版本註解留在workflow：
+
+| Action | 穩定版 | Runtime |
+| --- | --- | --- |
+| checkout | 7.0.1 | Node24 |
+| setup-java | 6.3.0 | Node24 |
+| setup-gradle | 6.4.1 | Node24 |
+| upload-artifact | 7.0.2 | Node24 |
+
+Node24是action本身的執行環境，不改應用Java25。Hosted Ubuntu管理runner版本；若日後改self-hosted，需重驗Node24所需runner最低版本（一般v2.327.1，若checkout容器內使用認證git則v2.329.0）。
+
+- checkout關閉persist-credentials，後續build不需git push；不開unsafe PR checkout、不改成privileged PR trigger。
+- setup-java沒有重複cache；v6的Java problem matcher預設不啟用，錯誤仍在build log並使CI失敗。
+- setup-gradle v6預設enhanced為專有實作，本案需求有限，明選basic，避免升級順便採用另一種快取授權／實作；不啟用Build Scan發布或dependency submission，不增加token權限。
+- upload-artifact沿用壓縮archive與非hidden報告路徑，保留明確artifact名稱／14天retention，不上傳秘密或資料庫。
+- 升級後必須重新驗實際hosted job與下載的報告；版本表不是通過證據。尚未測過的PR/fork／部署行為不宣稱已驗。
+
+採完整SHA固定不等於永不維護；每次更新先核對官方release／migration及tag所指commit，再以獨立CI變更重驗。不新增未有需求的自動更新工具；未來需要時可再評估Dependabot。
+
+## 官方依據
+
+- [setup-gradle v6：快取責任](https://github.com/gradle/actions/blob/v6.4.1/docs/setup-gradle.md)／[basic與enhanced實作授權](https://github.com/gradle/actions/blob/v6.4.1/DISTRIBUTION.md)
+- [checkout 7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1)／[setup-java 6.3.0](https://github.com/actions/setup-java/releases/tag/v6.3.0)
+- [setup-gradle 6.4.1](https://github.com/gradle/actions/releases/tag/v6.4.1)／[upload-artifact 7.0.2](https://github.com/actions/upload-artifact/releases/tag/v7.0.2)

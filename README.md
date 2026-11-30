@@ -16,4 +16,8 @@
 
 Playwright 日後只取通用骨架，不帶舊案例。完整 E2E、監控容器與前端按需要再加入。
 
+## 開發流程
+
+[開發與提交規範](CONTRIBUTING.md) 說明小步變更、Javadoc／型別可讀性與 Conventional Commits；[CI 與快取](docs/ci.md) 記錄驗證流程及沿用取捨。未完成工作持續保留於 [roadmap](docs/roadmap.md)。
+
 本專案是獨立的學習實作，不是任何業者的官方產品；來源 SpringBoot 與 Playwright 作業及其上下游 CI 保留。

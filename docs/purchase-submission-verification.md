@@ -114,10 +114,16 @@
 
 提交前重新執行 `check bootJar javadoc --rerun-tasks --no-build-cache --console=plain`：**BUILD SUCCESSFUL in 1m 45s；7 tasks 實際執行；19 tests、0 failures／errors／skipped，Javadoc 無警告。** 另一次唯讀靜態檢查未發現已確認的交易／資料隔離缺陷或實際秘密；靜態檢查不取代測試，也不擴大成正式安全驗收。
 
+## 2026-11-30：業務切片 hosted CI
+
+後端功能提交 [`984c1c84123c13087c3a505f35db6a008ff0432d`](https://github.com/junechen7414/pxgo-clone/commit/984c1c84123c13087c3a505f35db6a008ff0432d) 已推送，對應 [Backend CI run 46347701017](https://github.com/junechen7414/pxgo-clone/actions/runs/46347701017) 為 **success**。核對 head SHA 一致，測試／打包與報告上傳均成功；下載 XML 彙總為 **5 suites、19 tests、0 failures／errors／skipped**。Runner 使用 Java 25.0.5.1，測試仍為隔離 H2 file DB，沒有 DB 容器。
+
+此 run 使用升級前的 workflow 執行 `check bootJar`，**沒有執行 Javadoc task**；Javadoc 的證據是上述本機完整命令。接下來的 Actions／Javadoc CI 維護是獨立變更，不能把本 run 當成其驗證。
+
 ## 交付與未驗範圍
 
-- 工作分支 `worktree-bootstrap-backend`，路徑 `.claude/worktrees/bootstrap-backend/`。使用者已授權本階段後端提交／推送與 CI；不合併 main，Actions 升級另作獨立變更。
-- 本文件初次隨業務切片提交時，該提交的 hosted CI 尚待推送後驗證；實際結果再補入。先前 [骨架 CI](backend-bootstrap-verification.md) 只驗證 `30bf530`，不作本次業務 CI 證據。
+- 工作分支 `worktree-bootstrap-backend`，路徑 `.claude/worktrees/bootstrap-backend/`。業務切片已提交／推送並通過自己的 hosted CI；沒有合併 main，Actions 升級另作獨立變更。
+- 先前 [骨架 CI](backend-bootstrap-verification.md) 只驗證 `30bf530`，本次業務證據以本節的 `984c1c8` 與其 run 為準。
 - H2 2.5.252 新於 Flyway 宣告已驗證的2.3.232，警告仍在；本機migration／validate／upgrade通過不等於官方正式驗證整組版本。未自行pin／降版以隱藏警告。
 - 尚未驗證負載容量、完整HTTP過載控制、所有5秒交易timeout路徑、崩潰／斷電復原、重要資料備份還原、多後端實例、正式認證／授權或人工作業競態。2秒鎖等待與5秒交易timeout設定不是端到端SLA。
 - source兩repo／既有Oracle資源／ignored.env均未修改；三份歷史HTML及V1原檔保持不動。Actions版本升級與正式提交規範只是另案建議，本次不順便更動workflow。
