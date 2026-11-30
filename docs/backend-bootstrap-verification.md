@@ -2,6 +2,8 @@
 
 驗證日期：2026-11-27。本文件分別記錄本機與 GitHub Actions 的證據；骨架驗證不代表正式環境或產品功能已驗收。
 
+> 這是骨架 commit `30bf530` 的歷史驗證快照，以下「本階段」／「尚未」指當時骨架範圍。後續操作以 [backend README／Swagger UI](../backend/README.md#用瀏覽器試跑)、HTTP 契約以執行中產生的 OpenAPI 為準，不能以本頁舊 CI 冒稱新修改已通過 hosted 驗證。
+
 ## 現行決策
 
 從需求出發選用 **H2 embedded＋持久檔案**，不是以 H2 模擬其他 DB。不需要獨立資料庫服務、容器、Testcontainers、DB port 或雙資料庫 profile。先前尚未提交的 Oracle bootstrap 不是本版執行路徑，其舊驗證結果也不作為 H2／新版 Boot 的通過證據。

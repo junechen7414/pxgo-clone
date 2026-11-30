@@ -4,9 +4,11 @@
 
 ## 目前階段
 
-第一階段建立 [最小後端](backend/README.md)：Spring Boot、H2 embedded 檔案資料庫、JPA／Flyway 接線與持久化驗證。不需要獨立資料庫服務或容器。實際執行結果見 [驗證紀錄](docs/backend-bootstrap-verification.md)。
+[後端](backend/README.md) 使用 Spring Boot、H2 embedded 檔案資料庫與 JPA／Flyway，不需獨立 DB 或容器。骨架的本機／雲端證據見 [骨架驗證紀錄](docs/backend-bootstrap-verification.md)。
 
-本階段僅供本機開發，未加入 Security、業務端點或通用錯誤框架，不得直接公開部署或使用真實使用者資料。下一個業務切片已規劃使用明示的本機開發身分與精簡客製 JSON 錯誤，但尚未實作；骨架不代表已具備認證、資源授權或業務功能。
+目前實作第一個業務切片：**送單受理與帳面保留**。明確啟用 `local-dev` 才載入隔離假資料與固定測試買方，支援逐項全量受理或排除、不可變首次結果、同意圖重播及買方歸屬查詢。[啟動後用 Swagger UI 測試、H2 Console 看資料](backend/README.md#用瀏覽器試跑)。產生的 OpenAPI 是唯一當前 HTTP 契約；實測範圍見 [送單驗證紀錄](docs/purchase-submission-verification.md)，用語見 [領域詞彙](GLOSSARY.md)，後續工作見 [roadmap](docs/roadmap.md)。
+
+**僅限本機假資料，沒有真正認證，不得直接公開部署或放真實使用者資料。** 尚無前端、人工揀貨、供應確認、取消／釋放或自動到期；送單成功不保證供應，也不是可營運 MVP。
 
 ## 開工交接
 

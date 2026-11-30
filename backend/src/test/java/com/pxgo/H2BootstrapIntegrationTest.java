@@ -43,7 +43,7 @@ class H2BootstrapIntegrationTest {
         var savedValue = "persist-" + UUID.randomUUID();
         HikariDataSource firstPool;
         HikariDataSource secondPool;
-        MigrationSnapshot firstMigration;
+        java.util.List<MigrationSnapshot> firstMigration;
 
         // Own both contexts explicitly: close every connection before JUnit removes the temp directory.
         try (var context = start(jdbcUrl)) {
@@ -53,7 +53,7 @@ class H2BootstrapIntegrationTest {
 
             var entityManagerFactory = context.getBean(EntityManagerFactory.class);
             assertThat(entityManagerFactory.isOpen()).isTrue();
-            // Native SQL verifies JPA wiring, not a product entity mapping (none exists yet).
+            // Keep the original infrastructure check; purchasing tests exercise the product mappings.
             try (var entityManager = entityManagerFactory.createEntityManager()) {
                 assertThat(entityManager.createNativeQuery(
                         "SELECT application_name FROM bootstrap_marker", String.class)
@@ -110,17 +110,16 @@ class H2BootstrapIntegrationTest {
         }
     }
 
-    private MigrationSnapshot assertMigration(ConfigurableApplicationContext context) {
+    private java.util.List<MigrationSnapshot> assertMigration(ConfigurableApplicationContext context) {
         var flyway = context.getBean(Flyway.class);
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
         assertThat(flyway.info().pending()).isEmpty();
-        assertThat(Arrays.stream(flyway.info().applied())
-                .map(migration -> migration.getVersion().getVersion())).containsExactly("1");
-        var migration = flyway.info().current();
-        assertThat(migration).isNotNull();
-        assertThat(migration.getState()).isEqualTo(MigrationState.SUCCESS);
-        return new MigrationSnapshot(migration.getVersion().getVersion(), migration.getChecksum(),
-                migration.getInstalledOn().toInstant());
+        var migrations = flyway.info().applied();
+        assertThat(Arrays.stream(migrations).map(migration -> migration.getVersion().getVersion()))
+                .containsExactly("1", "2");
+        assertThat(migrations).allSatisfy(migration -> assertThat(migration.getState()).isEqualTo(MigrationState.SUCCESS));
+        return Arrays.stream(migrations).map(migration -> new MigrationSnapshot(migration.getVersion().getVersion(),
+                migration.getChecksum(), migration.getInstalledOn().toInstant())).toList();
     }
 
     private void assertHealth(ConfigurableApplicationContext context) throws Exception {
