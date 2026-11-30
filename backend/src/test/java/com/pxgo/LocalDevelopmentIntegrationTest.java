@@ -1,0 +1,169 @@
+package com.pxgo;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.DriverManager;
+
+import javax.sql.DataSource;
+
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+class LocalDevelopmentIntegrationTest {
+    @Test
+    void leavesOrdinaryStartupWithoutBusinessRoutesOrFakeData(@TempDir Path directory) throws Exception {
+        try (var context = new SpringApplicationBuilder(PxgoApplication.class).run(
+                "--spring.datasource.url=" + url(directory.resolve("daily")), "--server.port=0");
+                var client = HttpClient.newHttpClient()) {
+            var jdbc = new JdbcTemplate(context.getBean(DataSource.class));
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM buyer", Integer.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM product_stock", Integer.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM local_fixture_installation", Integer.class)).isZero();
+            var response = client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"
+                    + context.getEnvironment().getRequiredProperty("local.server.port")
+                    + "/api/purchase-submissions/" + java.util.UUID.randomUUID())).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(response.statusCode()).isEqualTo(404);
+        }
+    }
+
+    @Test
+    void rejectsProtectedDestinationBeforeCreatingDatabaseOrMigration(@TempDir Path directory) {
+        var protectedBase = directory.resolve(".pxgo/data/pxgo");
+        assertThatThrownBy(() -> new SpringApplicationBuilder(PxgoApplication.class).run(
+                "--spring.profiles.active=local-dev", "--user.home=" + directory.toAbsolutePath(),
+                "--spring.datasource.url=" + url(directory.resolve(".pxgo/data/../data/pxgo")), "--server.port=0"))
+                .hasStackTraceContaining("default daily database cannot be used");
+        assertThat(Files.exists(Path.of(protectedBase + ".mv.db"))).isFalse();
+    }
+
+    @Test
+    void rejectsAnExistingFileAliasOfTheProtectedDatabase(@TempDir Path directory) throws Exception {
+        var protectedFile = directory.resolve(".pxgo/data/pxgo.mv.db");
+        Files.createDirectories(protectedFile.getParent());
+        Files.writeString(protectedFile, "test sentinel, not a database");
+        var alias = directory.resolve("alias.mv.db");
+        Files.createLink(alias, protectedFile);
+        assertThatThrownBy(() -> new SpringApplicationBuilder(PxgoApplication.class).run(
+                "--spring.profiles.active=local-dev", "--user.home=" + directory.toAbsolutePath(),
+                "--spring.datasource.url=" + url(directory.resolve("alias")), "--server.port=0"))
+                .hasStackTraceContaining("default daily database cannot be used");
+        assertThat(Files.readString(protectedFile)).isEqualTo("test sentinel, not a database");
+    }
+
+    @Test
+    void rejectsNonLocalBindingAndServerOrUnsafeFileSettingsBeforeMigration(@TempDir Path directory) {
+        var database = directory.resolve("unsafe");
+        assertThatThrownBy(() -> new SpringApplicationBuilder(PxgoApplication.class).run(
+                "--spring.profiles.active=local-dev", "--spring.datasource.url=" + url(database),
+                "--server.address=0.0.0.0", "--server.port=0"))
+                .hasStackTraceContaining("HTTP must bind only to 127.0.0.1");
+        assertThat(Files.exists(Path.of(database + ".mv.db"))).isFalse();
+        for (var badUrl : new String[] { "jdbc:h2:mem:wrong", "jdbc:h2:tcp://localhost/wrong",
+                url(database) + ";AUTO_SERVER=TRUE", url(database) + ";INIT=SELECT 1" }) {
+            assertThatThrownBy(() -> new SpringApplicationBuilder(PxgoApplication.class).run(
+                    "--spring.profiles.active=local-dev", "--spring.datasource.url=" + badUrl, "--server.port=0"))
+                    .hasStackTraceContaining("Unsafe local-dev configuration");
+        }
+        assertThat(Files.exists(Path.of(database + ".mv.db"))).isFalse();
+    }
+
+    @Test
+    void rejectsRemoteConsoleBeforeTheDatabaseCanBeCreated(@TempDir Path directory) {
+        Path database = directory.resolve("remote-console");
+        assertThatThrownBy(() -> new SpringApplicationBuilder(PxgoApplication.class).run(
+                "--spring.profiles.active=local-dev", "--spring.datasource.url=" + url(database),
+                "--spring.h2.console.settings.web-allow-others=true", "--server.port=0"))
+                .hasStackTraceContaining("H2 Console must not allow remote clients");
+        assertThat(Files.exists(Path.of(database + ".mv.db"))).isFalse();
+    }
+
+    @Test
+    void rejectsAlternateDataSourcesBeforeEitherFileCanBeCreated(@TempDir Path directory) {
+        var checked = directory.resolve("checked");
+        var other = directory.resolve("other");
+        for (var property : new String[] { "spring.flyway.url", "spring.datasource.hikari.jdbc-url",
+                "spring.datasource.hikari.data-source-properties.URL" }) {
+            assertThatThrownBy(() -> new SpringApplicationBuilder(PxgoApplication.class).run(
+                    "--spring.profiles.active=local-dev", "--spring.datasource.url=" + url(checked),
+                    "--" + property + "=" + url(other), "--server.port=0"))
+                    .hasStackTraceContaining("Alternate datasource");
+        }
+        assertThat(Files.exists(Path.of(checked + ".mv.db"))).isFalse();
+        assertThat(Files.exists(Path.of(other + ".mv.db"))).isFalse();
+    }
+
+    @Test
+    void fixtureInitializationRollsBackIfConfiguredBuyerIsMissing(@TempDir Path directory) throws Exception {
+        var url = url(directory.resolve("missing-buyer"));
+        assertThatThrownBy(() -> new SpringApplicationBuilder(PxgoApplication.class).run(
+                "--spring.profiles.active=local-dev", "--spring.datasource.url=" + url,
+                "--pxgo.local-dev.buyer-id=99", "--server.port=0"))
+                .hasStackTraceContaining("configured local development buyer does not exist");
+        try (var connection = DriverManager.getConnection(url + ";IFEXISTS=TRUE", "sa", "");
+                var statement = connection.createStatement()) {
+            for (var table : new String[] { "buyer", "product_stock", "local_fixture_installation" }) {
+                try (var rows = statement.executeQuery("SELECT COUNT(*) FROM " + table)) {
+                    assertThat(rows.next()).isTrue();
+                    assertThat(rows.getInt(1)).isZero();
+                }
+            }
+        }
+    }
+
+    @Test
+    void refusesUnexpectedDataRatherThanRepairingOrReplenishing(@TempDir Path directory) throws Exception {
+        var url = url(directory.resolve("unexpected"));
+        Flyway.configure().dataSource(url, "sa", "").load().migrate();
+        try (var connection = DriverManager.getConnection(url, "sa", ""); var statement = connection.createStatement()) {
+            statement.executeUpdate("INSERT INTO buyer (id, enabled) VALUES (9, TRUE)");
+        }
+        assertThatThrownBy(() -> new SpringApplicationBuilder(PxgoApplication.class).run(
+                "--spring.profiles.active=local-dev", "--spring.datasource.url=" + url, "--server.port=0"))
+                .hasStackTraceContaining("Local fixtures require empty business tables");
+        try (var connection = DriverManager.getConnection(url + ";IFEXISTS=TRUE", "sa", "");
+                var statement = connection.createStatement(); var rows = statement.executeQuery("SELECT id FROM buyer")) {
+            assertThat(rows.next()).isTrue();
+            assertThat(rows.getInt(1)).isEqualTo(9);
+            assertThat(rows.next()).isFalse();
+        }
+    }
+
+    @Test
+    void upgradesAnExistingV1FileWithoutChangingItsHistoryOrData(@TempDir Path directory) throws Exception {
+        var url = url(directory.resolve("upgrade"));
+        var old = Flyway.configure().dataSource(url, "sa", "").target("1").load();
+        old.migrate();
+        var checksum = old.info().current().getChecksum();
+        var installed = old.info().current().getInstalledOn();
+        try (var connection = DriverManager.getConnection(url, "sa", ""); var statement = connection.createStatement()) {
+            statement.executeUpdate("INSERT INTO bootstrap_marker (application_name) VALUES ('before-v2')");
+        }
+        try (var context = new SpringApplicationBuilder(PxgoApplication.class).run(
+                "--spring.datasource.url=" + url, "--server.port=0")) {
+            var flyway = context.getBean(Flyway.class);
+            assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
+            assertThat(flyway.info().applied()).hasSize(2);
+            assertThat(flyway.info().applied()[0].getChecksum()).isEqualTo(checksum);
+            assertThat(flyway.info().applied()[0].getInstalledOn()).isEqualTo(installed);
+            var jdbc = new JdbcTemplate(context.getBean(DataSource.class));
+            assertThat(jdbc.queryForObject("SELECT application_name FROM bootstrap_marker WHERE application_name = 'before-v2'",
+                    String.class)).isEqualTo("before-v2");
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM buyer", Integer.class)).isZero();
+        }
+    }
+
+    private String url(Path database) {
+        return "jdbc:h2:file:" + database.toAbsolutePath().toString().replace('\\', '/') + ";DB_CLOSE_ON_EXIT=FALSE";
+    }
+}

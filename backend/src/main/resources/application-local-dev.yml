@@ -1,0 +1,33 @@
+# Explicitly opting in selects fake data and a fixed development buyer, NOT authentication.
+spring:
+  datasource:
+    url: jdbc:h2:file:${user.home}/.pxgo/local-dev/pxgo;DB_CLOSE_ON_EXIT=FALSE
+  jpa:
+    properties:
+      hibernate.format_sql: true
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        web-allow-others: false
+        trace: false
+
+# SQL uses the normal logger; do not also enable show-sql or parameter-value TRACE logs.
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    supported-submit-methods: [get, post]
+    default-models-expand-depth: 0
+  paths-to-match: /api/purchase-submissions/**
+  override-with-generic-response: false
+
+pxgo:
+  local-dev:
+    buyer-id: 1

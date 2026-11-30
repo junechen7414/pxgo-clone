@@ -1,1 +1,23 @@
 # pxgo-clone
+
+單一自營商家的門市購物練習專案，採「送單確認價格，揀貨確認供應」。沿用既有後端技術基礎，分階段實作。
+
+## 目前階段
+
+[後端](backend/README.md) 使用 Spring Boot、H2 embedded 檔案資料庫與 JPA／Flyway，不需獨立 DB 或容器。骨架的本機／雲端證據見 [骨架驗證紀錄](docs/backend-bootstrap-verification.md)。
+
+目前實作第一個業務切片：**送單受理與帳面保留**。明確啟用 `local-dev` 才載入隔離假資料與固定測試買方，支援逐項全量受理或排除、不可變首次結果、同意圖重播及買方歸屬查詢。[啟動後用 Swagger UI 測試、H2 Console 看資料](backend/README.md#用瀏覽器試跑)。產生的 OpenAPI 是唯一當前 HTTP 契約；實測範圍見 [送單驗證紀錄](docs/purchase-submission-verification.md)，用語見 [領域詞彙](GLOSSARY.md)，後續工作見 [roadmap](docs/roadmap.md)。
+
+**僅限本機假資料，沒有真正認證，不得直接公開部署或放真實使用者資料。** 尚無前端、人工揀貨、供應確認、取消／釋放或自動到期；送單成功不保證供應，也不是可營運 MVP。
+
+## 開工交接
+
+從 [交接入口](docs/new-requirements-handout/README.md) 開始，依序閱讀產品需求與工程起跑手冊。Module 地圖只在追溯來源設計時查閱。交接是當時的規劃快照；本次經討論精簡的起跑範圍與實測狀態以後端 README／驗證紀錄為準。
+
+Playwright 日後只取通用骨架，不帶舊案例。完整 E2E、監控容器與前端按需要再加入。
+
+## 開發流程
+
+[開發與提交規範](CONTRIBUTING.md) 說明小步變更、Javadoc／型別可讀性與 Conventional Commits；[CI 與快取](docs/ci.md) 記錄驗證流程及沿用取捨。未完成工作持續保留於 [roadmap](docs/roadmap.md)。
+
+本專案是獨立的學習實作，不是任何業者的官方產品；來源 SpringBoot 與 Playwright 作業及其上下游 CI 保留。
