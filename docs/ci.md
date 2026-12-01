@@ -65,7 +65,7 @@ Node24是action本身的執行環境，不改應用Java25。Hosted Ubuntu管理r
   - [Backend CI 46582642770](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642770)：7 suites、24 tests，0 failures／errors／skipped；測試、Javadoc、JAR與報告上傳成功。
   - [Frontend CI 46582642922](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642922)：5 suites、31 tests，0 failures／errors／skipped；npm ci、strict production build、真後端HTTP／OpenAPI與重播整合成功，自有JVM正常退出0，報告上傳成功。不是瀏覽器E2E。
 - 此輪setup-gradle日誌確實顯示cache還原；npm仍有4個原生相依install-scripts允許清單提示，未自動批准或隱藏，實際建置／測試成功。Flyway／H2驗證版本警告仍存在。
-- 後續只保存證據的docs-only提交不在path filter內，不將這兩個run冒稱為新docs提交的驗證；PR建立後的觸發與結論須另核對。
+- docs-only push本身不在path filter內，不將上述push run冒稱為新docs提交的驗證。[PR #2](https://github.com/junechen7414/pxgo-clone/pull/2) 建立後，head `27483d4e5dac3facbc68dd045333c1e0eed41db8` 的 [Backend PR run 46583594887](https://github.com/junechen7414/pxgo-clone/actions/runs/46583594887)／[Frontend PR run 46583594908](https://github.com/junechen7414/pxgo-clone/actions/runs/46583594908) 均success，下載報告核對24／31 tests皆零失敗／錯誤／跳過。PR的path filter會考慮整個PR差異，文件同步提交仍可能重新觸發；最終合併前須核對最新head的檢查，不以這份紀錄替代。
 
 ## 官方依據
 
