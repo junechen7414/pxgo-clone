@@ -61,7 +61,11 @@ Node24是action本身的執行環境，不改應用Java25。Hosted Ubuntu管理r
 - Gradle 仍只有 setup-gradle basic 管 User Home；setup-java不另開cache，無額外actions/cache重管相同目錄。
 - 同機開另一worktree仍需 `npm ci`，提交的鎖檔才是重建依據；cache只加速下載，不是版本來源或測試通過證據。
 - Angular JUnit與測試擁有的後端啟停日誌保留14天，不上傳DB、環境檔或完整工作區。HTTP runner會核對自有DB再正常關閉其JVM，不需公開shutdown或遠端JMX。
-- 本增量 workflow 尚未有對應分支提交／hosted run；本機通過、舊main與PR #1綠燈都不能冒稱它已驗證。
+- 2026-12-01，功能提交 `b356253` 與獨立CI提交 `18df9118a95f0be74cc30cb4e95648420d318f3d` 已推送；以下兩個push run的head均為 `18df911`，結論皆success，並已下載XML核對，不借用舊main或PR #1結果。
+  - [Backend CI 46582642770](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642770)：7 suites、24 tests，0 failures／errors／skipped；測試、Javadoc、JAR與報告上傳成功。
+  - [Frontend CI 46582642922](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642922)：5 suites、31 tests，0 failures／errors／skipped；npm ci、strict production build、真後端HTTP／OpenAPI與重播整合成功，自有JVM正常退出0，報告上傳成功。不是瀏覽器E2E。
+- 此輪setup-gradle日誌確實顯示cache還原；npm仍有4個原生相依install-scripts允許清單提示，未自動批准或隱藏，實際建置／測試成功。Flyway／H2驗證版本警告仍存在。
+- 後續只保存證據的docs-only提交不在path filter內，不將這兩個run冒稱為新docs提交的驗證；PR建立後的觸發與結論須另核對。
 
 ## 官方依據
 

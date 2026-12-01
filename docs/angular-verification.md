@@ -99,7 +99,9 @@ npm --prefix frontend run test:integration
 
 ## CI、交付與未驗界線
 
-- 新增 `frontend-ci.yml`，執行鎖檔安裝、Angular測試／strict build及真HTTP整合；既有backend CI仍負責完整後端測試與Javadoc。尚未提交／推送，未驗新workflow的hosted執行，也未宣稱cache命中。
+- 功能已以 `b356253799ed9c1cea85b77921823f8a7c801d4c` 提交，CI／規範獨立以 `18df9118a95f0be74cc30cb4e95648420d318f3d` 提交並推送。2026-12-01對應head `18df911` 的 [Backend push CI 46582642770](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642770) 與 [Frontend push CI 46582642922](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642922) 皆success；下載XML確認後端7 suites／24 tests、前端5 suites／31 tests，failures／errors／skipped皆0。
+- Backend測試／Javadoc／JAR與Frontend鎖檔安裝／strict build／真HTTP整合皆成功；HTTP runner正常關閉自有JVM並確認exit0。報告上傳成功，非browser E2E。新CI證據只對應上述head；其後docs-only保存紀錄不在workflow path filter，不能冒稱已由同run驗證。
+- 分支 `feat/angular-purchasing` 與worktree保留；建立PR的工具呼叫被權限層拒絕，尚未建立PR或合併。未改走API或其他代理繞過，待明確確認後再發布PR並核對其CI。
 - 初版先交使用者試跑；使用者於2026-12-01明確要求先提交／推送現有里程碑、開PR並驗CI，再做下一切片。此指示取代先前等待提交的界線，不包括代理合併或直接推main。既有PR #1由使用者以`1f89b3f`合併的CI是先前里程碑，不能作本次增量證據。
 - 可重現Playwright工程／CI E2E、所有錯誤畫面的真瀏覽器操作、使用者日常Node升級與互動終端啟停、深色主題完整視覺檢查、關分頁後恢復／跨啟動POST恢復、正式認證與部署均未完成。
 - sessionStorage不是可靠備份；scope不是認證。後端重啟即停止舊scope POST，即使同DB亦然；已知receipt可唯讀查詢，只有key的跨啟動不明結果需人工核對。未做永久環境識別、取消／釋放或自動到期，受理後仍持續占量。
