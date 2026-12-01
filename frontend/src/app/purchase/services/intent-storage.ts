@@ -1,6 +1,6 @@
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { ApiError, isApiError, isContext, isReceipt, isRecord, isRequest,
-  PurchaseIntent, PurchaseReceipt, receiptMatches, UUID } from './purchase-types';
+  PurchaseIntent, PurchaseReceipt, receiptMatches, UUID } from '../models/purchase-types';
 
 type BrowserStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 

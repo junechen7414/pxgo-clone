@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of, timeout } from 'rxjs';
 import { ApiError, isApiError, isProductList, isReceipt, ProductList, PurchaseIntent,
-  PurchaseReceipt, receiptMatches } from './purchase-types';
+  PurchaseReceipt, receiptMatches } from '../models/purchase-types';
 
 export type ApiResult<T> =
   | { readonly kind: 'ok'; readonly value: T }

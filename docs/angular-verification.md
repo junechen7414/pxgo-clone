@@ -97,6 +97,16 @@ npm --prefix frontend run test:integration
 - Swagger POST200／201與GET200的Schema／Example Value，以及真201／重播200／GET200，皆無currency；它們引用同一個只有id／submittedAt／items的receipt。另唯讀核對使用者本機8081當時產生的OpenAPI JSON／YAML也無currency，但這不等於使用者先前畫面差異已歸因。
 - 自有測試JVM正常退出0，Spring／Hikari正常關閉。**隔離測試沒有重現使用者現場key或currency差異，現場原因仍未確定**；需以相同應用URL、回應id、Swagger所載spec與Console實際檔案進一步對照，不能宣稱已修正一個未重現的產品缺陷。
 
+## 2026-12-01：前端分類與架構導讀 review
+
+- 保留purchase功能範圍，內分 `pages/`、`services/`、`models/`；頁面的TS／HTML／CSS及spec同行，其他spec隨被測service移動。根component與真HTTP runner的型別引用同步更新。
+- 已檢視Git rename差異：11個原始碼／測試檔搬動，程式內容只有必要import路徑變更，HTML／CSS、型別與測試斷言不變。沒有改購買行為、DI範圍、HTTP契約或套件版本。
+- 移除未使用的空 `public/` 與 `angular.json` assets設定。三份tsconfig保留原用途，不為少檔案而混用正式／測試型別。
+- `frontend/README.md` 補責任目錄、閱讀順序、資料流、DI／訂閱、CLI骨架來源與設定用途；指令表同列worktree根目錄／frontend目錄寫法，並示範dist產物。
+- 本機重新執行 `npm --prefix frontend test`／`run build`／`run test:integration` 全通過：**5 test files、31 tests、0 failures／errors／skipped**，strict production build無budget警告；真後端辨識函式的新路徑可載入，HTTP201／重播200／GET200／scope409／一次保留與正常JVM退出0皆通過。本輪未改後端，未將既有後端24測試誇稱為本輪本機重跑。
+- 以既有獨立Edge驅動操作新production輸出與新H2 file／空閒port，驗確認金額160／180／340、真提交後丟回應、reload零自動POST、原key重播200及GET200、一次保留與全排除；桌面／手機截圖已讀取，自有Spring／Hikari正常關閉且exit0。沒有新增Playwright相依或操作使用者DB／程序。
+- 本次整理獨立提交至同一PR #2，提交前的本機證據不替代新head的hosted CI；以PR當前head與Actions報告為準，不再為記錄CI結果反覆追加文件提交。先前 `70b4dd2` 的合併指令不再沿用，review通過後才合併；下一個local-dev／庫存切片仍未開工。
+
 ## CI、交付與未驗界線
 
 - 功能已以 `b356253799ed9c1cea85b77921823f8a7c801d4c` 提交，CI／規範獨立以 `18df9118a95f0be74cc30cb4e95648420d318f3d` 提交並推送。2026-12-01對應head `18df911` 的 [Backend push CI 46582642770](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642770) 與 [Frontend push CI 46582642922](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642922) 皆success；下載XML確認後端7 suites／24 tests、前端5 suites／31 tests，failures／errors／skipped皆0。

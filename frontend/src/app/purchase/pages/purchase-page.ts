@@ -3,8 +3,8 @@ import { DatePipe, DecimalPipe, JsonPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule,
   ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { PurchaseFlow } from './purchase-flow';
-import { FieldProblem, INTEGER_MAX, Product, PurchaseIntent, RequestedItem, isPositiveInteger } from './purchase-types';
+import { PurchaseFlow } from '../services/purchase-flow';
+import { FieldProblem, INTEGER_MAX, Product, PurchaseIntent, RequestedItem, isPositiveInteger } from '../models/purchase-types';
 
 type ProductControls = FormGroup<{
   selected: FormControl<boolean>;

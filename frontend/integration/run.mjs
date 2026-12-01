@@ -6,7 +6,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isApiError, isProductList, isReceipt, receiptMatches } from '../src/app/purchase/purchase-types.ts';
+import { isApiError, isProductList, isReceipt, receiptMatches } from '../src/app/purchase/models/purchase-types.ts';
 
 // Real HTTP contract check, without a schema snapshot, generator, browser or extra dependencies.
 // The database and process belong to this run; nothing connects to the user's development app.

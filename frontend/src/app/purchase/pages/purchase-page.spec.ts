@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { PurchasePage } from './purchase-page';
-import { SESSION_STORAGE } from './intent-storage';
+import { SESSION_STORAGE } from '../services/intent-storage';
 
 const catalog = {
   context: { buyerId: 1, scopeToken: '887151c4-6a92-423b-9972-c5044d0bb017' },

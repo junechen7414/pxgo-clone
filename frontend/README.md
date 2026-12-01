@@ -4,6 +4,69 @@ Angular **22.3.0**、TypeScript **6.0.3**、Angular CLI，只有一頁接真後�
 
 **只供本機合成資料；固定買方不是登入，受理不是供應保證。** 沒有取消、釋放、自動到期或完整訂單功能。
 
+## 架構與閱讀順序
+
+先按 `purchase` 功能集中，再依責任分類；不是照抄後端 Controller／Service／Repository，也不是 Angular 強制的三層框架。
+
+```text
+src/
+├── main.ts                          # 啟動 Angular，使用 app.config.ts 的 providers
+├── index.html / styles.css          # HTML 入口與全域樣式
+└── app/
+    ├── app.ts / app.html            # 根 component，組合購買頁
+    ├── app.config.ts / app.spec.ts
+    └── purchase/
+        ├── pages/
+        │   └── purchase-page.ts / .html / .css / .spec.ts
+        ├── services/
+        │   ├── purchase-flow.ts / purchase-flow.spec.ts
+        │   ├── purchase-api.ts / purchase-api.spec.ts
+        │   └── intent-storage.ts / intent-storage.spec.ts
+        └── models/
+            └── purchase-types.ts
+```
+
+| 責任 | 檔案 | 做什麼／不做什麼 |
+| --- | --- | --- |
+| 呈現 | `pages/purchase-page.*` | 表單、畫面、輸入提示與顯示用金額；不直接發 HTTP 或決定重試 |
+| 應用流程 | `services/purchase-flow.ts` | 持有頁面 signals、固定購買意圖、協調保存／送出／恢復；不組 HTTP 或直接操作 storage |
+| 資料存取 | `services/purchase-api.ts` | 封裝 HttpClient、辨識回應與技術失敗；不產生 key、不自行重試 |
+| 資料存取 | `services/intent-storage.ts` | 讀寫本分頁原意圖、檢查還原資料；不送單 |
+| 資料模型 | `models/purchase-types.ts` | 前端消費的型別及外部資料辨識函式；不是 JPA entity，也不取代後端規則 |
+
+建議依 `PurchasePage → PurchaseFlow → PurchaseApi／IntentStorage` 閱讀；需要理解資料形狀時再查 models。`*.spec.ts` 是對應行為的測試，與被測檔放一起，不是額外的應用層，也不打包進正式程式。
+
+```text
+使用者／template → PurchasePage → PurchaseFlow
+                                  ├→ PurchaseApi → HttpClient → Spring Boot
+                                  └→ IntentStorage → sessionStorage
+回應 → PurchaseFlow 更新 signals → template 呈現
+```
+
+### DI 與訂閱的責任
+
+- `PurchaseFlow` 使用 `@Injectable()`，由頁面的 `providers: [PurchaseFlow]` 提供，每個頁面實例各有自己的流程；頁面銷毀時該流程也隨之清理。它不是全域 store。
+- `PurchaseApi`／`IntentStorage` 使用 `@Injectable({ providedIn: 'root' })`，在同一個應用實例內共用操作能力。`inject(...)` 向 Angular 取得依賴；DI 範圍不等於架構層。
+- HttpClient 回傳的 Observable 在訂閱時才發請求；每次訂閱都可能再發一次。`PurchaseApi` 回傳操作，`PurchaseFlow` 在明確命令中訂閱一次並處理結果，不讓 template／effect 自動送單。
+- `takeUntilDestroyed` 在所屬實例銷毀時清理訂閱；取消請求／逾時不代表後端 rollback。簡單唯讀顯示可使用 `async` pipe，但本頁已有 signals 管流程，不另維護第二條資料來源。
+- `Observable<ApiResult<PurchaseReceipt>>` 是完整回傳型別：Observable 發出的值是成功帶 receipt、或失敗帶資訊的 ApiResult。泛型只做編譯期檢查，不自動驗證 JSON，所以仍有回應辨識函式。
+
+入門依據：[Angular services／DI](https://angular.dev/guide/di/creating-and-using-services)、[HTTP 與訂閱](https://angular.dev/guide/http/making-requests)、[AsyncPipe](https://angular.dev/api/common/AsyncPipe)。
+
+## CLI 骨架與設定檔
+
+專案起點由固定版 Angular CLI22.3.0 的 `ng new` 產生，選 standalone、strict、CSS、無 routing／SSR、npm、skip-git。CLI 建立入口、設定與測試骨架；`purchase` 購買頁、流程與資料存取是後續實作，**不是生成指令自動寫好的業務**。日常開發不用重跑 `ng new`。
+
+| 設定 | 用途 |
+| --- | --- |
+| `package.json`／`package-lock.json` | 操作 scripts、相依與鎖定版本；專案使用本地 CLI，不需全域安裝 |
+| `angular.json` | CLI 的 build／serve／test targets、proxy 與建置設定 |
+| `tsconfig.json` | 共用 TypeScript 嚴格規則與 Angular template 檢查 |
+| `tsconfig.app.json` | 繼承共用規則，編譯應用程式並排除 `*.spec.ts` |
+| `tsconfig.spec.json` | 繼承共用規則，編譯測試並加入 Vitest globals 型別 |
+
+三份 tsconfig 是共用設定加兩種編譯用途，不是三個應用程式；分開能避免測試型別混入正式程式。CLI 原先建立的 `public/` 放不經程式匯入處理、直接複製的靜態資產；移除示範 favicon 後已無用途，因此不保留空目錄或 assets 設定，未來有真實資產再加。
+
 ## 第一次啟動
 
 需要 JDK25，以及符合 `package.json` engines 的 Node。建議與 CI 相同的 **Node24.22.3**，版本留在 `.node-version`；Node24.11.1 不符合 Angular22 的要求。專案不需要全域 Angular CLI。
@@ -52,15 +115,31 @@ npm --prefix frontend start
 - `sessionStorage` 只保留同分頁最近一次意圖；不承諾關分頁／清除瀏覽器資料後找回。原 key 與後端紀錄 ID 不同；可展開／複製原意圖，但這不是可靠備份或匯入功能。
 - 本機 scope 只偵測環境，不是認證。後端重啟／切買方／切 DB 後，舊頁面 POST 會停止，不自動套新 scope 或新 key；即使同DB重啟也如此。只有 key 的跨啟動不明結果需人工核對原環境，不要清暫存後重買。既有不帶 scope 的 Swagger 重播能力仍保留。
 
-## 測試與建置
+## 指令、測試與建置產物
 
-```powershell
-npm --prefix frontend test
-npm --prefix frontend run build
+**指令取決於目前所在目錄**，不要在 `frontend/` 裡再次加 `--prefix frontend`：
+
+| 用途 | worktree 根目錄執行 | 已在 `frontend/` 目錄執行 |
+| --- | --- | --- |
+| 依鎖檔安裝 | `npm --prefix frontend ci` | `npm ci` |
+| 開發伺服器 | `npm --prefix frontend start` | `npm start` |
+| 單元／畫面測試 | `npm --prefix frontend test` | `npm test` |
+| 正式建置 | `npm --prefix frontend run build` | `npm run build` |
+| 真後端 HTTP 檢查 | `npm --prefix frontend run test:integration` | `npm run test:integration` |
+
+- test 執行 `ng test --watch=false`：CLI 內建 Vitest／jsdom 與 TestBed／HttpTestingController；報告在 ignored `test-results/unit.xml`。
+- build 執行 `ng build --configuration production`：Angular AOT、strict TypeScript 與 strictTemplates；編譯現有原始碼，不會重新產生或改寫 `src/` 的業務目錄。
+
+```text
+dist/frontend/
+├── 3rdpartylicenses.txt       # 第三方授權資訊
+└── browser/
+    ├── index.html            # 引用編譯後的 JS／CSS
+    ├── main-<hash>.js         # 編譯、打包後的程式
+    └── styles-<hash>.css      # 全域樣式
 ```
 
-- `ng test --watch=false`：CLI 內建 Vitest／jsdom 與 TestBed／HttpTestingController；報告在 ignored `test-results/unit.xml`。
-- production build：執行 Angular AOT、strict TypeScript 與 strictTemplates；產物在 ignored `dist/frontend/browser/`。
+檔名 hash 隨內容改變，之後也可能產生更多 JS chunks，並非固定只有這些檔案。`node_modules/` 是安裝產物、`.angular/` 是工具快取、`dist/` 是建置產物、`test-results/` 是驗證報告；都可重新產生、不提交 Git，不是必須手工維護的架構層。
 
 另有不增加套件的真後端 HTTP 整合檢查：
 

@@ -20,7 +20,7 @@
 
 ## Angular 可讀性與驗證
 
-- 按購買feature集中相關畫面／流程／HTTP與測試，不預造core／shared空層；頁面範圍狀態不自動變成全域store。先寫有用的TSDoc呼叫契約，再做實作。
+- 按購買feature集中，再以 pages／services／models 分清責任；測試隨被測檔案放置，不預造core／shared空層。架構與閱讀順序見 [frontend README](frontend/README.md#架構與閱讀順序)；頁面範圍狀態不自動變成全域store，先寫有用的TSDoc呼叫契約，再做實作。
 - TypeScript型別不驗證網路或browser storage；必要輸入在interface辨識。原意圖key與內容一起保存，技術失敗不換key、不自動POST重試；不要讓template／effect產生送單副作用。
 - 專案相依與鎖檔提交，node_modules、報告及暫存不提交；在相容Node下跑npm ci重建。Angular CLI測試與strict production build是基本gate，真HTTP整合不能冒稱真瀏覽器E2E。
 

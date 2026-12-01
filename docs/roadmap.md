@@ -13,7 +13,7 @@
 | 完成 | 獨立 CI 維護 | `8bcbd9c` 已推送，CI run `46349058932` 的19項測試、Javadoc、打包與報告上傳成功；Basic cache實際為唯讀且0還原／0保存 |
 | 完成 | workflow 與提交規範 | CONTRIBUTING 與 docs/ci.md 已隨獨立CI維護提交，保留來源可取原則、Conventional Commits及單一快取責任，不搬舊副作用 |
 | 完成 | 里程碑與 compact | 已 compact 並核准下一階段計畫；PR #1 已由使用者合併，merge commit `1f89b3f`，原分支與 worktree 保留 |
-| 已提交推送，PR待合併 | Angular 最小架構與接後端 | Angular＋TypeScript＋CLI；standalone、signals、typed reactive forms、HttpClient。商品讀取／開發 scope、確認送單、結果與同分頁原意圖恢復已接真後端；沒有全域 store／SSR。後端24 tests、Angular31 tests與production build通過，實際證據見 [Angular驗證](angular-verification.md) |
+| PR review修正中 | Angular 最小架構與接後端 | Angular＋TypeScript＋CLI；standalone、signals、typed reactive forms、HttpClient。商品讀取／開發 scope、確認送單、結果與同分頁原意圖恢復已接真後端；沒有全域 store／SSR。後端24 tests、Angular31 tests與production build通過，實際證據見 [Angular驗證](angular-verification.md) |
 | 本機畫面已驗，待使用者回饋 | 回傳結構與錯誤呈現 | 保留直接 receipt 與兩層 code／message／errors[]；摘要與欄位細節分開，正常逐項排除不當系統失敗。本機真瀏覽器混合／全排除／不明後恢復及手機寬度已驗，不代表所有錯誤畫面都已人工驗收 |
 | push／PR CI已驗 | Angular CI與HTTP整合 | push head `18df911`及PR #2 head `27483d4`的兩份CI皆success；PR run `46583594887`／`46583594908`下載XML確認24／31 tests全通過，Javadoc／打包／strict build／真HTTP整合成功；不是browser E2E，合併前仍核對最新head |
 | 後續階段 | 可重現的瀏覽器E2E | 依使用者精簡相依決策，未安裝Playwright工程相依／瀏覽器；本機既有驅動實跑不是repo內可重現的CI E2E，待後續整合 |
@@ -22,7 +22,7 @@
 
 先讀 [CONTRIBUTING](../CONTRIBUTING.md)、本頁與 [backend README](../backend/README.md)。既有後端 `984c1c8`、CI 維護 `8bcbd9c` 均已驗證；PR #1 的 pull-request run `46356308273` 驗 head `0b22929` 成功，使用者於2026-11-30以 merge commit `1f89b3f` 合併；合併後 main run `46382992305` 為 success。這些不是後續 Angular 增量的驗收。
 
-現有Angular里程碑已分開提交推送：功能 `b356253`、CI／規範 `18df911`，push CI成功；證據提交 `27483d4` 已建立 [PR #2](https://github.com/junechen7414/pxgo-clone/pull/2)，對應PR兩份CI與下載XML也已核對成功（#38）。PR發布確認已完成，不重問。下一步是**核對最新head的PR檢查，再由使用者在同終端合併並保留分支／worktree**，不再將新功能混進此PR；代理不得代merge或直接push main。已補並實跑指定Swagger key到回應ID／同JVM Console DB的精確對應，以及POST201／200、GET200與Swagger schema／example皆無currency的驗證。隔離實測未重現使用者現場差異，原因仍未確定，不將其宣稱已修正；證據見Angular驗證紀錄。主要操作在 [frontend README](../frontend/README.md)。使用者同意只裝Angular＋標準Vitest/jsdom，不採Hey API，Playwright工程延後。
+現有Angular里程碑已分開提交推送：功能 `b356253`、CI／規範 `18df911`，push CI成功；證據提交 `27483d4` 已建立 [PR #2](https://github.com/junechen7414/pxgo-clone/pull/2)，對應PR兩份CI與下載XML也已核對成功（#38）。PR發布確認已完成，不重問。**#45 前端分類與架構導讀review已完成本機修改與驗證**：purchase內分pages／services／models、spec隨被測檔放置，README集中說明責任／資料流／DI／CLI骨架與三份tsconfig、雙工作目錄指令及build產物，移除空public設定。31項Angular測試／strict build／真HTTP／獨立瀏覽器煙霧驗證通過；購買行為與測試斷言未改，不混庫存新功能。本次以一筆獨立提交更新同PR，最新head的CI以PR／Actions即時結果為準，不追加證據提交循環。使用者review通過後才進#44合併；先前`70b4dd2`的合併指令不再沿用，代理不得代merge或直接push main。已補並實跑指定Swagger key到回應ID／同JVM Console DB的精確對應，以及POST201／200、GET200與Swagger schema／example皆無currency的驗證。隔離實測未重現使用者現場差異，原因仍未確定，不將其宣稱已修正；證據見Angular驗證紀錄。主要操作在 [frontend README](../frontend/README.md)。使用者同意只裝Angular＋標準Vitest/jsdom，不採Hey API，Playwright工程延後。
 
 後端商品讀取與scope已24測試／Javadoc／JAR通過；Angular31測試、strict production build與真HTTP整合通過；npm ci鎖檔重建亦成功。2026-12-01依試跑回饋移除一般讀價按鈕、確認頁補小計／要求總計並驗精確加總，頁面重整自動讀商品；未修改送單契約。Flyway／H2警告已查明為Boot管理的Flyway12.11.0驗證門檻落後H2；沒有較新12.x，已確認的13.13.0門檻涵蓋H2 2.5.252，但跨主版整合尚未驗。暫不改依賴或靜音，獨立升級另待核准，警告尚未消除。本機真瀏覽器在production輸出與Angular CLI開發proxy兩種路徑確認後端先提交201卻丟回應、reload零自動POST、原key／內容手動200／GET200與庫存只保留一次；截圖已檢視、測試程序正常停止。這些本機browser證據不是完整E2E工程；hosted驗證另以上述 `18df911` 的push run為準。本切片PR #2已建立且尚未合main；保留worktree，核實使用者合併後才從origin/main開下一工作分支。
 

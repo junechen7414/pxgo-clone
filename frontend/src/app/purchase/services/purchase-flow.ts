@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IntentStorage } from './intent-storage';
 import { ApiResult, PurchaseApi } from './purchase-api';
 import { ApiError, ConfirmedPurchase, isPositiveInteger, ProductList, PurchaseIntent,
-  PurchaseReceipt } from './purchase-types';
+  PurchaseReceipt } from '../models/purchase-types';
 
 export const NEW_INTENT_KEY = new InjectionToken<() => string>('new purchase intent key', {
   providedIn: 'root', factory: () => () => crypto.randomUUID(),

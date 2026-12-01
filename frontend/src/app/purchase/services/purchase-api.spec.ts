@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { PurchaseApi } from './purchase-api';
-import { PurchaseIntent } from './purchase-types';
+import { PurchaseIntent } from '../models/purchase-types';
 
 const intent: PurchaseIntent = {
   key: '413123e6-0f2c-4ebe-9cd7-fca07bea43bb',
