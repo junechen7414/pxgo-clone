@@ -62,11 +62,14 @@ public class PurchaseSubmissionController {
     /**
      * 將 HTTP 請求交給 {@link Purchasing#submit(int, UUID, PurchaseRequest)}，不自行操作庫存。
      * 回應遺失後必須保留原 key／內容，不能推定送單失敗而另建意圖。
+     * 可選 scope 僅偵測舊的本機 context，不是認證；重啟更換，省略仍可跨啟動重播。
+     * 提供但為空、非完整 UUID 或與本次啟動不同時，在進入用例／交易前拒絕。
      *
      * @param key 完整 UUID 意圖識別
+     * @param scope 可選的本次啟動 UUID，null 表示省略，不改變既有送單與重播語意
      * @param request 經結構驗證的原始要求
      * @return 首次或重播的受理快照，不是供應結果
-     * @throws ResponseStatusException if the key is not a canonical UUID
+     * @throws ResponseStatusException if the key is not a canonical UUID (400), or the provided scope is invalid or stale (409)
      */
     @Operation(summary = "送出一次購買意圖或重播首次結果", description = """
             每項全量受理或整項排除；部分／全部不受理仍保存並成功回應，不是 HTTP 錯誤。
@@ -74,6 +77,9 @@ public class PurchaseSubmissionController {
             網路失敗或提交結果不明時沿用原 key 與原內容；修改內容或另買一次必須使用新的 UUID。
             同 key 異內容的 409 僅為違反契約時的防線，不是正常前端流程。
             目前不自動清理 key／結果；查詢與重播只表示首次受理，不是供應進度。
+            可選 Local-Development-Scope 取自 GET /api/products 的 context.scopeToken；它不是認證，重啟即更換且不持久化。
+            提供但為空、非法或不是本次啟動的 UUID，先回 409 LOCAL_DEVELOPMENT_CONTEXT_CHANGED，不進入受理或重播。
+            省略此 header 維持既有送單與跨啟動重播相容性；scope 不會改變 key 或首次受理內容。
             """)
     @ApiResponse(responseCode = "201", description = "首次保存完成（含全數排除）",
             headers = @Header(name = "Location", description = "本買方的受理紀錄位置", schema = @Schema(type = "string", format = "uri-reference")),
@@ -81,7 +87,7 @@ public class PurchaseSubmissionController {
     @ApiResponse(responseCode = "200", description = "重播相同的首次受理結果，不再保留", content = @Content(schema = @Schema(implementation = PurchaseReceipt.class)))
     @ApiResponse(responseCode = "400", description = "INVALID_REQUEST：JSON、欄位、UUID 或商品重複無效", content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "403", description = "BUYER_INELIGIBLE：買方不能建立新意圖，仍可重播歷史", content = @Content(schema = @Schema(implementation = ApiError.class)))
-    @ApiResponse(responseCode = "409", description = "SUBMISSION_CONTENT_CONFLICT：原 key 已綁定其他內容，不做任何變更", content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @ApiResponse(responseCode = "409", description = "SUBMISSION_CONTENT_CONFLICT：原 key 已綁定其他內容；LOCAL_DEVELOPMENT_CONTEXT_CHANGED：提供的 scope 為空、非法或不屬於本次啟動。均不做任何變更。", content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "503", description = "PURCHASING_TEMPORARILY_UNAVAILABLE：暫時技術失敗，以原 key／內容確認結果", content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "500", description = "PURCHASING_FAILED：未預期技術失敗，以原 key／內容確認結果", content = @Content(schema = @Schema(implementation = ApiError.class)))
     @ApiResponse(responseCode = "415", description = "Spring 處理不支援的媒體類型，不保證 ApiError 形狀", content = @Content)
@@ -91,6 +97,9 @@ public class PurchaseSubmissionController {
                     example = "413123e6-0f2c-4ebe-9cd7-fca07bea43bb",
                     schema = @Schema(type = "string", format = "uuid", pattern = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"))
             @RequestHeader("Idempotency-Key") String key,
+            @Parameter(description = "可選本機 context UUID，取自 GET /api/products；不是認證。同次啟動固定、重啟更換；省略仍可跨啟動重播。提供但為空、非法或不同時回 409。",
+                    schema = @Schema(type = "string", format = "uuid", pattern = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"))
+            @RequestHeader(value = "Local-Development-Scope", required = false) String scope,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(
                     examples = @ExampleObject(name = "初始假資料的混合受理", value = """
                             {"items":[{"productId":101,"quantity":2,"agreedUnitPrice":80},
@@ -98,6 +107,7 @@ public class PurchaseSubmissionController {
                                       {"productId":104,"quantity":1,"agreedUnitPrice":85}]}
                             """)))
             @Valid @RequestBody PurchaseRequest request) {
+        requireCurrentScope(scope);
         Purchasing.Submission result = purchasing.submit(identity.buyerId(), uuid(key), request);
         ResponseEntity.BodyBuilder response = result.created()
                 ? ResponseEntity.created(URI.create("/api/purchase-submissions/" + result.receipt().id()))
@@ -125,6 +135,20 @@ public class PurchaseSubmissionController {
             @PathVariable String id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(purchasing.get(identity.buyerId(), uuid(id)));
+    }
+
+    /**
+     * 在進入購買用例前拒絕過期的可選本機 scope；null 保留無 header 的舊行為。
+     * 只比較完整 UUID 的值，不把字母大小寫視為不同 context。
+     *
+     * @param scope 可省略但不可為空的本機 context UUID
+     * @throws ResponseStatusException if the supplied scope is invalid or belongs to another context
+     */
+    private void requireCurrentScope(String scope) {
+        if (scope != null && (!UUID_TEXT.matcher(scope).matches()
+                || !identity.scopeToken().equals(UUID.fromString(scope)))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "LOCAL_DEVELOPMENT_CONTEXT_CHANGED");
+        }
     }
 
     private UUID uuid(String text) {

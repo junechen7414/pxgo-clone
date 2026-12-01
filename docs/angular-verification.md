@@ -1,0 +1,105 @@
+# Angular 最小流程驗證
+
+初次驗證日期：2026-11-30；2026-12-01依使用者試跑回饋續修。這是本機合成資料的最小購買畫面，不是完整訂單、正式安全、部署或 hosted CI 驗收。操作只維護於 [frontend README](../frontend/README.md)，HTTP 契約仍以後端產生的 OpenAPI 為準。
+
+## 範圍與相依取捨
+
+- 使用者以學習目標選定 Angular；採 Angular22.3.0、TypeScript6.0.3、standalone、signals、typed reactive forms、HttpClient 與 CLI 標準 Vitest／jsdom。沒有 router、全域 store、SSR、Material 或手動 Vite 設定。
+- 經使用者確認，先只裝 Angular 開發／測試需要的相依；不採 Hey API、不存 OpenAPI snapshot，少量消費型別由測試及真後端核對。Playwright 專案相依及瀏覽器下載延後，不在本次偷偷加入。
+- `package.json`／`package-lock.json` 保留重建依據；node_modules、build、報告及 DB 不入版控。換 worktree 可重新 npm ci，不依賴這個 job 的安裝目錄。
+- 現有 Node24.11.1 不符合 Angular22。nvm 非互動安裝無進度已停止，原 Node／連結未切換或刪除；本輪使用官方可攜 Node24.22.3，下載檔 SHA-256 與官方清單相符。這是本次驗證工具，不是長期開發環境已更新的證據。
+- npm 安裝成功，仍提示4個原生相依的 install scripts 尚未列入允許清單。未自動批准或關閉保護；目前測試／建置實際成功，不宣稱所有平台都不需處理這些提示。
+
+## 後端增量
+
+保留既有送單交易、receipt、V1／V2與原19測試的實質斷言；只補最小商品讀取與本機 scope 防誤送。唯讀商品資料取自目前DB，不暴露庫存或以fixture價格替代。
+
+執行：
+
+```powershell
+.\backend\gradlew.bat -p backend check bootJar javadoc --console=plain
+```
+
+初次增量驗證1m10s通過；收尾再執行相同命令加 `--rerun-tasks --no-build-cache`，結果：**BUILD SUCCESSFUL in 3m32s；7 tasks全部實際執行，7 suites、24 tests，failures／errors／skipped均0，Javadoc無警告、JAR成功。** 所有測試用隔離暫存file DB。新增5項涵蓋商品名稱／現價變更、可售但缺貨仍列、profile與回應欄位、scope拒絕零寫入、相同scope重播，以及同DB重啟換scope但不帶header的既有重播相容性。尚未有本增量對應的hosted CI。
+
+## Angular 測試與建置
+
+使用相容 Node 執行：
+
+```powershell
+npm --prefix frontend test
+npm --prefix frontend run build
+```
+
+收尾以 `npm --prefix frontend ci --no-fund --no-audit` 從鎖檔重建（291 packages）後再跑，結果：**5 test files、27 tests全通過；JUnit 27 tests、0 failures／errors。** 包含：
+
+- 確認前不產key；保存後才POST，雙擊只有一個送單請求。
+- 首次保存失敗零POST；結果保存失敗仍顯示已知receipt。
+- 斷線、等待15秒逾時、500／503、非JSON或無法對應原要求的成功回應保留不明結果，不自動再買。逾時測試先確實失敗，再補RxJS timeout通過；停止等待不代表後端rollback，也不是SLA。
+- 同分頁reload不POST；手動恢復沿用原key與原同意價，不受重讀商品名稱／現價影響。
+- 全排除仍是正常已保存結果；首次明確400與先前已有不明結果的後續400分開。
+- scope不同／409停止，不自動覆寫scope或換key；損毀儲存不靜默清除。
+- 真正透過Reactive Forms的選取、件數、確認與送出，在zoneless下自動呈現非同步結果，沒有靠測試手動detectChanges掩蓋通知問題。
+
+production build通過，Angular AOT、strict TypeScript、strictTemplates啟用；收尾輸出總量約253.64kB（預估傳輸69.42kB），這是CLI估算，不是實測效能或容量保證。
+
+先有缺少流程／畫面實作的失敗測試，再補實作通過；不將預期的測試初始失敗當成產品執行故障，也不刪斷言湊綠燈。
+
+## 真後端 HTTP 契約檢查
+
+```powershell
+npm --prefix frontend run test:integration
+```
+
+實際通過：啟動自有暫存H2 file／空閒port的JAR，核對執行中的OpenAPI path／消費欄位／nullable原因／整數範圍、商品資料、201／重播200／GET200、錯誤scope409。用有限庫存驗原要求2件、重播後另一新要求18件仍可全受理、再要1件才不足，證明不重複保留。
+
+第一回合因測試將實際欄位名稱排序、預期值未排序而失敗；修正預期排列後完整重跑成功，欄位斷言未放寬。失敗及成功回合均要求自有JVM正常關閉、Hikari關閉與exit0。
+
+此檢查不依賴瀏覽器或額外npm套件；以Node24原生TypeScript type stripping直接載入前端消費型別的回應辨識函式，真商品／receipt／排除／scope錯誤／輸入錯誤都經同一函式驗證，不只比手寫fixture。helper只連接runner擁有的PID，核對datasource URL後請求本機Boot admin MBean正常關context，不加正式shutdown端點、不強殺使用者程序。
+
+## 真瀏覽器本機證據
+
+使用本機已存在的Playwright-core驅動與獨立Edge context；沒有安裝repo Playwright相依、使用個人瀏覽器profile或修改來源Playwright repo。先以production靜態輸出＋測試用本機HTTP proxy＋真JAR／新H2 file實跑；收尾另以Angular CLI相同的dev-server target／開發proxy再跑一輪。為能正常停止Windows測試程序，暫存驅動透過Architect啟動serve target，完成後呼叫builder的stop介面；不是強殺程序，也不冒稱已實測互動終端的Ctrl+C。兩輪都用新DB／空閒port，不更改版控中的proxy目標。
+
+實際操作：
+
+1. 勾選白米2件、雞蛋3件，確認畫面後送單。
+2. 真後端先完成201；驅動取得真receipt後才刻意丟失送回瀏覽器的回應，不是阻止請求抵達後端。
+3. 顯示「結果待確認」；同分頁reload後POST數仍為1。
+4. 按「確認原購買意圖」：原key／原內容重播200，receipt與首次結果一致；再按後端唯讀查詢200。
+5. 有限庫存驗保留只有一次；刻意另買後全數不足，畫面仍為已保存首次結果，不是系統錯誤。
+6. 桌面1280px與手機390px截圖已實際讀取，沒有水平頁面捲動；逐項受理／排除、key與receipt ID、非供應保證文案皆可見。pageerror為空。
+7. 測試服務與瀏覽器正常收尾；Spring／Hikari正常關閉、自有JVM exit0。使用者日常DB、local-dev DB、IDE與其他程序不動。
+
+開發伺服器第一次驗證已顯示正確receipt，但頁面navigation使CDP先前回應內容失效，驅動在讀取response body時中斷。修正為在轉送介面先讀真回應、再交付瀏覽器；新隔離DB完整重跑成功，原key／內容／receipt與一次保留斷言均未移除。兩回合都透過正常介面關閉dev-server與Spring／Hikari，自有JVM exit0。
+
+驅動／截圖／DB只在job暫存，不是版控中的測試工程。**不能因此宣稱repo已有可重現的瀏覽器E2E或CI browser gate。**
+
+## 2026-12-01：使用者試跑回饋
+
+使用者已實際啟動 Angular 並操作畫面；當前終端核對為 Node24.22.3，先前Node版本門檻已解除，未由本輪代理切換全域連結。
+
+- 移除商品選擇頁多餘的「重新讀取現價」按鈕。開頁／瀏覽器重新整理仍自動GET商品，讀取失敗提示改為確認後端後重整；結果不明狀態的環境檢查不是一般讀價操作，保留原有安全恢復流程。
+- 確認步驟加入各項小計與「要求總計」，只由凍結的件數／同意價計算，標明不是最終應付金額，不加API／DB欄位。既有正整數int32上限相乘可能超出JS number安全整數，因此僅畫面計算使用bigint，格式化不轉回number；HTTP／sessionStorage仍保存原來的number欄位，不序列化bigint。
+- 新增畫面測試先確認缺少按鈕移除／金額顯示會失敗，再補實作；包含80×2＝160、60×3＝180、總計340，確認後重讀價不改原總計，以及最大int32乘加仍精確。
+- 最新完整 `npm --prefix frontend test`：**5 test files、31 tests全通過**；production build通過、無CSS budget警告。中途CSS超過4kB警示235 bytes，以共用／精簡重複樣式修正，未提高budget或關閉警告；輸出大小仍只是CLI估算，不拿bundle大小當實測效能保證。
+- 用新的隔離file DB／空閒port，真Edge分別操作Angular CLI開發proxy與最終production輸出，驗沒有讀價按鈕、reload自動GET、小計160／180及總計340，桌面／390px手機截圖已讀取，手機商品列靠左且無橫向捲動。重新驗真201後丟回應、reload無自動POST、原key／內容重播200與GET200、有限庫存只保留一次、全排除正常呈現；dev-server正常stop，Spring／Hikari正常關閉且自有JVM exit0。未操作使用者正在試跑的DB或程序。
+- 另以自有隔離DB重現Flyway的H2驗證版本警告，真HTTP仍通過，但檢查「警告應消失」的診斷斷言如預期失敗。`dependencyInsight`核對為Boot4.2.0 BOM管理Flyway12.11.0／H2 2.5.252；官方12.11.0的H2Database驗證門檻是2.3.232。Maven Central清單中12.x最高仍為12.11.0，沒有後續同主版修正；已核對13.13.0原碼的門檻為2.5.252，但未驗本案Boot與Flyway13的整合，不能把門檻更新當成整組相容保證。暫保留Boot管理的組合，未改依賴、migration或logger；跨主版升級留獨立維護核准／隔離升級測試，不降H2、不清DB或靜音。警告原因已查明，**警告本身尚未消除**。依據：[官方版本清單](https://repo.maven.apache.org/maven2/org/flywaydb/flyway-core/maven-metadata.xml)、[12.11.0 H2Database](https://github.com/flyway/flyway/blob/flyway-12.11.0/flyway-core/src/main/java/org/flywaydb/core/internal/database/h2/H2Database.java)、[13.13.0 H2Database](https://github.com/flyway/flyway/blob/flyway-13.13.0/flyway-core/src/main/java/org/flywaydb/core/internal/database/h2/H2Database.java)。
+
+## 2026-12-01：提交前指定 key 與 currency 核對
+
+使用者明確確認 Swagger 的實際 curl 帶 `413123e6-0f2c-4ebe-9cd7-fca07bea43bb`，但其 Console 所見 key 不同；另指出 POST／GET 的 Swagger 回應仍見 currency。本輪不以「只是範例」或猜測資料檔解釋掉，也未寫入或重啟使用者正在試跑的應用／DB。
+
+- 加強既有HTTP回歸：指定上述key，依POST回應id查測試DB，buyer_id=1且submission_key原樣保存；replay／GET不增加保留。POST201／200、GET200 body明確沒有currency；生成JSON／YAML、request／response schema／example也沒有該欄位。
+- 最新提交前完整後端命令加 `--rerun-tasks --no-build-cache`：**BUILD SUCCESSFUL in 3m26s，7 tasks實際執行，7 suites、24 tests、0 failures／errors／skipped**；Javadoc與JAR成功。Angular另重跑 **31 tests與strict production build通過**；真HTTP整合亦通過。
+- 在新隔離file DB／空閒port，真Edge操作Swagger Try it out，核對實際header及curl均為指定key；POST201回應id=`1bba665a-8a0d-49a9-9a6d-763c397fa362`、Location與id一致。原key／原內容POST200、GET200皆回相同receipt，異內容409。
+- 同一JVM的H2 Console使用該次絕對file URL＋IFEXISTS登入，查 `DATABASE_PATH()` 核對確為自有測試檔，再依回應id查出buyer1及完全相同的submission_key。總紀錄數1，白米book20／reserved2／available18。Console與Swagger截圖均已實際讀取。
+- Swagger POST200／201與GET200的Schema／Example Value，以及真201／重播200／GET200，皆無currency；它們引用同一個只有id／submittedAt／items的receipt。另唯讀核對使用者本機8081當時產生的OpenAPI JSON／YAML也無currency，但這不等於使用者先前畫面差異已歸因。
+- 自有測試JVM正常退出0，Spring／Hikari正常關閉。**隔離測試沒有重現使用者現場key或currency差異，現場原因仍未確定**；需以相同應用URL、回應id、Swagger所載spec與Console實際檔案進一步對照，不能宣稱已修正一個未重現的產品缺陷。
+
+## CI、交付與未驗界線
+
+- 新增 `frontend-ci.yml`，執行鎖檔安裝、Angular測試／strict build及真HTTP整合；既有backend CI仍負責完整後端測試與Javadoc。尚未提交／推送，未驗新workflow的hosted執行，也未宣稱cache命中。
+- 初版先交使用者試跑；使用者於2026-12-01明確要求先提交／推送現有里程碑、開PR並驗CI，再做下一切片。此指示取代先前等待提交的界線，不包括代理合併或直接推main。既有PR #1由使用者以`1f89b3f`合併的CI是先前里程碑，不能作本次增量證據。
+- 可重現Playwright工程／CI E2E、所有錯誤畫面的真瀏覽器操作、使用者日常Node升級與互動終端啟停、深色主題完整視覺檢查、關分頁後恢復／跨啟動POST恢復、正式認證與部署均未完成。
+- sessionStorage不是可靠備份；scope不是認證。後端重啟即停止舊scope POST，即使同DB亦然；已知receipt可唯讀查詢，只有key的跨啟動不明結果需人工核對。未做永久環境識別、取消／釋放或自動到期，受理後仍持續占量。

@@ -32,16 +32,23 @@ class LocalWebToolsIntegrationTest {
             assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
             JsonNode document = JSON.readTree(response.body());
             JsonNode paths = document.path("paths");
-            assertThat(paths.size()).isEqualTo(2);
+            assertThat(paths.size()).isEqualTo(3);
             JsonNode post = paths.path("/api/purchase-submissions").path("post");
             JsonNode lookup = paths.path("/api/purchase-submissions/{id}").path("get");
+            JsonNode products = paths.path("/api/products").path("get");
             assertThat(post.isMissingNode()).isFalse();
             assertThat(lookup.isMissingNode()).isFalse();
+            assertThat(products.isMissingNode()).isFalse();
+            assertThat(products.path("responses").path("200").path("content").path("application/json")
+                    .path("schema").path("$ref").asString()).endsWith("/ProductList");
+            assertThat(products.path("responses").path("200").path("headers").has("Cache-Control")).isTrue();
             assertThat(post.path("responses").path("201").path("headers").has("Location")).isTrue();
             for (String status : new String[] { "200", "201" }) {
                 assertThat(post.path("responses").path(status).path("content").path("application/json")
                         .path("schema").path("$ref").asString()).endsWith("/PurchaseReceipt");
             }
+            assertThat(lookup.path("responses").path("200").path("content").path("application/json")
+                    .path("schema").path("$ref").asString()).endsWith("/PurchaseReceipt");
             assertThat(lookup.path("responses").has("404")).isTrue();
             JsonNode key = post.path("parameters").get(0);
             assertThat(key.path("name").asString()).isEqualTo("Idempotency-Key");
@@ -49,7 +56,34 @@ class LocalWebToolsIntegrationTest {
             assertThat(key.path("required").asBoolean()).isTrue();
             assertThat(key.path("schema").path("format").asString()).isEqualTo("uuid");
             assertThat(key.path("schema").path("pattern").asString()).isNotBlank();
+            assertThat(post.path("parameters").size()).isEqualTo(2);
+            JsonNode scope = post.path("parameters").get(1);
+            assertThat(scope.path("name").asString()).isEqualTo("Local-Development-Scope");
+            assertThat(scope.path("in").asString()).isEqualTo("header");
+            assertThat(scope.path("required").asBoolean(true)).isFalse();
+            assertThat(scope.path("schema").path("format").asString()).isEqualTo("uuid");
+            assertThat(scope.path("schema").path("pattern").asString()).isNotBlank();
+            assertThat(post.path("responses").path("409").path("description").asString())
+                    .contains("SUBMISSION_CONTENT_CONFLICT", "LOCAL_DEVELOPMENT_CONTEXT_CHANGED");
             JsonNode schemas = document.path("components").path("schemas");
+            JsonNode productList = schemas.path("ProductList");
+            assertThat(productList.path("properties").size()).isEqualTo(2);
+            assertThat(productList.path("properties").path("context").path("$ref").asString())
+                    .endsWith("/ProductListContext");
+            assertThat(productList.path("properties").path("items").path("items").path("$ref").asString())
+                    .endsWith("/ProductListItem");
+            assertThat(productList.path("required").toString()).contains("\"context\"", "\"items\"");
+            JsonNode productContext = schemas.path("ProductListContext");
+            assertThat(productContext.path("properties").size()).isEqualTo(2);
+            assertThat(productContext.path("properties").path("buyerId").path("type").asString()).isEqualTo("integer");
+            assertThat(productContext.path("properties").path("scopeToken").path("format").asString()).isEqualTo("uuid");
+            assertThat(productContext.path("required").toString()).contains("\"buyerId\"", "\"scopeToken\"");
+            JsonNode productItem = schemas.path("ProductListItem");
+            assertThat(productItem.path("properties").size()).isEqualTo(3);
+            assertThat(productItem.path("properties").path("productId").path("type").asString()).isEqualTo("integer");
+            assertThat(productItem.path("properties").path("name").path("type").asString()).isEqualTo("string");
+            assertThat(productItem.path("properties").path("unitPrice").path("type").asString()).isEqualTo("integer");
+            assertThat(productItem.path("required").toString()).contains("\"productId\"", "\"name\"", "\"unitPrice\"");
             JsonNode request = schemas.path("PurchaseRequest");
             assertThat(request.path("additionalProperties").asBoolean(true)).isFalse();
             assertThat(request.path("properties").size()).isEqualTo(1);
@@ -78,8 +112,15 @@ class LocalWebToolsIntegrationTest {
             assertThat(allowedReasons.get(allowedReasons.size() - 1).isNull()).isTrue();
             assertThat(allowedReasons.toString()).contains("PRODUCT_NOT_FOUND", "NOT_SALEABLE", "PRICE_CHANGED", "INSUFFICIENT_STOCK");
             assertThat(schemas.has("ApiError")).isTrue();
-            assertThat(response.body()).doesNotContain("productsUnique", "ProductStock", "PurchaseSubmission\"");
-            assertThat(get(context, client, "/v3/api-docs.yaml").statusCode()).isEqualTo(200);
+            assertThat(schemas.path("ApiError").path("properties").path("code").path("enum").toString())
+                    .contains("LOCAL_DEVELOPMENT_CONTEXT_CHANGED");
+            assertThat(response.body()).doesNotContain("productsUnique", "ProductStock", "PurchaseSubmission\"", "\"currency\"");
+            assertThat(post.path("requestBody").toString()).doesNotContain("\"currency\"");
+            assertThat(post.path("responses").toString()).doesNotContain("\"currency\"");
+            assertThat(lookup.toString()).doesNotContain("\"currency\"");
+            HttpResponse<String> yaml = get(context, client, "/v3/api-docs.yaml");
+            assertThat(yaml.statusCode()).isEqualTo(200);
+            assertThat(yaml.body()).doesNotContainPattern("(?im)^\\s*currency\\s*:");
             HttpResponse<String> ui = get(context, client, "/swagger-ui.html");
             assertThat(ui.statusCode()).isEqualTo(200);
             assertThat(ui.body()).contains("swagger-ui");

@@ -10,6 +10,14 @@
 **/build/
 /backend/bin/
 
+# Angular, Node and browser test output
+node_modules/
+/frontend/.angular/
+/frontend/dist/
+/frontend/coverage/
+/frontend/playwright-report/
+/frontend/test-results/
+
 # H2 local database files (normal data lives outside the repository)
 *.mv.db
 *.mv.db.*

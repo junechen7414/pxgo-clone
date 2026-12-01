@@ -12,20 +12,32 @@
 | 完成 | 後端提交／CI | `984c1c8` 與 hosted CI SHA 一致；下載XML確認19 tests全通過，沒有合併main |
 | 完成 | 獨立 CI 維護 | `8bcbd9c` 已推送，CI run `46349058932` 的19項測試、Javadoc、打包與報告上傳成功；Basic cache實際為唯讀且0還原／0保存 |
 | 完成 | workflow 與提交規範 | CONTRIBUTING 與 docs/ci.md 已隨獨立CI維護提交，保留來源可取原則、Conventional Commits及單一快取責任，不搬舊副作用 |
-| 已備妥，建議此時執行 | 里程碑與 compact | 狀態與下一步已留本頁；後端與CI維護均已推送驗證，可在同session compact後規劃前端。尚未替使用者執行compact，也不把它當備份 |
-| 等待前項與新計畫 | 前端最小架構、選型與接後端 | 商品／現價 → 選數量 → 確認送單 → 逐項結果 → 原意圖重試／查詢；規劃框架／建置、目錄／狀態責任、開發proxy、OpenAPI整合與必要商品讀取端點。先畫流程再選最小架構，不默默開始實作 |
-| 與前端規劃一起討論 | 回傳結構與錯誤呈現 | 以真畫面需求檢視兩層code／message、errors[]與成功DTO；本次只保留待議，不把現行格式視為不可調整 |
+| 完成 | 里程碑與 compact | 已 compact 並核准下一階段計畫；PR #1 已由使用者合併，merge commit `1f89b3f`，原分支與 worktree 保留 |
+| 使用者已試跑，提交收尾中 | Angular 最小架構與接後端 | Angular＋TypeScript＋CLI；standalone、signals、typed reactive forms、HttpClient。商品讀取／開發 scope、確認送單、結果與同分頁原意圖恢復已接真後端；沒有全域 store／SSR。後端24 tests、Angular31 tests與production build通過，實際證據見 [Angular驗證](angular-verification.md) |
+| 本機畫面已驗，待使用者回饋 | 回傳結構與錯誤呈現 | 保留直接 receipt 與兩層 code／message／errors[]；摘要與欄位細節分開，正常逐項排除不當系統失敗。本機真瀏覽器混合／全排除／不明後恢復及手機寬度已驗，不代表所有錯誤畫面都已人工驗收 |
+| 已建置，未有hosted證據 | Angular CI與HTTP整合 | 鎖檔安裝、Angular測試／strict build、獨立H2真HTTP／OpenAPI核對；尚未提交推送，不借舊CI綠燈 |
+| 後續階段 | 可重現的瀏覽器E2E | 依使用者精簡相依決策，未安裝Playwright工程相依／瀏覽器；本機既有驅動實跑不是repo內可重現的CI E2E，待後續整合 |
 
 ## Compact 後從這裡接續
 
-先讀 [CONTRIBUTING](../CONTRIBUTING.md)、本頁與 [backend README](../backend/README.md)。後端提交 `984c1c8` 與 CI 維護 `8bcbd9c` 均已推送並通過各自 CI；證據分別在 [送單驗證](purchase-submission-verification.md) 與 [CI 說明](ci.md)。未合併 main、未選前端框架或建立前端。
+先讀 [CONTRIBUTING](../CONTRIBUTING.md)、本頁與 [backend README](../backend/README.md)。既有後端 `984c1c8`、CI 維護 `8bcbd9c` 均已驗證；PR #1 的 pull-request run `46356308273` 驗 head `0b22929` 成功，使用者於2026-11-30以 merge commit `1f89b3f` 合併；合併後 main run `46382992305` 為 success。這些不是後續 Angular 增量的驗收。
 
-下一步是**前端最小架構的計畫與討論**，不是直接寫前端。先設計正常／結果不明／重試的使用者流程，再評估最小選型與狀態責任；目前缺商品／現價讀取入口。回應格式（兩層 code／message 與 errors）留此步共同檢視，不在 CI 維護時擅改。前述兩項對應待辦 #30／#32；即使工具任務未還原，也以這些未完成事項接續。
+下一步先**提交／推送現有 Angular 里程碑、開 PR 並核對兩份 hosted CI**（#38），不再將新的試跑需求混進同一大變更。使用者已於2026-12-01明確授權此流程；不再重問commit／push／開PR。已補並實跑指定Swagger key到回應ID／同JVM Console DB的精確對應，以及POST201／200、GET200與Swagger schema／example皆無currency的驗證。隔離實測未重現使用者現場差異，原因仍未確定，不將其宣稱已修正；證據見Angular驗證紀錄。主要操作在 [frontend README](../frontend/README.md)。使用者同意只裝Angular＋標準Vitest/jsdom，不採Hey API，Playwright工程延後。
+
+後端商品讀取與scope已24測試／Javadoc／JAR通過；Angular31測試、strict production build與真HTTP整合通過；npm ci鎖檔重建亦成功。2026-12-01依試跑回饋移除一般讀價按鈕、確認頁補小計／要求總計並驗精確加總，頁面重整自動讀商品；未修改送單契約。Flyway／H2警告已查明為Boot管理的Flyway12.11.0驗證門檻落後H2；沒有較新12.x，已確認的13.13.0門檻涵蓋H2 2.5.252，但跨主版整合尚未驗。暫不改依賴或靜音，獨立升級另待核准，警告尚未消除。本機真瀏覽器在production輸出與Angular CLI開發proxy兩種路徑確認後端先提交201卻丟回應、reload零自動POST、原key／內容手動200／GET200與庫存只保留一次；截圖已檢視、測試程序正常停止。這不是hosted CI或完整E2E工程。尚未提交／推送、未再開PR或合main；後續git依該階段授權。
+
+最初驗證時全域Node24.11.1不符合Angular22，使用已校驗的官方可攜24.22.3；沒有靠刪舊版或改全域連結完成驗證。2026-12-01使用者已啟動Angular，當前終端亦核對為Node24.22.3；不再把舊版本當待解門檻。換worktree只需相容Node、保留程式／鎖檔並重新npm ci，不提交node_modules，也不依賴job暫存路徑。
+
+## 里程碑之後的獨立切片
+
+現有里程碑提交、PR／CI及合併完成後才開始#43：直接將local-dev預設改為每次後端啟動一個新的H2 file，保留舊資料不清除；明確指定URL仍代表沿用該檔。**不新增local-demo、不新增demo布林或其他模式context欄位**。商品只新增必要availableQuantity，缺貨主動標示／停用、數量上限與就地提示；既有scope不同時由使用者明確開始新一輪，不自動POST或換key。Swagger提供一般購買／刻意超量異價等具名範例，保留後端逐項排除的測試入口。這些已規劃核准但尚未實作，不冒稱現行API已有庫存欄位。
+
+Flyway13整合與repo可重現的Playwright E2E仍各為獨立待辦，不在本次順手加入。
 
 ## 不變的界線
 
-- 當前 worktree：`.claude/worktrees/bootstrap-backend/`，分支 `worktree-bootstrap-backend`。
-- 2026-11-30使用者同意繼續後續里程碑：後端提交／推送與CI先完成，CI維護獨立變更，不合併main；新前端仍需另行設計核准。
+- 保留的 worktree：`.claude/worktrees/bootstrap-backend/`；目前工作分支 `feat/angular-purchasing` 從 `origin/main` 的 `1f89b3f` 建立，舊 `worktree-bootstrap-backend` 保留，未更新原 checkout。
+- 2026-11-30使用者已親自合併 PR #1，並核准 Angular 計畫；本階段新增 API／前端仍需實際測試與人工試跑，不擅自再合併 main 或把本次合併授權當未來無限 git 授權。
 - 尚未提交的內容需保留worktree；持久化資料不納入git。
 - 僅本機合成資料；固定開發買方不是正式認證。不要公開部署或使用真實使用者資料。
 - 不重設日常 DB、不修改已套用的 V1／V2、不清理舊 Oracle 資源、不改來源兩個 repo。
