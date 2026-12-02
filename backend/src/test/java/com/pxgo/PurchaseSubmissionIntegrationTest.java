@@ -114,24 +114,36 @@ class PurchaseSubmissionIntegrationTest {
     @Test
     void exposesCreateReplayGetAndStrictCustomHttpErrors(@TempDir Path directory) throws Exception {
         try (var context = start(url(directory)); var client = HttpClient.newHttpClient()) {
-            var key = UUID.randomUUID().toString();
+            String key = "413123e6-0f2c-4ebe-9cd7-fca07bea43bb";
             var payload = """
                     {"items":[{"productId":101,"quantity":2,"agreedUnitPrice":80}]}
                     """;
             var created = post(context, client, key, payload);
             assertThat(created.statusCode()).isEqualTo(201);
             var receipt = JSON.readTree(created.body());
+            assertThat(created.body()).doesNotContain("\"currency\"");
             assertThat(receipt.has("currency")).isFalse();
             assertThat(receipt.size()).isEqualTo(3); // Only id, submittedAt and items.
             assertThat(receipt.path("items").get(0).path("acceptedQuantity").asInt()).isEqualTo(2);
             assertThat(created.headers().firstValue("Location")).contains("/api/purchase-submissions/" + receipt.path("id").asString());
+            UUID receiptId = UUID.fromString(receipt.path("id").asString());
+            assertThat(receiptId).isNotEqualTo(UUID.fromString(key));
+            assertThat(jdbc(context).queryForObject("""
+                    SELECT submission_key FROM purchase_submission WHERE id = ? AND buyer_id = 1
+                    """, UUID.class, receiptId)).isEqualTo(UUID.fromString(key));
             var replay = post(context, client, key, payload);
             assertThat(replay.statusCode()).isEqualTo(200);
+            assertThat(replay.body()).doesNotContain("\"currency\"");
             assertThat(JSON.readTree(replay.body())).isEqualTo(receipt);
             var get = client.send(HttpRequest.newBuilder(URI.create(base(context) + "/" + receipt.path("id").asString()))
                     .header("Buyer-Id", "2").GET().build(), HttpResponse.BodyHandlers.ofString());
             assertThat(get.statusCode()).isEqualTo(200); // A forged buyer header cannot switch the configured identity.
+            assertThat(get.body()).doesNotContain("\"currency\"");
             assertThat(JSON.readTree(get.body())).isEqualTo(receipt);
+            assertThat(jdbc(context).queryForObject("SELECT reserved_quantity FROM product_stock WHERE id = 101",
+                    Integer.class)).isEqualTo(2);
+            assertThat(jdbc(context).queryForObject("SELECT submission_key FROM purchase_submission WHERE id = ?",
+                    UUID.class, receiptId)).isEqualTo(UUID.fromString(key));
             var conflict = post(context, client, key, payload.replace("\"quantity\":2", "\"quantity\":1"));
             assertError(conflict, 409, "SUBMISSION_CONTENT_CONFLICT");
             for (var invalid : List.of(payload.replace("\"quantity\":2", "\"quantity\":1.5"),

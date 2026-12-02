@@ -78,9 +78,24 @@ class PurchaseHttpErrors extends ResponseEntityExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Check the required request headers.");
     }
 
+    /**
+     * 僅轉換 controller 明確丟出的 UUID 輸入錯誤與本機 context 衝突。
+     * scope 錯誤不回傳原 header、目前 token 或例外文字，也不進入購買用例。
+     *
+     * @param failure controller 的明確 HTTP 失敗
+     * @param headers Spring 準備的回應標頭
+     * @param status 原始 HTTP 狀態
+     * @param request 目前 Web 請求
+     * @return 安全的既有 ApiError 形狀，其餘狀態仍由 Spring 處理
+     */
     @Override
     protected ResponseEntity<Object> handleErrorResponseException(org.springframework.web.ErrorResponseException failure,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        if (failure instanceof ResponseStatusException scoped
+                && status.value() == 409 && "LOCAL_DEVELOPMENT_CONTEXT_CHANGED".equals(scoped.getReason())) {
+            return error(HttpStatus.CONFLICT, "LOCAL_DEVELOPMENT_CONTEXT_CHANGED",
+                    "The local development context has changed. Reload the current products before submitting.");
+        }
         if (failure instanceof ResponseStatusException && status.value() == 400) {
             return error(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "A canonical UUID is required.");
         }

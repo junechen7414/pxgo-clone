@@ -1,6 +1,6 @@
 # 開發與提交
 
-以需求精準、可讀且可驗證的最小改動為目標。操作方式只維護於 [backend README](backend/README.md)，HTTP 規格只維護產生的 OpenAPI；不要另抄欄位／狀態表。跨階段工作見 [roadmap](docs/roadmap.md)。
+以需求精準、可讀且可驗證的最小改動為目標。操作方式分別維護於 [backend README](backend/README.md) 與 [frontend README](frontend/README.md)，HTTP 規格只維護產生的 OpenAPI；不要另抄欄位／狀態表。跨階段工作見 [roadmap](docs/roadmap.md)。
 
 ## 工作與驗證
 
@@ -17,6 +17,12 @@
 - **Javadoc 優先**：先寫 Java 呼叫者必須知道的契約，再寫／改實作；類別、用例方法、DTO record 使用必要 `@param`、`@return`、`@throws`、`{@link ...}`，讓 IDE hover 能看見限制、回傳、交易／重試及失敗語意。不要對 trivial getter 填空話，也不以一般 `//` 取代呼叫契約。
 - `var` 只在附近容易判斷型別時使用，例如明確建構式／工廠、元素清楚的迴圈。隱晦 service 結果或領域型別應明寫；需要 List／Map 抽象時保留介面宣告。注意 `var values = List.of()` 會失去預期目標型別。不是全面禁用，也不全面替換。
 - 註解說明承諾與理由，HTTP 細節集中在生成 OpenAPI 的 metadata，不另外維護第二份規格。
+
+## Angular 可讀性與驗證
+
+- 按購買feature集中，再以 pages／services／models 分清責任；測試隨被測檔案放置，不預造core／shared空層。架構與閱讀順序見 [frontend README](frontend/README.md#架構與閱讀順序)；頁面範圍狀態不自動變成全域store，先寫有用的TSDoc呼叫契約，再做實作。
+- TypeScript型別不驗證網路或browser storage；必要輸入在interface辨識。原意圖key與內容一起保存，技術失敗不換key、不自動POST重試；不要讓template／effect產生送單副作用。
+- 專案相依與鎖檔提交，node_modules、報告及暫存不提交；在相容Node下跑npm ci重建。Angular CLI測試與strict production build是基本gate，真HTTP整合不能冒稱真瀏覽器E2E。
 
 ## Commit message
 

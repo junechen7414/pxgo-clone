@@ -8,13 +8,15 @@
 
 目前實作第一個業務切片：**送單受理與帳面保留**。明確啟用 `local-dev` 才載入隔離假資料與固定測試買方，支援逐項全量受理或排除、不可變首次結果、同意圖重播及買方歸屬查詢。[啟動後用 Swagger UI 測試、H2 Console 看資料](backend/README.md#用瀏覽器試跑)。產生的 OpenAPI 是唯一當前 HTTP 契約；實測範圍見 [送單驗證紀錄](docs/purchase-submission-verification.md)，用語見 [領域詞彙](GLOSSARY.md)，後續工作見 [roadmap](docs/roadmap.md)。
 
-**僅限本機假資料，沒有真正認證，不得直接公開部署或放真實使用者資料。** 尚無前端、人工揀貨、供應確認、取消／釋放或自動到期；送單成功不保證供應，也不是可營運 MVP。
+[Angular 最小前端](frontend/README.md) 已提供商品現價、件數、確認、首次逐項結果，以及同分頁的原意圖手動恢復；開發與測試採 Angular CLI，沒有全域 store／SSR。前後端各自啟動，操作集中在前端 README；驗證與未完成範圍見 [Angular 驗證紀錄](docs/angular-verification.md)。
+
+**僅限本機假資料，沒有真正認證，不得直接公開部署或放真實使用者資料。** 尚無人工揀貨、供應確認、取消／釋放或自動到期；送單成功不保證供應，也不是可營運 MVP。
 
 ## 開工交接
 
 從 [交接入口](docs/new-requirements-handout/README.md) 開始，依序閱讀產品需求與工程起跑手冊。Module 地圖只在追溯來源設計時查閱。交接是當時的規劃快照；本次經討論精簡的起跑範圍與實測狀態以後端 README／驗證紀錄為準。
 
-Playwright 日後只取通用骨架，不帶舊案例。完整 E2E、監控容器與前端按需要再加入。
+Playwright 工程相依與瀏覽器下載延至後續整合階段；目前只保留本機真瀏覽器證據，不宣稱已有可重現的 CI E2E。來源 Playwright 專案及舊案例不搬入，也未加入監控容器。
 
 ## 開發流程
 

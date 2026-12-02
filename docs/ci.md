@@ -1,6 +1,6 @@
-# 後端 CI 與快取
+# CI 與快取
 
-執行定義只有 [backend-ci.yml](../.github/workflows/backend-ci.yml)；本頁記錄用途與取捨，不維護第二份 workflow。開發／提交約定見 [CONTRIBUTING](../CONTRIBUTING.md)。
+執行定義在 [backend-ci.yml](../.github/workflows/backend-ci.yml) 與 [frontend-ci.yml](../.github/workflows/frontend-ci.yml)；本頁只記錄用途與取捨，不維護第二份 workflow。開發／提交約定見 [CONTRIBUTING](../CONTRIBUTING.md)。
 
 ## 觸發與工作
 
@@ -19,9 +19,9 @@ Workflow 的最終結論、測試數與上傳結果要一起核對。編譯失�
 
 不要同時加 `setup-java cache: gradle` 或 `actions/cache` 管同一份Gradle User Home。快取不包含本機H2資料檔，也不是整份backend/build；依賴cache hit不代表不跑測試。
 
-setup-gradle預設只允許default branch寫入cache，其他分支唯讀；basic使用一般GitHub Actions cache，沒有enhanced的fallback restore keys。這個repo尚未將新workflow合併main時，工作分支可能持續miss／不保存，這是目前政策，不是測試錯誤；不要為種cache自動合併main。判斷是否命中看實際run日誌，不用執行時間猜。
+setup-gradle預設只允許default branch寫入cache，其他分支唯讀；basic使用一般GitHub Actions cache，沒有enhanced的fallback restore keys。工作分支在尚無可還原cache時可能持續miss／不保存，這是目前政策，不是測試錯誤；不要為種cache自動合併main。PR #1已由使用者合併，但新分支是否命中仍看各run日誌，不用執行時間猜。
 
-原SpringBoot以setup-java `cache: gradle`管理依賴，另有Docker layer cache；原Playwright UI流程快取pnpm store、瀏覽器由容器提供。這些是來源觀察，不是本案要一起啟用的功能。現在沒有前端／容器發布，不搬Node/browser/Docker cache。
+原SpringBoot以setup-java `cache: gradle`管理依賴，另有Docker layer cache；原Playwright UI流程快取pnpm store、瀏覽器由容器提供。這些是來源觀察，不是本案要一起啟用的功能。後端骨架時未搬Node/browser/Docker cache；新增Angular後只按需要加npm package cache，仍無容器發布或browser cache。
 
 ## 2026-11-30 Actions 維護
 
@@ -52,6 +52,20 @@ Node24是action本身的執行環境，不改應用Java25。Hosted Ubuntu管理r
 - 下載該 run 的 XML 核對：**5 suites、19 tests、0 failures／errors／skipped**。HTML／XML artifact 已上傳，保留至2026-12-14。
 - 快取實際為 **Basic (read-only)，0 restored／0 saved**；工作分支沒有可還原項目，沒有將成功誤稱為 cache hit。Build Scan 未發布，dependency graph 關閉。
 - 以上證據只對應該維護提交；後續記錄結果的 docs-only 提交不在 path filter 內，不會因此重跑，也不冒稱是同一次驗證。PR／fork 與 cache-write 路徑仍未實測。
+
+## Angular 增量 CI
+
+新增的 frontend workflow 由前端、後端及自身相關變更觸發，使用 `.node-version` 的相容 Node、鎖檔安裝、Angular CLI 測試／strict production build，再以真後端與獨立 H2 file 驗契約及送單重播。這是 HTTP 整合，不是 browser E2E；repo 尚未安裝 Playwright／瀏覽器，也不借用個人電腦的 driver 到 CI。
+
+- setup-node `7.1.0` 由官方 release／tag 核對後固定完整 SHA；只負責 Node 與 npm package cache，不快取 node_modules 或 Angular build。
+- Gradle 仍只有 setup-gradle basic 管 User Home；setup-java不另開cache，無額外actions/cache重管相同目錄。
+- 同機開另一worktree仍需 `npm ci`，提交的鎖檔才是重建依據；cache只加速下載，不是版本來源或測試通過證據。
+- Angular JUnit與測試擁有的後端啟停日誌保留14天，不上傳DB、環境檔或完整工作區。HTTP runner會核對自有DB再正常關閉其JVM，不需公開shutdown或遠端JMX。
+- 2026-12-01，功能提交 `b356253` 與獨立CI提交 `18df9118a95f0be74cc30cb4e95648420d318f3d` 已推送；以下兩個push run的head均為 `18df911`，結論皆success，並已下載XML核對，不借用舊main或PR #1結果。
+  - [Backend CI 46582642770](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642770)：7 suites、24 tests，0 failures／errors／skipped；測試、Javadoc、JAR與報告上傳成功。
+  - [Frontend CI 46582642922](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642922)：5 suites、31 tests，0 failures／errors／skipped；npm ci、strict production build、真後端HTTP／OpenAPI與重播整合成功，自有JVM正常退出0，報告上傳成功。不是瀏覽器E2E。
+- 此輪setup-gradle日誌確實顯示cache還原；npm仍有4個原生相依install-scripts允許清單提示，未自動批准或隱藏，實際建置／測試成功。Flyway／H2驗證版本警告仍存在。
+- docs-only push本身不在path filter內，不將上述push run冒稱為新docs提交的驗證。[PR #2](https://github.com/junechen7414/pxgo-clone/pull/2) 建立後，head `27483d4e5dac3facbc68dd045333c1e0eed41db8` 的 [Backend PR run 46583594887](https://github.com/junechen7414/pxgo-clone/actions/runs/46583594887)／[Frontend PR run 46583594908](https://github.com/junechen7414/pxgo-clone/actions/runs/46583594908) 均success，下載報告核對24／31 tests皆零失敗／錯誤／跳過。PR的path filter會考慮整個PR差異，文件同步提交仍可能重新觸發；最終合併前須核對最新head的檢查，不以這份紀錄替代。
 
 ## 官方依據
 

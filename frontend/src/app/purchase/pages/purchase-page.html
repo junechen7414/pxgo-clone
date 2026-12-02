@@ -1,0 +1,195 @@
+@let state = flow.state();
+<main>
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">LOCAL DEVELOPMENT · 本機合成資料</p>
+      <h1>門市購買練習</h1>
+      <p class="subtitle">送單確認價格，揀貨確認供應。</p>
+    </div>
+    @if (flow.catalog(); as catalog) {
+      <span class="buyer">固定測試買方 {{ catalog.context.buyerId }} · 非登入認證</span>
+    }
+  </header>
+
+  <aside class="scope-note">
+    目前只有送單與帳面保留，<strong>尚未確認供應</strong>，也沒有取消或自動釋放功能。
+  </aside>
+
+  @if (flow.notice(); as notice) {
+    <p class="notice" role="status">{{ notice }}</p>
+  }
+
+  @switch (state.kind) {
+    @case ('editing') {
+      <section class="panel" aria-labelledby="selection-title">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">01 · 選擇</p>
+            <h2 id="selection-title">選擇商品與件數</h2>
+          </div>
+        </div>
+        <p class="muted">價格為新臺幣整數。可售不代表庫存足夠，送單時仍會核對價格與可用量。</p>
+        @if (flow.productsStatus() === 'loading') {
+          <p role="status">正在讀取商品…</p>
+        } @else if (flow.productsStatus() === 'error') {
+          <p class="notice" role="alert">無法讀取商品。請確認本機後端已用 local-dev 啟動，再重新整理頁面。</p>
+        } @else if (products().length === 0) {
+          <p role="status">目前沒有可售商品。</p>
+        } @else {
+          <form [formGroup]="form" (ngSubmit)="review()">
+            <div formArrayName="items" class="products">
+              @for (product of products(); track product.productId; let index = $index) {
+                <div [formGroupName]="index" class="product-row" [attr.data-product-id]="product.productId">
+                  <label class="product-label">
+                    <input type="checkbox" formControlName="selected" (change)="select(index)">
+                    <span><strong>{{ product.name }}</strong><small>商品 {{ product.productId }}</small></span>
+                  </label>
+                  <span class="price">NT$ {{ product.unitPrice | number:'1.0-0' }} <small>／件</small></span>
+                  <div class="quantity">
+                    <label [for]="'quantity-' + product.productId">件數</label>
+                    <input type="number" [id]="'quantity-' + product.productId" formControlName="quantity"
+                      min="1" [max]="maxQuantity" step="1" inputmode="numeric"
+                      [attr.aria-invalid]="quantityInvalid(index)"
+                      [attr.aria-describedby]="quantityInvalid(index) ? 'quantity-error-' + product.productId : null">
+                    @if (quantityInvalid(index)) {
+                      <small class="field-error" [id]="'quantity-error-' + product.productId">請輸入1至2147483647的整數。</small>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+            @if (submittedForm() && (selectedCount() < 1 || selectedCount() > 100)) {
+              <p class="field-error" role="alert">請選擇1至100種不同商品。</p>
+            }
+            <div class="actions">
+              <span class="muted">已選 {{ selectedCount() }} 種商品 · 此步不保留庫存</span>
+              <button type="submit" data-testid="review">檢視購買要求</button>
+            </div>
+          </form>
+        }
+      </section>
+    }
+    @case ('confirming') {
+      <section class="panel" aria-labelledby="confirmation-title">
+        <p class="eyebrow">02 · 確認</p>
+        <h2 id="confirmation-title">確認本次購買要求</h2>
+        <p class="muted">以下是你本次同意的內容；送出後不會自動改價或縮減件數。</p>
+        <ul class="review-list">
+          @for (item of confirmedItems(); track item.productId) {
+            <li>
+              <div>
+                <strong>{{ name(item) }}</strong>
+                <p class="muted">{{ item.quantity | number:'1.0-0' }} 件 × 同意單價 NT$ {{ item.agreedUnitPrice | number:'1.0-0' }}</p>
+              </div>
+              <span class="subtotal" [attr.data-subtotal-product]="item.productId">小計 NT$ {{ formatAmount(subtotal(item)) }}</span>
+            </li>
+          }
+        </ul>
+        <div class="confirmation-total scope-note" data-testid="confirmation-total">
+          <strong>要求總計</strong>
+          <strong>NT$ {{ formatAmount(confirmationTotal()) }}</strong>
+        </div>
+        <p class="muted">以上按本次同意價計算，不是最終應付金額；送單可能部分或全部不受理，受理也尚未確認供應。</p>
+        <p class="muted">確認後會先保存本分頁的原意圖，再送給後端。回應遺失時必須沿用原內容確認，不要另買一次。</p>
+        <div class="actions">
+          <button type="button" class="secondary" (click)="flow.backToEdit()">返回修改</button>
+          <button type="button" data-testid="submit" (click)="flow.submit()">確認並送出</button>
+        </div>
+      </section>
+    }
+    @case ('sending') {
+      <section class="panel" aria-live="polite" aria-busy="true">
+        <p class="eyebrow">03 · 送出中</p>
+        <h2>正在確認首次受理結果…</h2>
+        <p>請保留本分頁。已鎖定原 key 與內容，不會因再次點擊而建立另一筆購買。</p>
+      </section>
+    }
+    @case ('uncertain') {
+      <section class="panel" aria-labelledby="uncertain-title">
+        <p class="eyebrow">03 · 結果待確認</p>
+        <h2 id="uncertain-title">還不能確定是否已受理</h2>
+        <p>後端可能已保存，只是回應沒有抵達。重新整理不會自動送單；按下方按鈕，以原 key 與原內容確認。</p>
+        <div class="actions">
+          <button type="button" class="secondary" (click)="flow.loadProducts()"
+            [disabled]="flow.productsStatus() === 'loading'">檢查目前開發環境</button>
+          <button type="button" data-testid="recover" (click)="flow.recover()"
+            [disabled]="flow.productsStatus() !== 'ready'">確認原購買意圖</button>
+        </div>
+      </section>
+    }
+    @case ('stopped') {
+      <section class="panel" aria-labelledby="stopped-title">
+        <p class="eyebrow">已停止</p>
+        <h2 id="stopped-title">請先核對原意圖與開發環境</h2>
+        <p>恢復資料無法使用、發生衝突，或後端已重啟／切換。這不代表原要求失敗，不會自動換 key 或另建購買。</p>
+        <p class="muted">本階段不支援跨後端啟動恢復 POST。請保留原 key／內容並人工核對；不要靠清除瀏覽器資料後重買來排除問題。</p>
+      </section>
+    }
+    @case ('rejected') {
+      <section class="panel" aria-labelledby="rejected-title">
+        <p class="eyebrow">要求已明確拒絕</p>
+        <h2 id="rejected-title">{{ errorSummary(state.problem.code) }}</h2>
+        @if (state.problem.errors?.length) {
+          <ul class="error-list">
+            @for (field of state.problem.errors; track $index) {
+              <li><strong>{{ fieldLabel(field.field) }}</strong>：{{ fieldText(field) }}</li>
+            }
+          </ul>
+        }
+        <div class="actions">
+          <button type="button" (click)="flow.startAnother()">重新選擇並建立新意圖</button>
+        </div>
+      </section>
+    }
+    @case ('receipt') {
+      <section class="panel" aria-labelledby="receipt-title">
+        <div class="section-header">
+          <div>
+            <p class="eyebrow">03 · 已保存</p>
+            <h2 id="receipt-title">首次受理結果</h2>
+          </div>
+          <button type="button" class="secondary" (click)="flow.refreshReceipt()">從後端查詢此結果</button>
+        </div>
+        <p class="muted">{{ state.receipt.submittedAt | date:'yyyy/MM/dd HH:mm:ss' }} · 原意圖重播不重新核價，也不再次保留。</p>
+        <p class="receipt-id">紀錄 ID <code>{{ state.receipt.id }}</code></p>
+        <ul class="result-list">
+          @for (item of state.receipt.items; track item.productId) {
+            <li class="result-item" [attr.data-result-product]="item.productId">
+              <div class="result-heading"><strong>{{ item.acceptedName ?? name(item) }}</strong><span class="badge" [class.excluded]="item.reason !== null">{{ reasonText(item.reason) }}</span></div>
+              <p>要求 {{ item.quantity | number:'1.0-0' }} 件 · 受理 {{ item.acceptedQuantity | number:'1.0-0' }} 件</p>
+              @if (item.acceptedUnitPrice !== null) {
+                <p class="muted">固定受理單價 NT$ {{ item.acceptedUnitPrice | number:'1.0-0' }}</p>
+              } @else {
+                <p class="muted">原同意單價 NT$ {{ item.agreedUnitPrice | number:'1.0-0' }}</p>
+              }
+              @if (item.observedUnitPrice !== null) {
+                <p class="muted">首次核價觀察值 NT$ {{ item.observedUnitPrice | number:'1.0-0' }}；不是目前現價，也不代表已同意改價。</p>
+              }
+            </li>
+          }
+        </ul>
+        <p class="scope-note">受理僅表示帳面保留，尚未確認供應。全部排除也會保存首次結果；不是系統失敗。</p>
+        <div class="actions">
+          <span class="muted">若刻意另買，會建立新意圖並可能再次保留。</span>
+          <button type="button" (click)="flow.startAnother()">另買一次</button>
+        </div>
+      </section>
+    }
+  }
+
+  @if (intent(); as original) {
+    <section class="intent-info" aria-labelledby="intent-title">
+      <div class="section-header">
+        <h2 id="intent-title">本次原意圖</h2>
+        <button type="button" class="secondary" (click)="copyIntent(original)">複製 key 與原內容</button>
+      </div>
+      <p>意圖 key <code>{{ original.key }}</code></p>
+      <details><summary>展開原意圖內容（不是後端紀錄 ID）</summary><pre>{{ original | json }}</pre></details>
+    </section>
+  }
+
+  <footer>
+    <p>僅限本機合成資料，沒有真正認證，不可公開部署。</p>
+    <p>恢復只限同分頁重新整理與同次後端啟動；關分頁可能遺失資料，瀏覽器暫存不是備份。</p>
+  </footer>
+</main>
