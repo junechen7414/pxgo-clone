@@ -1,6 +1,6 @@
 # Angular 最小流程驗證
 
-初次驗證日期：2026-11-30；2026-12-01依使用者試跑回饋續修。這是本機合成資料的最小購買畫面，不是完整訂單、正式安全、部署或 hosted CI 驗收。操作只維護於 [frontend README](../frontend/README.md)，HTTP 契約仍以後端產生的 OpenAPI 為準。
+初次驗證日期：2026-11-30；2026-12-01依使用者試跑回饋續修，2026-12-02追加乾淨 local-dev 與庫存 UX 驗證。各節是當次證據，不以舊測試或 CI 代替後續增量驗收。這是本機合成資料的最小購買畫面，不是完整訂單、正式安全或部署驗收。操作只維護於 [frontend README](../frontend/README.md)，HTTP 契約仍以後端產生的 OpenAPI 為準。
 
 ## 範圍與相依取捨
 
@@ -107,7 +107,7 @@ npm --prefix frontend run test:integration
 - 以既有獨立Edge驅動操作新production輸出與新H2 file／空閒port，驗確認金額160／180／340、真提交後丟回應、reload零自動POST、原key重播200及GET200、一次保留與全排除；桌面／手機截圖已讀取，自有Spring／Hikari正常關閉且exit0。沒有新增Playwright相依或操作使用者DB／程序。
 - 本次整理獨立提交至同一PR #2，提交前的本機證據不替代新head的hosted CI；以PR當前head與Actions報告為準，不再為記錄CI結果反覆追加文件提交。先前 `70b4dd2` 的合併指令不再沿用，review通過後才合併；下一個local-dev／庫存切片仍未開工。
 
-## CI、交付與未驗界線
+## PR #2 的 CI、交付與當時未驗界線
 
 - 功能已以 `b356253799ed9c1cea85b77921823f8a7c801d4c` 提交，CI／規範獨立以 `18df9118a95f0be74cc30cb4e95648420d318f3d` 提交並推送。2026-12-01對應head `18df911` 的 [Backend push CI 46582642770](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642770) 與 [Frontend push CI 46582642922](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642922) 皆success；下載XML確認後端7 suites／24 tests、前端5 suites／31 tests，failures／errors／skipped皆0。
 - Backend測試／Javadoc／JAR與Frontend鎖檔安裝／strict build／真HTTP整合皆成功；HTTP runner正常關閉自有JVM並確認exit0。報告上傳成功，非browser E2E。新CI證據只對應上述head；其後docs-only保存紀錄不在workflow path filter，不能冒稱已由同run驗證。
@@ -115,3 +115,46 @@ npm --prefix frontend run test:integration
 - 初版先交使用者試跑；使用者於2026-12-01明確要求先提交／推送現有里程碑、開PR並驗CI，再做下一切片。此指示取代先前等待提交的界線，不包括代理合併或直接推main。既有PR #1由使用者以`1f89b3f`合併的CI是先前里程碑，不能作本次增量證據。
 - 可重現Playwright工程／CI E2E、所有錯誤畫面的真瀏覽器操作、使用者日常Node升級與互動終端啟停、深色主題完整視覺檢查、關分頁後恢復／跨啟動POST恢復、正式認證與部署均未完成。
 - sessionStorage不是可靠備份；scope不是認證。後端重啟即停止舊scope POST，即使同DB亦然；已知receipt可唯讀查詢，只有key的跨啟動不明結果需人工核對。未做永久環境識別、取消／釋放或自動到期，受理後仍持續占量。
+
+## 2026-12-02：乾淨 local-dev 與庫存 UX
+
+PR #2 最終 head `4eb28cf` 已由使用者合併為 `338d85c`；分類整理不是本節新功能的驗收。本切片另在 `feat/local-dev-stock-ux` 實作，保留 worktree 與舊分支，不操作原 checkout。
+
+### 改動與回歸
+
+- local-dev 預設每次 context 啟動選一個新的 H2 embedded file，舊檔不清除；明確 datasource URL 仍沿用原檔。啟動日誌提供指向同一實際 DB、含 `IFEXISTS=TRUE` 的 Console URL，不增加 HTTP 路徑或模式欄位。
+- 商品讀取只新增 `availableQuantity`，以帳面量減保留量計算；0 仍列出。畫面載入即顯示缺貨、停用勾選及數量並留空；有貨顯示上限。手打超量立即就地提示、不等 blur、不截短輸入，無效時不能確認；新意圖上限不套到原意圖重播。
+- 舊 scope 明確標示上一輪，只有使用者按「開始新一輪測試」才清本分頁恢復紀錄；不產 key、不 POST，也不取消舊要求／釋放保留。相同 scope 衝突、損毀資料與清除失敗仍保留紀錄。
+- 回歸先抓到環境讀取中／失敗時可另買清紀錄；獨立只讀 review 又抓到「後端重啟但頁面未重整，舊清單仍 ready」的同類問題。receipt／明確拒絕兩個測試均實際失敗後，改為另買先 fresh GET、核對同一 context，成功才清除；讀取失敗、scope 改變、重按或清除失敗都不丟掉原結果。
+- Swagger 有一般購買與逐項混合驗證兩個具名範例，保留刻意超量、不可售、異價與不存在商品的後端測試入口；切換內容需新 UUID。沒有新增套件、profile、模式布林或 context 欄位，V1／V2 與相依版本未變。
+
+### 本機命令與結果
+
+驗證環境：Temurin25.0.4、Node24.22.3、npm11.19.1。
+
+```powershell
+.\backend\gradlew.bat -p backend check bootJar javadoc --console=plain
+npm --prefix frontend test
+npm --prefix frontend run build
+npm --prefix frontend run test:integration
+```
+
+- 後端 **7 suites、26 tests，failures／errors／skipped 均 0**。新增預設雙 context 回歸核對各自新檔、初始商品／零購買、scope 改變、舊檔購買與保留仍在、`DATABASE_PATH()` 與 Console 日誌一致；既有明示同檔重啟、冪等、並行、rollback 與隔離 guard 均通過。完整檢查 1m59s（2 tasks 執行、5 up-to-date）；其後只修 Javadoc 用字，再驗編譯／Javadoc 成功，測試為 up-to-date，不冒稱全部重跑。
+- Angular **5 test files、47 tests 全通過，JUnit failures／errors 為 0、沒有 skipped testcase**；包含超量即時提示、0 庫存、不同 scope 重建未選取表單、原 key 在可用量 0 恢復，以及上述另買保護。strict production build 成功、無 budget 警告。
+- 最終 JAR 的真 HTTP 檢查通過：前端實際辨識函式接受 live JSON／OpenAPI、可用量隨保留更新、0 仍列、201／原意圖 200／GET200／scope409／一次保留。自有 Spring／Hikari 正常關閉、JVM exit0。
+
+### 真 Edge 與雙啟動
+
+用既有獨立 Edge context 操作 production 輸出，自有暫存 home／新 H2 file／空閒 port；不連使用者的開發服務，不新增 repo Playwright 相依。
+
+1. 商品剩 1 件時 ArrowUp 不會超過 1；輸入 `999999` 時焦點未離開便顯示紅色提示，輸入仍為原值，不能進確認、零 POST。
+2. 確認後由另一意圖取走最後一件，真送單正常逐項排除；後端已提交 201 後刻意丟失回應，reload 零自動 POST，available 已歸零仍能以原 key／內容手動取得同一 receipt 200，沒有再保留。
+3. 另買載入後，缺貨項主動標示、勾選／數量 disabled、數量空白；桌面1280px與手機390px截圖已實際檢視，無水平頁面捲動。
+4. 第一個自有後端正常退出，再於同暫存 home 啟動第二個；新 UUID 檔、初始可用量20／2／20、購買紀錄0。透過第二個 JVM 的 H2 Console 核對目前實際路徑，再登入已停止的第一輪檔，確認舊檔仍有6筆購買要求、保留合計42，沒有被清除。
+5. **不重整舊頁面直接按另買**，fresh GET 發現 scope 已變，舊 sessionStorage 原樣保留並顯示上一輪；再 reload 仍不 POST。只有明確按新測試才回未選取表單，這一步也不 POST。新檔查舊 receipt 為404，不把上一輪結果當本輪資料。
+6. 真正切換 Swagger 下拉的兩個具名範例，由 UI 填入各自 request body、用不同 UUID Execute，皆201；一般範例全受理，混合範例依序為受理／不足／不可售／異價／不存在。生成文件無 currency，context 仍只有 buyerId／scopeToken。
+7. pageerror 為空；兩個自有 JVM 都經核對 datasource URL 的正常關閉介面停止，Spring／Hikari 關閉且 exit0。Console、缺貨、超量、上一輪與新一輪截圖均已檢視。
+
+第一輪驅動在讀牛奶 POST body 時遇 CDP response body 失效；應用已正常顯示受理結果，自有 JVM 亦正常停止。只修暫存驅動為轉送前讀真回應，再以新資料完整重跑通過；未刪斷言或放寬結果。最終再以包含另買 scope 修正的 build 跑完整第三輪，全部通過。
+
+本節記錄提交前本機證據；hosted CI 必須另核新 PR 的確切 head SHA 與報告，不沿用 PR #2 綠燈，也不為記錄 CI 再反覆追加文件提交。暫存驅動／截圖／DB 不提交或上傳，不等於已建立 repo 可重現 E2E。UUID 路徑碰撞的拒絕分支未刻意注入；Flyway／H2 版本警告仍保留，Flyway13與完整 E2E 各為後續獨立切片。

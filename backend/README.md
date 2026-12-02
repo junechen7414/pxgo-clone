@@ -36,9 +36,9 @@ IDE Run／Debug 可在該次啟動的程式參數加 `--spring.profiles.active=l
 
 ### Swagger UI
 
-展開購買要求操作，按 **Try it out**；內附混合受理範例。先產生一個 UUID 填入必要 header，例如 PowerShell 執行 `[guid]::NewGuid().ToString()`。送出後可查看 HTTP 狀態、回應及 Location，再用回應 ID 試查詢。
+展開購買要求操作，按 **Try it out**；可選「一般購買」或「逐項混合驗證」具名範例。前者測正常購買，後者刻意送出超過初始可用量、異價、不可售及不存在商品，驗證後端逐項規則；不受前端選量防呆限制。先產生一個 UUID 填入必要 header，例如 PowerShell 執行 `[guid]::NewGuid().ToString()`。送出後可查看 HTTP 狀態、回應及 Location，再用回應 ID 試查詢；實際範例內容以產生的 OpenAPI 為準。
 
-重試同一購買意圖時保留 **相同 key 與內容**，不要再次產生 UUID；改內容或刻意再買才使用新 UUID。受理會保留庫存，重啟不補貨，且本階段尚無取消／釋放。試跑請用合成資料，不把受理結果當成供應保證。
+重試同一購買意圖時保留 **相同 key 與內容**，不要再次產生 UUID；改內容、切換範例或刻意再買才使用新 UUID。受理會保留庫存；同次啟動或明確沿用同一檔時不補貨，且本階段尚無取消／釋放。預設 local-dev 重啟會改用新的合成資料檔，不會清掉舊檔。試跑請用合成資料，不把受理結果當成供應保證。
 
 Angular 會另外帶上本次啟動的本機 scope 防止換環境誤送；它不是認證，重啟即更換。Swagger 的這個 header 可省略，仍保留既有跨啟動重播能力；不要把新 scope 蓋到舊的未確認購買意圖。實際欄位／拒絕語意以產生的 OpenAPI 為準。
 
@@ -49,11 +49,11 @@ Console 在同一後端 JVM 中，可以一邊送單一邊查看同一份 embedd
 登入欄位：
 
 - Driver Class：`org.h2.Driver`
-- JDBC URL：`jdbc:h2:file:~/.pxgo/local-dev/pxgo;IFEXISTS=TRUE;DB_CLOSE_ON_EXIT=FALSE`
+- JDBC URL：複製**當次後端啟動日誌**的 `H2 Console JDBC URL:` 那一整行URL；已包含 `IFEXISTS=TRUE`，不要沿用舊固定檔路徑
 - User Name：`sa`
 - Password：留空
 
-`~` 是執行後端 JVM 的使用者家目錄。若啟動時覆寫 datasource URL，Console 也要使用**同一個檔案的實際 URL**；保留 `IFEXISTS=TRUE`，避免路徑打錯時誤建空 DB。不要使用登入頁預設的 `jdbc:h2:mem:test`。
+預設每次啟動的file URL不同，因此Console也必須連**本次應用的同一個實際檔案**。保留 `IFEXISTS=TRUE`，避免打錯路徑誤建空DB；這個選項只用於Console登入，app首次建庫的URL不加。不要使用登入頁預設的 `jdbc:h2:mem:test`。可用 `SELECT DATABASE_PATH();` 唯讀核對目前連到哪份檔案。
 
 登入後，左側可展開 `PRODUCT_STOCK`、`PURCHASE_SUBMISSION`、`PURCHASE_SUBMISSION_ITEM`；可先執行：
 
@@ -69,19 +69,19 @@ FROM product_stock ORDER BY id;
 
 ## local-dev 與資料
 
-`local-dev` 不是每次啟動就重灌的資料腳本，而是明確選用的本機設定與 bean 集合：
+`local-dev` 是明確選用的本機設定與bean集合。**預設每次後端context啟動選一個新的H2 file**，提供初始商品與零購買紀錄；不是在舊DB清庫或補貨：
 
-1. 先檢查本機監聽與隔離 file DB。
-2. Flyway 初始化／升級 schema，Hibernate validate。
-3. 每個 context 啟動檢查安裝 marker；只有第一次且業務表空白才載入 `localdev/fixtures.sql`。
-4. 資料、marker 與買方驗證同交易完成；已有 marker 不補貨、不改價、不覆寫紀錄。
+1. 在資料來源建立前，將預設空白URL選成一次固定的run UUID／絕對file URL，再檢查本機監聽與隔離目的地；明確指定URL則沿用該檔。
+2. Flyway 初始化／升級schema，Hibernate validate。
+3. 每個context檢查安裝marker；只有第一次且業務表空白才載入 `localdev/fixtures.sql`。預設新檔是第一次；沿用已安裝檔則不重灌。
+4. 資料、marker與買方驗證同交易完成；已有marker不補貨、不改價、不覆寫紀錄。對日常DB、舊local-dev檔與舊run檔不執行DELETE／TRUNCATE／clean／baseline或刪檔。
 
 `@DependsOnDatabaseInitialization` 只指定 bean 建立順序，不自行執行 SQL，也不會每個 HTTP 請求執行。
 
 | 模式 | 預設資料檔（JVM 使用者家目錄下） |
 | --- | --- |
 | 一般啟動 | `.pxgo/data/pxgo.mv.db`；不開購買端點、Swagger 或 Console，不填假資料 |
-| local-dev | `.pxgo/local-dev/pxgo.mv.db`；啟用固定買方、合成資料與網頁工具 |
+| local-dev | `.pxgo/local-dev/runs/<每次啟動的新UUID>/pxgo.mv.db`；每輪新合成資料、固定買方與網頁工具 |
 
 固定買方預設為 1；啟動參數 `--pxgo.local-dev.buyer-id=2` 可改為另一位測試買方，需重啟。HTTP 呼叫不能自行切換；這不是正式認證。買方 1／2 啟用、3 停用。
 
@@ -94,9 +94,11 @@ FROM product_stock ORDER BY id;
 | 103 | 示範肥皂 | 45 | 10 | 否 |
 | 104 | 示範牛奶 | 90 | 20 | 是 |
 
-這不是每次啟動的剩餘庫存保證。沒有 marker 卻有業務資料時明確失敗，不自動修復／清庫；設定買方不存在則初始化整體 rollback。
+這是每個**新合成資料檔**的初始狀態，不是同輪送單後的剩餘量保證。沒有marker卻有資料時仍明確失敗，不自動修復／清庫；設定買方不存在則fixture與marker整體rollback。
 
-固定 home 路徑不隨工作目錄或 Gradle clean 改變，但同使用者的不同 checkout／worktree 預設仍共用該模式的 DB。需要平行試驗時，使用標準 `spring.datasource.url` 指向新的絕對檔案路徑，並指定不同 HTTP port；不要覆蓋既有資料。
+舊 `.pxgo/local-dev/pxgo.mv.db` 與各run檔均不刪除；預設新啟動不再自動連舊固定檔，run檔會累積，不提供自動清理。要驗同一份file的跨啟動持久性／冪等，可明確指定標準 `spring.datasource.url` 為先前日誌中的絕對app URL（去掉Console用的IFEXISTS）。這代表沿用既有資料，不是乾淨啟動；啟動時會再次印出對應Console URL。
+
+同一檔仍只有一個JVM可直接開啟；平行試驗選不同檔與HTTP port。資料檔不隨工作目錄或Gradle clean改變，也不因前端重新整理而重設。
 
 ## 建置、Javadoc 與驗證
 

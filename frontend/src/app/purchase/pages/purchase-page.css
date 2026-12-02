@@ -24,6 +24,7 @@ input[type=checkbox] { width: 19px; height: 19px; accent-color: var(--accent); f
 .price, .subtotal, .confirmation-total { font-variant-numeric: tabular-nums; }
 .price small { color: var(--muted); }
 .quantity label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+.stock-status { font-weight: 650; }
 input[type=number] { width: 100%; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 6px; padding: 8px 10px; font: inherit; box-sizing: border-box; }
 input:disabled { background: var(--background); color: var(--muted); }
 input[aria-invalid=true] { border-color: var(--danger); }

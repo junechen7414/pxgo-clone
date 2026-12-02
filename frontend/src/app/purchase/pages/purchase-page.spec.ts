@@ -6,7 +6,7 @@ import { SESSION_STORAGE } from '../services/intent-storage';
 
 const catalog = {
   context: { buyerId: 1, scopeToken: '887151c4-6a92-423b-9972-c5044d0bb017' },
-  items: [{ productId: 101, name: '畫面測試白米', unitPrice: 80 }],
+  items: [{ productId: 101, name: '畫面測試白米', unitPrice: 80, availableQuantity: 20 }],
 };
 
 describe('購買畫面（zoneless）', () => {
@@ -77,8 +77,8 @@ describe('購買畫面（zoneless）', () => {
     const fixture = TestBed.createComponent(PurchasePage);
     await fixture.whenStable();
     http.expectOne('/api/products').flush({ ...catalog, items: [
-      { productId: 101, name: '畫面測試白米', unitPrice: 80 },
-      { productId: 102, name: '畫面測試雞蛋', unitPrice: 60 },
+      { productId: 101, name: '畫面測試白米', unitPrice: 80, availableQuantity: 20 },
+      { productId: 102, name: '畫面測試雞蛋', unitPrice: 60, availableQuantity: 3 },
     ] });
     await fixture.whenStable();
     fixture.componentInstance.flow.confirm([
@@ -102,7 +102,7 @@ describe('購買畫面（zoneless）', () => {
     await fixture.whenStable();
     fixture.componentInstance.flow.loadProducts();
     http.expectOne('/api/products').flush({ ...catalog,
-      items: [{ productId: 101, name: '稍後名稱', unitPrice: 100 }] });
+      items: [{ productId: 101, name: '稍後名稱', unitPrice: 100, availableQuantity: 0 }] });
     await fixture.whenStable();
     const view: HTMLElement = fixture.nativeElement;
     expect(view.querySelector('[data-subtotal-product="101"]')?.textContent).toContain('NT$ 160');
@@ -111,12 +111,90 @@ describe('購買畫面（zoneless）', () => {
     http.expectNone('/api/purchase-submissions');
   });
 
+  it('輸入999999超過可用量時立即就地提示，不等blur或確認也不截短輸入', async () => {
+    const fixture = TestBed.createComponent(PurchasePage);
+    await fixture.whenStable();
+    http.expectOne('/api/products').flush({ ...catalog, items: [
+      { ...catalog.items[0], availableQuantity: 1 },
+    ] });
+    await fixture.whenStable();
+    const view: HTMLElement = fixture.nativeElement;
+    expect(view.textContent).toContain('目前最多可選 1 件');
+    view.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    await fixture.whenStable();
+    const quantity = view.querySelector<HTMLInputElement>('input[type=number]')!;
+    expect(quantity.max).toBe('1');
+    quantity.value = '999999';
+    quantity.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    expect(quantity.value).toBe('999999');
+    expect(quantity.getAttribute('aria-invalid')).toBe('true');
+    expect(view.querySelector('.field-error')?.textContent).toContain('目前最多可選 1 件');
+    expect(fixture.componentInstance.flow.state().kind).toBe('editing');
+    view.querySelector<HTMLButtonElement>('[data-testid=review]')!.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.flow.state().kind).toBe('editing');
+    http.expectNone('/api/purchase-submissions');
+    quantity.value = '1';
+    quantity.dispatchEvent(new Event('input', { bubbles: true }));
+    await fixture.whenStable();
+    expect(view.querySelector('.field-error')).toBeNull();
+    quantity.stepUp();
+    quantity.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(quantity.value).toBe('1');
+    view.querySelector<HTMLButtonElement>('[data-testid=review]')!.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.flow.state().kind).toBe('confirming');
+  });
+
+  it('沒有庫存時未操作前就可見缺貨，選取與件數停用且不顯示可買1件', async () => {
+    const fixture = TestBed.createComponent(PurchasePage);
+    await fixture.whenStable();
+    http.expectOne('/api/products').flush({ ...catalog, items: [
+      { ...catalog.items[0], availableQuantity: 0 },
+    ] });
+    await fixture.whenStable();
+    const view: HTMLElement = fixture.nativeElement;
+    expect(view.textContent).toContain('暫無庫存');
+    expect(view.querySelector<HTMLInputElement>('input[type=checkbox]')!.disabled).toBe(true);
+    const quantity = view.querySelector<HTMLInputElement>('input[type=number]')!;
+    expect(quantity.disabled).toBe(true);
+    expect(quantity.value).toBe('');
+    expect(view.querySelector('.field-error')).toBeNull();
+    http.expectNone('/api/purchase-submissions');
+  });
+
+  it('明確開始新一輪測試會重建未選取表單，不沿用上一輪勾選', async () => {
+    const fixture = TestBed.createComponent(PurchasePage);
+    await fixture.whenStable();
+    http.expectOne('/api/products').flush(catalog);
+    await fixture.whenStable();
+    const view: HTMLElement = fixture.nativeElement;
+    view.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    await fixture.whenStable();
+    view.querySelector<HTMLButtonElement>('[data-testid=review]')!.click();
+    await fixture.whenStable();
+    view.querySelector<HTMLButtonElement>('[data-testid=submit]')!.click();
+    http.expectOne('/api/purchase-submissions').error(new ProgressEvent('error'));
+    fixture.componentInstance.flow.loadProducts();
+    http.expectOne('/api/products').flush({ ...catalog,
+      context: { ...catalog.context, scopeToken: 'bc6168f8-3c10-464c-bf87-025f64735d40' } });
+    await fixture.whenStable();
+    expect(view.textContent).toContain('這是上一輪的測試資料');
+    view.querySelector<HTMLButtonElement>('[data-testid=new-test]')!.click();
+    await fixture.whenStable();
+    expect(view.querySelector<HTMLInputElement>('input[type=checkbox]')!.checked).toBe(false);
+    expect(view.querySelector<HTMLInputElement>('input[type=number]')!.value).toBe('1');
+    expect(view.textContent).not.toContain('這是上一輪的測試資料');
+    http.expectNone('/api/purchase-submissions');
+  });
+
   it('合法int32件數及單價的乘加超過number安全範圍仍精確顯示', async () => {
     const fixture = TestBed.createComponent(PurchasePage);
     await fixture.whenStable();
     http.expectOne('/api/products').flush({ ...catalog, items: [
-      { productId: 101, name: '大數量商品甲', unitPrice: 2_147_483_647 },
-      { productId: 102, name: '大數量商品乙', unitPrice: 2_147_483_647 },
+      { productId: 101, name: '大數量商品甲', unitPrice: 2_147_483_647, availableQuantity: 2_147_483_647 },
+      { productId: 102, name: '大數量商品乙', unitPrice: 2_147_483_647, availableQuantity: 2_147_483_647 },
     ] });
     await fixture.whenStable();
     fixture.componentInstance.flow.confirm([

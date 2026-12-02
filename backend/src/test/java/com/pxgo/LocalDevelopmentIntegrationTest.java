@@ -10,16 +10,82 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.DriverManager;
+import java.time.Duration;
+import java.util.UUID;
 
 import javax.sql.DataSource;
 
+import com.pxgo.localdev.LocalDevelopment;
+
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 class LocalDevelopmentIntegrationTest {
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void defaultRestartsUseFreshFilesAndPreserveThePreviousPurchase(@TempDir Path home, CapturedOutput output)
+            throws Exception {
+        String firstUrl;
+        UUID firstScope;
+        Path firstFile;
+        try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()) {
+            try (var context = startDefault(home)) {
+                firstFile = assertRunFile(context, home, output);
+                firstUrl = context.getEnvironment().getRequiredProperty("spring.datasource.url");
+                firstScope = context.getBean(LocalDevelopment.Identity.class).scopeToken();
+                var jdbc = new JdbcTemplate(context.getBean(DataSource.class));
+                assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM purchase_submission", Integer.class)).isZero();
+                assertThat(jdbc.queryForList("SELECT book_quantity FROM product_stock ORDER BY id", Integer.class))
+                        .containsExactly(20, 2, 10, 20);
+                assertThat(jdbc.queryForObject("SELECT SUM(reserved_quantity) FROM product_stock", Integer.class)).isZero();
+                String base = "http://127.0.0.1:" + context.getEnvironment().getRequiredProperty("local.server.port");
+                HttpResponse<String> created = client.send(HttpRequest.newBuilder(URI.create(base + "/api/purchase-submissions"))
+                        .timeout(Duration.ofSeconds(10)).header("Content-Type", "application/json")
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .header("Local-Development-Scope", firstScope.toString())
+                        .POST(HttpRequest.BodyPublishers.ofString("""
+                                {"items":[{"productId":101,"quantity":2,"agreedUnitPrice":80}]}
+                                """)).build(), HttpResponse.BodyHandlers.ofString());
+                assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+                assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM purchase_submission", Integer.class)).isEqualTo(1);
+                assertThat(jdbc.queryForObject("SELECT reserved_quantity FROM product_stock WHERE id = 101", Integer.class))
+                        .isEqualTo(2);
+            }
+            assertThat(firstFile).isRegularFile();
+            try (var context = startDefault(home)) {
+                Path secondFile = assertRunFile(context, home, output);
+                assertThat(secondFile).isNotEqualTo(firstFile);
+                assertThat(context.getEnvironment().getRequiredProperty("spring.datasource.url")).isNotEqualTo(firstUrl);
+                assertThat(context.getBean(LocalDevelopment.Identity.class).scopeToken()).isNotEqualTo(firstScope);
+                var jdbc = new JdbcTemplate(context.getBean(DataSource.class));
+                assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM purchase_submission", Integer.class)).isZero();
+                assertThat(jdbc.queryForList("SELECT book_quantity FROM product_stock ORDER BY id", Integer.class))
+                        .containsExactly(20, 2, 10, 20);
+                assertThat(jdbc.queryForObject("SELECT SUM(reserved_quantity) FROM product_stock", Integer.class)).isZero();
+                assertThat(firstFile).isRegularFile();
+                try (var connection = DriverManager.getConnection(firstUrl + ";IFEXISTS=TRUE", "sa", "");
+                        var statement = connection.createStatement();
+                        var rows = statement.executeQuery("""
+                                SELECT (SELECT COUNT(*) FROM purchase_submission), book_quantity, reserved_quantity
+                                FROM product_stock WHERE id = 101
+                                """)) {
+                    assertThat(rows.next()).isTrue();
+                    assertThat(rows.getInt(1)).isEqualTo(1);
+                    assertThat(rows.getInt(2)).isEqualTo(20);
+                    assertThat(rows.getInt(3)).isEqualTo(2);
+                }
+            }
+        }
+        assertThat(home.resolve(".pxgo/data/pxgo.mv.db")).doesNotExist();
+    }
+
     @Test
     void leavesOrdinaryStartupWithoutBusinessRoutesOrFakeData(@TempDir Path directory) throws Exception {
         try (var context = new SpringApplicationBuilder(PxgoApplication.class).run(
@@ -161,6 +227,29 @@ class LocalDevelopmentIntegrationTest {
                     String.class)).isEqualTo("before-v2");
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM buyer", Integer.class)).isZero();
         }
+    }
+
+    private ConfigurableApplicationContext startDefault(Path home) {
+        return new SpringApplicationBuilder(PxgoApplication.class).run("--spring.profiles.active=local-dev",
+                "--user.home=" + home.toAbsolutePath(), "--server.port=0");
+    }
+
+    private Path assertRunFile(ConfigurableApplicationContext context, Path home, CapturedOutput output) throws Exception {
+        String acceptedUrl = context.getEnvironment().getRequiredProperty("spring.datasource.url");
+        String root = home.toAbsolutePath().resolve(".pxgo/local-dev/runs").toString().replace('\\', '/');
+        assertThat(acceptedUrl).startsWith("jdbc:h2:file:" + root + "/").endsWith("/pxgo;DB_CLOSE_ON_EXIT=FALSE");
+        Path database = Path.of(acceptedUrl.substring("jdbc:h2:file:".length(), acceptedUrl.indexOf(';')));
+        assertThat(UUID.fromString(database.getParent().getFileName().toString())).isNotNull();
+        Path file = Path.of(database + ".mv.db");
+        assertThat(file).isRegularFile();
+        try (var connection = context.getBean(DataSource.class).getConnection();
+                var statement = connection.createStatement(); var rows = statement.executeQuery("SELECT DATABASE_PATH()")) {
+            assertThat(rows.next()).isTrue();
+            assertThat(Files.isSameFile(Path.of(rows.getString(1) + ".mv.db"), file)).isTrue();
+        }
+        assertThat(output.getAll()).contains("H2 Console JDBC URL: jdbc:h2:file:"
+                + database.toString().replace('\\', '/') + ";IFEXISTS=TRUE;DB_CLOSE_ON_EXIT=FALSE");
+        return file;
     }
 
     private String url(Path database) {

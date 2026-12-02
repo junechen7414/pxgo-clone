@@ -90,10 +90,18 @@ describe('購買 HTTP interface', () => {
     }
   });
 
+  it.each([undefined, -1, 1.5, 2_147_483_648])('無效可用量 %s 不當成可購買商品', availableQuantity => {
+    let result: unknown;
+    api.products().subscribe(value => { result = value; });
+    http.expectOne('/api/products').flush({ context: intent.context,
+      items: [{ productId: 101, name: '測試商品', unitPrice: 80, availableQuantity }] });
+    expect(result).toEqual({ kind: 'error', status: 0, problem: null });
+  });
+
   it('格式不明或重複 ID 的商品不被當成空清單', () => {
     let result: unknown;
     api.products().subscribe(value => { result = value; });
-    const item = { productId: 101, name: '測試商品', unitPrice: 80 };
+    const item = { productId: 101, name: '測試商品', unitPrice: 80, availableQuantity: 20 };
     http.expectOne('/api/products').flush({ context: intent.context, items: [item, item] });
     expect(result).toEqual({ kind: 'error', status: 0, problem: null });
   });

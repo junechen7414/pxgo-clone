@@ -74,7 +74,7 @@ public class PurchaseSubmissionController {
     @Operation(summary = "送出一次購買意圖或重播首次結果", description = """
             每項全量受理或整項排除；部分／全部不受理仍保存並成功回應，不是 HTTP 錯誤。
             同買方＋key＋相同商品／數量／同意價重播首次答案，不重新核價或保留；排列不影響比較。
-            網路失敗或提交結果不明時沿用原 key 與原內容；修改內容或另買一次必須使用新的 UUID。
+            網路失敗或提交結果不明時沿用原 key 與原內容；修改內容、在 Swagger 切換範例，或另買一次，都必須使用新的 UUID。
             同 key 異內容的 409 僅為違反契約時的防線，不是正常前端流程。
             目前不自動清理 key／結果；查詢與重播只表示首次受理，不是供應進度。
             可選 Local-Development-Scope 取自 GET /api/products 的 context.scopeToken；它不是認證，重啟即更換且不持久化。
@@ -101,11 +101,27 @@ public class PurchaseSubmissionController {
                     schema = @Schema(type = "string", format = "uuid", pattern = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"))
             @RequestHeader(value = "Local-Development-Scope", required = false) String scope,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(
-                    examples = @ExampleObject(name = "初始假資料的混合受理", value = """
-                            {"items":[{"productId":101,"quantity":2,"agreedUnitPrice":80},
-                                      {"productId":102,"quantity":3,"agreedUnitPrice":60},
-                                      {"productId":104,"quantity":1,"agreedUnitPrice":85}]}
-                            """)))
+                    examples = {
+                            @ExampleObject(name = "ordinaryPurchase", summary = "一般購買",
+                                    description = "初始假資料下 101 與 102 都完整受理。這是一次新的購買意圖：從其他範例切換過來、或內容與先前送出的不同時，"
+                                            + "Idempotency-Key 必須改用新的 UUID；沿用舊 key 配不同內容會得 409 SUBMISSION_CONTENT_CONFLICT。",
+                                    value = """
+                                            {"items":[{"productId":101,"quantity":2,"agreedUnitPrice":80},
+                                                      {"productId":102,"quantity":1,"agreedUnitPrice":60}]}
+                                            """),
+                            @ExampleObject(name = "mixedValidation", summary = "逐項混合驗證",
+                                    description = "初始假資料下依序得到：101 受理；102 要 3 件超過可用量，INSUFFICIENT_STOCK；"
+                                            + "103 不可售，NOT_SALEABLE；104 現價 90 與同意價 85 不同，PRICE_CHANGED；"
+                                            + "999 不存在，PRODUCT_NOT_FOUND。實際結果仍依當時資料而定。這也是一次新的購買意圖，"
+                                            + "切換範例或改內容時 Idempotency-Key 必須改用新的 UUID。",
+                                    value = """
+                                            {"items":[{"productId":101,"quantity":2,"agreedUnitPrice":80},
+                                                      {"productId":102,"quantity":3,"agreedUnitPrice":60},
+                                                      {"productId":103,"quantity":1,"agreedUnitPrice":45},
+                                                      {"productId":104,"quantity":1,"agreedUnitPrice":85},
+                                                      {"productId":999,"quantity":1,"agreedUnitPrice":1}]}
+                                            """)
+                    }))
             @Valid @RequestBody PurchaseRequest request) {
         requireCurrentScope(scope);
         Purchasing.Submission result = purchasing.submit(identity.buyerId(), uuid(key), request);
