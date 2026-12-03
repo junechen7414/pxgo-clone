@@ -127,3 +127,37 @@
 - H2 2.5.252 新於 Flyway 宣告已驗證的2.3.232，警告仍在；本機migration／validate／upgrade通過不等於官方正式驗證整組版本。未自行pin／降版以隱藏警告。
 - 尚未驗證負載容量、完整HTTP過載控制、所有5秒交易timeout路徑、崩潰／斷電復原、重要資料備份還原、多後端實例、正式認證／授權或人工作業競態。2秒鎖等待與5秒交易timeout設定不是端到端SLA。
 - source兩repo／既有Oracle資源／ignored.env均未修改；三份歷史HTML及V1原檔保持不動。Actions升級與精簡提交規範已另以 `8bcbd9c` 完成，獨立CI證據見 [CI說明](ci.md#已驗證的維護提交)，沒有混改業務程式。
+
+## 2026-12-03：H2 Console 本輪連線預填
+
+使用者試跑指出每輪新file都必須貼JDBC URL。此切片從Flyway PR #4合併後的 `c8a93be` 另開 `worktree-h2-console-prefill`，不修改已驗證的Flyway提交、資料檔選擇或送單行為。
+
+- 保留原生H2登入頁，以Boot既有 `h2Console` servlet registration的 `properties` 參數指向每context私有暫存目錄，只有本輪preset。driver／同檔URL／sa預填，密碼空白；仍須明確Connect，不自動登入或執行SQL。
+- URL只讀取守門後固定的datasource設定，與啟動日誌共用加上 `IFEXISTS=TRUE` 的格式化方法，不重新產生DB路徑、不提早建立DataSource／fixture。JDK Properties與H2 preset兩層escaping分開處理；H2仍為runtime相依，不引入新套件。
+- 普通profile仍沒有Console與此設定bean。使用者全域 `.h2.server.properties` 不讀寫，既有Saved Settings不刪除，但也不列在這個隔離Console。每context只清理自己的settings檔及空目錄，不刪DB；異常終止可能殘留，沒有宣稱崩潰也能清乾淨。
+- 精確版H22.5.252不提供URL query預填；本實作使用原生properties支援，不複製登入頁或代理內部路由。Boot4.2.0的 `h2Console` bean-name是窄掛點，不是專用customizer API，由原生登入HTTP回歸保護。重啟後應完整開固定 `/h2-console`，不承諾舊 `test.do` POST／session網址自癒。
+
+### 回歸過程
+
+1. 先在隔離JVM home／temp實跑原生登入回歸，預期本輪中文空白file URL，實際 `jdbc:h2:~/test`，測試確實失敗；沒有動真使用者H2設定。
+2. 加私有preset後，URL／driver／user／空password皆正確。測試曾把登入頁JavaScript中的 `h2query` 字串誤認成登入後frame，改驗真正frame標籤，未放寬欄位值斷言。
+3. default兩context各自預填新URL、私有目錄不同、正常close清理，原檔購買及保留仍在。原先失敗清理測試只在ready後注入；獨立source檢查指出覆蓋不夠早，因此改在ContextRefreshedEvent確認設定檔已存在後拋錯，驗refresh失敗時settings清理且DB保留。
+4. 不自動連線斷言曾受Hikari背景補連線9→10干擾。測試單一pool連線的修法又使Flyway無法完成初始化；改為test-only最大2條、檢查期間同步借滿後再比較H2 session數，應用預設pool不變。這些失敗不作完成證據，最終結果另列。
+
+### 最終驗證
+
+驗證環境為Temurin25.0.4、Node24.22.3、npm11.19.1。最終執行後端 `check bootJar javadoc --rerun-tasks --no-build-cache --no-daemon --console=plain`（透過job scratch init script將測試JVM home／temp指向自有隔離目錄）：**BUILD SUCCESSFUL in 1m3s，7 tasks全部實際執行；7 suites、28 tests，failures／errors／skipped皆0**，Javadoc無警告、JAR成功。新worktree依鎖檔npm ci後，Angular **5 suites、47 tests皆通過**，strict production build無budget警告；真HTTP／OpenAPI、201／重播200／GET200／scope409／一次保留及正常JVM退出0成功。未改套件、lockfile、YAML、migration或CI。
+
+真Edge以同一獨立browser context、相同port、含中文與空白的自有JVM home／temp連續跑三次後端，**從未fill或script指定URL／driver／user／password**：
+
+| 啟動 | 原生登入預填與實際Connect結果 |
+| --- | --- |
+| 第一輪預設新檔 | 開固定入口已選local-dev／同檔URL含IFEXISTS／org.h2.Driver／sa／空password；按Connect後DATABASE_PATH與app實體檔一致，購買1筆、白米reserved2 |
+| 第二輪預設新檔 | 同一browser完整重開固定入口，自動換成本輪新UUID URL；DATABASE_PATH一致、購買0筆／reserved0；第一輪檔案仍在 |
+| 明確重開第一輪URL | 仍自動帶入指定檔，不沿用第二輪；DATABASE_PATH一致、第一輪購買1筆／reserved2仍保留 |
+
+三次都先停在登入頁、沒有frame或自動登入；只在按Connect後查詢。自有home的全域H2設定放入sentinel，未被列入隔離Console且SHA-256前後一致，沒有碰真使用者設定。每次刻意保持Console登入再正常停止，Spring／Hikari關閉、exit0、DB檔案鎖釋放與私有Console設定移除均確認。預填與SQL結果截圖已實際檢視，pageerror為空。
+
+獨立source-only檢查未發現已驗證的新增correctness缺陷；它不替代上述執行證據。暫存driver／DB／設定與截圖不提交、不上傳，也不代表repo已有可重現browser E2E。未驗強制終止／斷電後的暫存清理、其他Boot／H2版本、任意H2內部session表單重送或所有使用者saved設定；日常操作以固定入口與明確Connect為準。
+
+提交／push／PR的CI須核本切片最新head及下載XML，不能借Flyway PR #4綠燈，也不為保存CI證據反覆新增文件提交。

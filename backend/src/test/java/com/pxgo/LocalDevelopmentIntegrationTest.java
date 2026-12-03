@@ -12,6 +12,8 @@ import java.nio.file.Path;
 import java.sql.DriverManager;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 
 import javax.sql.DataSource;
 
@@ -22,10 +24,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.web.servlet.ServletRegistrationBean;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.ApplicationListener;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.event.ContextRefreshedEvent;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.util.HtmlUtils;
 
 class LocalDevelopmentIntegrationTest {
     @Test
@@ -35,10 +41,15 @@ class LocalDevelopmentIntegrationTest {
         String firstUrl;
         UUID firstScope;
         Path firstFile;
+        Path firstConsoleSettings;
+        Path secondConsoleSettings;
         try (var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()) {
             try (var context = startDefault(home)) {
                 firstFile = assertRunFile(context, home, output);
                 firstUrl = context.getEnvironment().getRequiredProperty("spring.datasource.url");
+                assertConsolePrefill(context, client, firstUrl);
+                firstConsoleSettings = consoleSettingsDirectory(context);
+                assertThat(firstConsoleSettings.resolve(".h2.server.properties")).isRegularFile();
                 firstScope = context.getBean(LocalDevelopment.Identity.class).scopeToken();
                 var jdbc = new JdbcTemplate(context.getBean(DataSource.class));
                 assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM purchase_submission", Integer.class)).isZero();
@@ -59,8 +70,14 @@ class LocalDevelopmentIntegrationTest {
                         .isEqualTo(2);
             }
             assertThat(firstFile).isRegularFile();
+            assertThat(firstConsoleSettings).doesNotExist();
             try (var context = startDefault(home)) {
                 Path secondFile = assertRunFile(context, home, output);
+                String secondUrl = context.getEnvironment().getRequiredProperty("spring.datasource.url");
+                assertConsolePrefill(context, client, secondUrl);
+                secondConsoleSettings = consoleSettingsDirectory(context);
+                assertThat(secondConsoleSettings).isNotEqualTo(firstConsoleSettings);
+                assertThat(secondConsoleSettings.resolve(".h2.server.properties")).isRegularFile();
                 assertThat(secondFile).isNotEqualTo(firstFile);
                 assertThat(context.getEnvironment().getRequiredProperty("spring.datasource.url")).isNotEqualTo(firstUrl);
                 assertThat(context.getBean(LocalDevelopment.Identity.class).scopeToken()).isNotEqualTo(firstScope);
@@ -83,6 +100,7 @@ class LocalDevelopmentIntegrationTest {
                 }
             }
         }
+        assertThat(secondConsoleSettings).doesNotExist();
         assertThat(home.resolve(".pxgo/data/pxgo.mv.db")).doesNotExist();
     }
 
@@ -227,6 +245,45 @@ class LocalDevelopmentIntegrationTest {
                     String.class)).isEqualTo("before-v2");
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM buyer", Integer.class)).isZero();
         }
+    }
+
+    @Test
+    void cleansPrivateConsoleSettingsWhenRefreshFailsAfterWebInitialization(@TempDir Path directory) {
+        var settings = new AtomicReference<Path>();
+        ApplicationListener<ContextRefreshedEvent> failDuringRefresh = event -> {
+            settings.set(consoleSettingsDirectory((ConfigurableApplicationContext) event.getApplicationContext()));
+            assertThat(settings.get().resolve(".h2.server.properties")).isRegularFile();
+            throw new IllegalStateException("test failure during context refresh");
+        };
+        assertThatThrownBy(() -> new SpringApplicationBuilder(PxgoApplication.class).listeners(failDuringRefresh).run(
+                "--spring.profiles.active=local-dev", "--spring.datasource.url=" + url(directory.resolve("failure")),
+                "--server.port=0")).hasStackTraceContaining("test failure during context refresh");
+        assertThat(settings.get()).isNotNull().doesNotExist();
+        assertThat(directory.resolve("failure.mv.db")).isRegularFile();
+    }
+
+    private Path consoleSettingsDirectory(ConfigurableApplicationContext context) {
+        ServletRegistrationBean<?> registration = context.getBean("h2Console", ServletRegistrationBean.class);
+        String directory = registration.getInitParameters().get("properties");
+        assertThat(directory).as("The Console must use context-private properties").isNotBlank();
+        return Path.of(directory);
+    }
+
+    private void assertConsolePrefill(ConfigurableApplicationContext context, HttpClient client, String appUrl)
+            throws Exception {
+        String base = "http://127.0.0.1:" + context.getEnvironment().getRequiredProperty("local.server.port");
+        HttpResponse<String> entry = client.send(HttpRequest.newBuilder(URI.create(base + "/h2-console/"))
+                .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(entry.statusCode()).as(entry.body()).isEqualTo(200);
+        var redirect = Pattern.compile("location\\.href = '([^']+)'").matcher(entry.body());
+        assertThat(redirect.find()).as("H2 native login redirect").isTrue();
+        HttpResponse<String> login = client.send(HttpRequest.newBuilder(entry.uri().resolve(redirect.group(1)))
+                .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(login.statusCode()).as(login.body()).isEqualTo(200);
+        var input = Pattern.compile("<input\\b[^>]*\\bname=\"url\"[^>]*\\bvalue=\"([^\"]*)\"").matcher(login.body());
+        assertThat(input.find()).as("Native login JDBC URL field").isTrue();
+        assertThat(HtmlUtils.htmlUnescape(input.group(1))).isEqualTo(
+                appUrl.substring(0, appUrl.indexOf(';')) + ";IFEXISTS=TRUE;DB_CLOSE_ON_EXIT=FALSE");
     }
 
     private ConfigurableApplicationContext startDefault(Path home) {

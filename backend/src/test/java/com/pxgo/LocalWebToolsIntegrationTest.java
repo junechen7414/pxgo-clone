@@ -7,6 +7,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.time.Duration;
+import java.util.regex.Pattern;
+
+import javax.sql.DataSource;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,6 +20,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.web.util.HtmlUtils;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -160,15 +166,64 @@ class LocalWebToolsIntegrationTest {
     }
 
     @Test
+    void prefillsTheNativeLoginWithTheCurrentExplicitFileWithoutConnecting(@TempDir Path directory) throws Exception {
+        Path database = directory.resolve("中文 console space/pxgo").toAbsolutePath();
+        String configuredUrl = "jdbc:h2:file:" + database.toString().replace('\\', '/') + ";DB_CLOSE_ON_EXIT=FALSE";
+        try (var context = new SpringApplicationBuilder(PxgoApplication.class).run(
+                "--spring.profiles.active=local-dev", "--spring.datasource.url=" + configuredUrl,
+                "--server.port=0", "--spring.datasource.hikari.maximum-pool-size=2");
+                var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5))
+                        .followRedirects(HttpClient.Redirect.NORMAL).build();
+                var first = context.getBean(DataSource.class).getConnection();
+                var second = context.getBean(DataSource.class).getConnection()) {
+            // Hold the full test-only pool, so background pool growth cannot masquerade as a Console connection.
+            int sessionsBefore = sessionCount(first);
+            assertThat(sessionsBefore).as("Both bounded pool connections exist before opening Console").isEqualTo(2);
+            HttpResponse<String> entry = get(context, client, "/h2-console");
+            assertThat(entry.statusCode()).as(entry.body()).isEqualTo(200);
+            var redirect = Pattern.compile("location\\.href = '([^']+)'").matcher(entry.body());
+            assertThat(redirect.find()).as("H2 native JavaScript redirect to login").isTrue();
+            HttpResponse<String> login = client.send(HttpRequest.newBuilder(entry.uri().resolve(redirect.group(1)))
+                    .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());
+            assertThat(login.statusCode()).as(login.body()).isEqualTo(200);
+            String appUrl = context.getEnvironment().getRequiredProperty("spring.datasource.url");
+            String expected = appUrl.substring(0, appUrl.indexOf(';')) + ";IFEXISTS=TRUE;DB_CLOSE_ON_EXIT=FALSE";
+            assertThat(inputValue(login.body(), "url")).isEqualTo(expected);
+            assertThat(inputValue(login.body(), "driver")).isEqualTo("org.h2.Driver");
+            assertThat(inputValue(login.body(), "user")).isEqualTo("sa");
+            assertThat(inputValue(login.body(), "password")).isEmpty();
+            assertThat(login.body()).contains("name=\"login\"").doesNotContainPattern("(?i)<(?:frame|frameset)\\b");
+            assertThat(sessionCount(first))
+                    .as("Opening the login form does not add a Console connection").isEqualTo(sessionsBefore);
+        }
+    }
+
+    @Test
     void leavesBrowserToolsUnavailableWithoutExplicitLocalDev(@TempDir Path directory, CapturedOutput output) throws Exception {
         try (var context = start(directory, false); var client = HttpClient.newHttpClient()) {
             for (String route : new String[] { "/swagger-ui.html", "/swagger-ui/index.html", "/v3/api-docs",
                     "/v3/api-docs.yaml", "/h2-console/" }) {
                 assertThat(get(context, client, route).statusCode()).as(route).isEqualTo(404);
             }
+            assertThat(context.containsBean("localH2Console")).isFalse();
             assertThat(context.getEnvironment().getProperty("logging.level.org.hibernate.SQL")).isNull();
             assertThat(output.getOut()).doesNotContain("org.hibernate.SQL");
         }
+    }
+
+    private int sessionCount(Connection connection) throws Exception {
+        try (var statement = connection.createStatement();
+                var rows = statement.executeQuery("SELECT COUNT(*) FROM information_schema.sessions")) {
+            assertThat(rows.next()).isTrue();
+            return rows.getInt(1);
+        }
+    }
+
+    private String inputValue(String html, String name) {
+        var input = Pattern.compile("<input\\b[^>]*\\bname=\"" + Pattern.quote(name)
+                + "\"[^>]*\\bvalue=\"([^\"]*)\"").matcher(html);
+        assertThat(input.find()).as("Native login input: %s", name).isTrue();
+        return HtmlUtils.htmlUnescape(input.group(1));
     }
 
     private ConfigurableApplicationContext start(Path directory, boolean localDev) {
