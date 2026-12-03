@@ -9,6 +9,7 @@ import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitializat
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
 
 /**
  * 只在 local-dev 啟動的固定身分設定，不是登入或正式授權。
@@ -19,6 +20,17 @@ import org.springframework.context.annotation.Profile;
 public class LocalDevelopment {
     /** 由 Spring 建立 profile 設定；此時尚未安裝合成資料。 */
     public LocalDevelopment() {
+    }
+
+    /**
+     * 只為本次 Console 預填原生登入表單；static factory 避免提早建立本設定與資料庫 bean。
+     *
+     * @param environment 守門檢查完成、datasource URL 已固定的啟動設定
+     * @return 本 context 的 Console 設定與暫存檔生命週期
+     */
+    @Bean
+    static LocalH2Console localH2Console(Environment environment) {
+        return new LocalH2Console(environment.getRequiredProperty("spring.datasource.url"));
     }
 
     /**
@@ -38,7 +50,7 @@ public class LocalDevelopment {
      * 等資料庫初始化，再進行本機資料檢查，不會自行執行 SQL 或按 HTTP 請求觸發。
      * <p>準備完成後記錄一行 INFO，固定前綴 {@code "H2 Console JDBC URL: "}，其後到行尾就是 URL：指向
      * {@link LocalDevelopmentGuard 守門檢查}已確認、本次實際使用的同一個檔案，並加上 {@code IFEXISTS=TRUE}，
-     * 路徑打錯時不會建立空資料庫。該行只出現在日誌，不進入任何 HTTP 回應、OpenAPI 或資料庫；
+     * 路徑打錯時不會建立空資料庫。URL 只供本機日誌與 Console 登入表單，不進入業務 HTTP 回應、OpenAPI 或資料庫；
      * 不含帳號與密碼（帳號 {@code sa}、密碼留空）。路徑含空白時 URL 也含空白，請取到行尾。
      *
      * @param fixtures 與安裝 marker 共用短交易的一次性資料安裝器
@@ -56,18 +68,8 @@ public class LocalDevelopment {
         Logger log = LoggerFactory.getLogger(LocalDevelopment.class);
         log.warn("LOCAL DEVELOPMENT ONLY: fake data and fixed buyer {} are enabled. No authentication; do not expose or use real data.",
                 buyerId);
-        log.info("H2 Console JDBC URL: {}", consoleUrl(databaseUrl));
+        log.info("H2 Console JDBC URL: {}", LocalH2Console.consoleUrl(databaseUrl));
         return new Identity(buyerId, UUID.randomUUID());
     }
 
-    /**
-     * 把已通過守門檢查的 {@code jdbc:h2:file:<絕對路徑>;DB_CLOSE_ON_EXIT=FALSE} 轉成可貼到 H2 Console 的 URL。
-     * 同一個檔案，加 {@code IFEXISTS=TRUE}，其餘選項不變，不包含密碼。
-     *
-     * @param acceptedUrl 守門檢查已接受的 file URL；格式不符時守門檢查已先拒絕啟動
-     * @return Console 登入用 JDBC URL
-     */
-    private static String consoleUrl(String acceptedUrl) {
-        return acceptedUrl.substring(0, acceptedUrl.indexOf(';')) + ";IFEXISTS=TRUE;DB_CLOSE_ON_EXIT=FALSE";
-    }
 }

@@ -17,7 +17,8 @@
 | 本機畫面已驗，待使用者回饋 | 回傳結構與錯誤呈現 | 保留直接 receipt 與兩層 code／message／errors[]；摘要與欄位細節分開，正常逐項排除不當系統失敗。本機真瀏覽器混合／全排除／不明後恢復及手機寬度已驗，不代表所有錯誤畫面都已人工驗收 |
 | push／PR CI已驗 | Angular CI與HTTP整合 | push head `18df911`及PR #2 head `27483d4`的兩份CI皆success；PR run `46583594887`／`46583594908`下載XML確認24／31 tests全通過，Javadoc／打包／strict build／真HTTP整合成功；不是browser E2E，合併前仍核對最新head |
 | 已合併此切片 | 乾淨 local-dev 與庫存 UX | PR #3 head `a0fc3a1` 的後端26／Angular47 tests與兩份PR CI通過；2026-12-03由使用者合併為 `34ddc7c`，main兩份CI亦成功。每啟動新file、缺貨／上限即時提示、明確新測試與Swagger範例；詳見 [驗證紀錄](angular-verification.md#2026-12-02乾淨-local-dev-與庫存-ux) |
-| 本機驗證完成，hosted CI以新PR為準 | Flyway／H2 驗證版本警告 | #41：Flyway13.13.0、H2／Boot不變；警告回歸先紅後綠，後端26／Angular47 tests與真HTTP成功，舊12.11 JAR→新JAR→同檔重啟的完整history／資料快照一致。詳見[後端驗證](backend-bootstrap-verification.md#2026-12-03flywayh2-驗證版本警告維護)，不能借舊CI驗收 |
+| 已合併此切片 | Flyway／H2 驗證版本警告 | #41／#49：PR #4 head `24af58a` 的後端26／Angular47 tests與CI通過，使用者合併為 `c8a93be`，main兩份CI亦成功。Flyway13.13.0、H2／Boot不變；跨版同檔歷程／資料快照一致，詳見[後端驗證](backend-bootstrap-verification.md#2026-12-03flywayh2-驗證版本警告維護) |
+| 本機驗證完成，hosted CI以新PR為準 | H2 Console 本輪連線預填 | #52：原生登入表單預填本輪URL，私有暫存settings／不自動登入／全域設定不變；後端28／Angular47 tests、strict build與真HTTP成功，真Edge同browser兩輪新檔＋明示重開無需貼URL。詳見[工具驗證](purchase-submission-verification.md#2026-12-03h2-console-本輪連線預填)，新PR須核exact head |
 | 後續階段 | 可重現的瀏覽器E2E | 依使用者精簡相依決策，未安裝Playwright工程相依／瀏覽器；本機既有驅動實跑不是repo內可重現的CI E2E，待後續整合 |
 
 ## Compact 後從這裡接續
@@ -28,7 +29,9 @@ Angular 功能 `b356253`、CI／規範 `18df911`、前端分類／導讀 `4eb28c
 
 **#43／#46 已完成合併驗證**：[PR #3](https://github.com/junechen7414/pxgo-clone/pull/3) 的 head `a0fc3a1` 已由使用者於2026-12-03合併為 `34ddc7c9a3e5cf3c72413bb3609eaf69ba554943`。PR Backend `46800070710`／Frontend `46800070752` 下載XML確認26／47 tests全過；合併後main Backend `47012920976`／Frontend `47012920791` 均success。本機另有strict build、真HTTP與雙啟動Edge證據，不能把這些舊綠燈當Flyway增量驗收。主要操作在 [frontend README](../frontend/README.md) 與 [backend README](../backend/README.md)，型別／欄位仍以執行中的OpenAPI為準。
 
-**目前為 #41 Flyway 維護**，使用新工作區 `.claude/worktrees/flyway-h2-compatibility/`、分支 `worktree-flyway-h2-compatibility`，base為上述main合併提交。只升Flyway、不改H2／Boot／migration／logging；隔離驗證與交付完成後，再核對合併並討論工作區收尾，不預設沿用舊工作區。Playwright工程#37繼續延後。
+**#41／#49 Flyway維護已合併**：[PR #4](https://github.com/junechen7414/pxgo-clone/pull/4) head `24af58a` 的Backend `47057088672`／Frontend `47057088716` 皆success，下載XML確認26／47 tests零失敗／錯誤／略過。使用者於2026-12-03合併為 `c8a93becda059fe222e3e8d90265a349abe35ffb`；合併後main Backend `47062336873`／Frontend `47062336867` 亦success。依使用者要求，已核對並清理PR #1至#4的已合併遠端工作分支，保留main；本機工作區另行盤點，不等於可強刪占用中的目錄。
+
+**目前為 #52 Console預填**，工作區 `.claude/worktrees/h2-console-prefill/`、分支 `worktree-h2-console-prefill`，base為 `c8a93be`。從固定 `/h2-console` 入口預填當次同檔連線，保留fresh file／明示URL與原生Connect步驟；不重做Flyway、不加profile或套件。#37可重現E2E繼續延後；合併後先核對再討論工作區收尾，不預設長期沿用。
 
 指定Swagger key與currency的隔離真瀏覽器／同JVM Console對應已驗；未重現使用者先前現場差異，原因仍未確定，不宣稱已修正該現場問題，詳見 [Angular驗證](angular-verification.md)。
 
@@ -40,7 +43,7 @@ PR #2階段的後端商品讀取與scope曾以24測試／Javadoc／JAR、Angular
 
 #43已在PR #2合併後開始：直接將local-dev預設改為每次後端啟動一個新的H2 file，保留舊資料不清除；明確指定URL仍代表沿用該檔。**不新增local-demo、不新增demo布林或其他模式context欄位**。商品只新增必要availableQuantity，缺貨主動標示／停用、數量上限與就地提示；既有scope不同時由使用者明確開始新一輪，不自動POST或換key。Swagger提供一般購買／刻意超量異價等具名範例，保留後端逐項排除的測試入口。本機已實測999999在blur前立即提示、零庫存主動停用、重啟新資料檔／零購買、舊檔6筆要求與42件保留仍在，以及原意圖在可用量0重播。另買先fresh GET核對scope，包含頁面不重整而後端重啟的回歸；只有明確新測試才清舊分頁紀錄，沒有自動POST。測試程序均正常退出0；repo可重現E2E仍未完成。
 
-#41已於2026-12-03獲核准並完成本機驗證：Flyway13.13.0的警告回歸由紅轉綠，後端26／Angular47 tests、Javadoc／JAR／strict build／真HTTP成功。以12.11建立的同一暫存file由13.13接手並再重啟，完整UTF-8歷程與業務資料快照一致，原key／內容GET與重播200且不重複保留；三JVM皆正常退出0。僅覆寫Flyway版本，V1／V2及logging不改；交付須核新head的hosted CI，不反覆提交文件證據。repo可重現的Playwright E2E仍是#37獨立待辦，不在本輪加入。
+#41已隨PR #4合併並完成CI驗證。#52的私有H2 Console preset已完成本機驗證：固定入口自動帶入本輪同檔URL、不自動登入；新檔重啟／明示重開、中文空白路徑、開頁零新增連線、正常及refresh失敗清理皆通過。後端28／Angular47 tests、真HTTP／strict build與三次真Edge啟動成功，全域H2 sentinel不變；交付以新PR最新head的CI為準。repo可重現的Playwright E2E仍是#37獨立待辦，不在本輪加入。
 
 ## 不變的界線
 

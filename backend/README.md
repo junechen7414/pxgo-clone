@@ -46,14 +46,18 @@ Angular 會另外帶上本次啟動的本機 scope 防止換環境誤送；它�
 
 Console 在同一後端 JVM 中，可以一邊送單一邊查看同一份 embedded DB，不用停止後端，也不需 TCP 或 AUTO_SERVER。
 
-登入欄位：
+每次後端啟動後，開固定入口 **http://127.0.0.1:8081/h2-console**，原生登入頁會預選本輪 `local-dev` 連線，不必再複製貼上JDBC URL：
 
-- Driver Class：`org.h2.Driver`
-- JDBC URL：複製**當次後端啟動日誌**的 `H2 Console JDBC URL:` 那一整行URL；已包含 `IFEXISTS=TRUE`，不要沿用舊固定檔路徑
-- User Name：`sa`
-- Password：留空
+- Driver Class：自動帶入 `org.h2.Driver`
+- JDBC URL：自動帶入**本次應用的同一個實際檔案**，含 `IFEXISTS=TRUE`
+- User Name：自動帶入 `sa`
+- Password：留空；仍須自行按 **Connect**，不會自動登入或執行SQL
 
-預設每次啟動的file URL不同，因此Console也必須連**本次應用的同一個實際檔案**。保留 `IFEXISTS=TRUE`，避免打錯路徑誤建空DB；這個選項只用於Console登入，app首次建庫的URL不加。不要使用登入頁預設的 `jdbc:h2:mem:test`。可用 `SELECT DATABASE_PATH();` 唯讀核對目前連到哪份檔案。
+請把固定入口設為書籤，不要保存 `login.jsp`／`test.do?jsessionid=…` 等H2內部session網址。後端重啟後完整重新開啟固定入口；重新送出舊表單可能仍攜帶上一輪setting，不承諾舊POST能自動修復。日誌的 `H2 Console JDBC URL:` 仍保留作核對／手動備援，不是日常必貼步驟。
+
+本機Console每個context使用獨立暫存設定，只預選本輪連線；不載入或改寫使用者家目錄的 `.h2.server.properties`，原本全域自訂的Saved Settings不會被刪除，但不會出現在這個隔離Console。正常關閉會清掉自有Console暫存設定；強制終止可能殘留，不影響已保存的DB。
+
+預設每次啟動的file URL不同，明確指定datasource URL時也會跟隨指定檔。保留 `IFEXISTS=TRUE`，避免打錯路徑誤建空DB；這個選項只用於Console登入，app首次建庫的URL不加。可用 `SELECT DATABASE_PATH();` 唯讀核對目前連到哪份檔案。
 
 登入後，左側可展開 `PRODUCT_STOCK`、`PURCHASE_SUBMISSION`、`PURCHASE_SUBMISSION_ITEM`；可先執行：
 
