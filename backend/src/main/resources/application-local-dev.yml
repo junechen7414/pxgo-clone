@@ -1,7 +1,10 @@
 # Explicitly opting in selects fake data and a fixed development buyer, NOT authentication.
 spring:
   datasource:
-    url: jdbc:h2:file:${user.home}/.pxgo/local-dev/pxgo;DB_CLOSE_ON_EXIT=FALSE
+    # Blank on purpose. LocalDevelopmentGuard chooses ONE new embedded file for each context start
+    # (${user.home}/.pxgo/local-dev/runs/<UUID>/pxgo), validates it like any other URL and fixes it
+    # before a DataSource exists. Set spring.datasource.url explicitly to reopen a specific file.
+    url: ""
   jpa:
     properties:
       hibernate.format_sql: true

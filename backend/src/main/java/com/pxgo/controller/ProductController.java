@@ -42,17 +42,18 @@ public class ProductController {
     }
 
     /**
-     * 回傳目前可售商品及這次啟動的非認證 scope，不提供或過濾庫存量。
-     * scope 同次 context 固定、重啟更換；送單可選擇帶回以拒絕舊頁面，省略仍相容。
+     * 回傳目前可售商品及這次啟動的非認證 scope；每項帶查詢當下的可用量，缺貨（0）不被過濾。
+     * 不提供帳面量或保留量。scope 同次 context 固定、重啟更換；送單可選擇帶回以拒絕舊頁面，省略仍相容。
      *
      * @return 不可快取的本機 context 與目前可售商品
      * @see Products#listSaleable()
      */
     @Operation(summary = "查詢目前可售商品與本機 context", description = """
-            名稱與整數新臺幣單價每次從資料庫查詢，依商品 ID 遞增。只列 saleable 商品，缺貨仍列出；不揭露任何庫存量。
+            名稱、整數新臺幣單價與可用量 availableQuantity 每次從資料庫查詢，依商品 ID 遞增。只列 saleable 商品，
+            availableQuantity 為 0 的缺貨商品仍列出；可用量是帳面量減有效保留量，不揭露帳面量或保留量。
             context 的 buyerId 由本機啟動設定固定；scopeToken 不是認證，整次 context 固定、重啟即更換且不持久化。
             POST 購買要求可選帶 Local-Development-Scope 偵測舊頁面；省略仍可送單與跨啟動重播。
-            清單不是供應保證，送單仍會重新核價與檢查可用量。回應一律 no-store。
+            清單與可用量只是瀏覽快照，不是供應保證，送單仍會重新核價與檢查可用量。回應一律 no-store。
             """)
     @ApiResponse(responseCode = "200", description = "目前可售商品，可能為空",
             headers = @Header(name = "Cache-Control", schema = @Schema(type = "string", example = "no-store")),

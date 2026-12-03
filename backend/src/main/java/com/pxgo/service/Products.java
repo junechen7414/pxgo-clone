@@ -11,7 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 唯讀查詢目前可售商品，不取得庫存寫鎖，也不保留或承諾供應。
- * 直接投影名稱與單價，不將庫存 entity 或初始化假資料當成公開資料。
+ * 直接投影名稱、單價與可用量，不將庫存 entity、帳面量、保留量或初始化假資料當成公開資料。
  */
 @Service
 public class Products {
@@ -27,16 +27,19 @@ public class Products {
     }
 
     /**
-     * 從資料庫讀取目前可售商品，依 ID 遞增；即使沒有可用帳面量仍列出。
-     * 每次呼叫重新查詢，不更新資料、不取得寫鎖、不輸出任何庫存欄位。
-     * 清單單價只供買方選擇同意價，送單時仍由 {@link Purchasing} 重新核價。
+     * 從資料庫讀取目前可售商品，依 ID 遞增；可用量為 0 的商品仍列出。
+     * 每次呼叫重新查詢，不更新資料、不取得寫鎖；只輸出可用量（帳面量減保留量），不輸出帳面量或保留量。
+     * 可用量由單一查詢在資料庫內計算，與 {@link com.pxgo.entity.ProductStock#available()} 同一算式；
+     * 資料表的檢查限制保證保留量不超過帳面量，所以結果必為 0 到 {@link Integer#MAX_VALUE}。
+     * 清單單價與可用量只供買方瀏覽與選擇，送單時仍由 {@link Purchasing} 鎖定後重新核價與檢查可用量。
      *
      * @return 依 ID 遞增的目前可售商品投影，沒有可售商品時為空集合
      */
     @Transactional(readOnly = true)
     public List<ProductList.Item> listSaleable() {
         return entityManager.createQuery("""
-                select new com.pxgo.dto.ProductList$Item(p.id, p.name, p.unitPrice)
+                select new com.pxgo.dto.ProductList$Item(p.id, p.name, p.unitPrice,
+                       p.bookQuantity - p.reservedQuantity)
                 from ProductStock p where p.saleable = true order by p.id asc
                 """, ProductList.Item.class).getResultList();
     }

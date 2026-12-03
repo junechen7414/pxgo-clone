@@ -39,7 +39,7 @@ function checkConsumedSchema(document) {
   for (const [name, fields] of Object.entries({
     ProductList: ['context', 'items'],
     ProductListContext: ['buyerId', 'scopeToken'],
-    ProductListItem: ['productId', 'name', 'unitPrice'],
+    ProductListItem: ['productId', 'name', 'unitPrice', 'availableQuantity'],
     PurchaseReceipt: ['id', 'submittedAt', 'items'],
     PurchaseReceiptItem: ['productId', 'quantity', 'agreedUnitPrice', 'acceptedQuantity',
       'reason', 'acceptedName', 'acceptedUnitPrice', 'observedUnitPrice'],
@@ -52,6 +52,9 @@ function checkConsumedSchema(document) {
   assert.ok(nullableReason.type.includes('null') && nullableReason.enum.includes(null));
   assert.equal(schemas.PurchaseReceipt.properties.currency, undefined);
   assert.equal(schemas.ProductListContext.properties.scopeToken.format, 'uuid');
+  assert.deepEqual(Object.keys(schemas.ProductListContext.properties).sort(), ['buyerId', 'scopeToken']);
+  assert.equal(schemas.ProductListItem.properties.availableQuantity.type, 'integer');
+  assert.equal(Number(schemas.ProductListItem.properties.availableQuantity.minimum), 0);
   for (const field of ['productId', 'quantity', 'agreedUnitPrice']) {
     const property = schemas.PurchaseRequestItem.properties[field];
     assert.equal(property.type, 'integer');
@@ -99,7 +102,9 @@ async function main() {
     assert.deepEqual(catalog.items.map(item => item.productId), [101, 102, 104]);
     assert.equal(catalog.context.buyerId, 1);
     assert.match(catalog.context.scopeToken, /^[\da-f-]{36}$/i);
-    assert.deepEqual(Object.keys(catalog.items[0]).sort(), ['name', 'productId', 'unitPrice']);
+    assert.deepEqual(Object.keys(catalog.context).sort(), ['buyerId', 'scopeToken']);
+    assert.deepEqual(Object.keys(catalog.items[0]).sort(), ['availableQuantity', 'name', 'productId', 'unitPrice']);
+    assert.deepEqual(catalog.items.map(item => item.availableQuantity), [20, 2, 20]);
 
     const item = catalog.items.find(item => item.productId === 101);
     const request = { items: [{ productId: item.productId, quantity: 2, agreedUnitPrice: item.unitPrice }] };
@@ -122,6 +127,9 @@ async function main() {
     const replay = await post(request);
     assert.equal(replay.status, 200);
     assert.deepEqual(await replay.json(), receipt);
+    const afterReplay = await (await fetch(`${base}/api/products`, { signal: AbortSignal.timeout(10000) })).json();
+    assert.ok(isProductList(afterReplay));
+    assert.equal(afterReplay.items.find(item => item.productId === 101).availableQuantity, 18);
     const get = await fetch(`${base}/api/purchase-submissions/${receipt.id}`, { signal: AbortSignal.timeout(10000) });
     assert.equal(get.status, 200);
     assert.deepEqual(await get.json(), receipt);
@@ -144,6 +152,12 @@ async function main() {
     const excluded = await empty.json();
     assert.ok(isReceipt(excluded), 'The frontend decoder must accept real excluded items with null fields');
     assert.equal(excluded.items[0].reason, 'INSUFFICIENT_STOCK');
+    const soldOut = await (await fetch(`${base}/api/products`, { signal: AbortSignal.timeout(10000) })).json();
+    assert.ok(isProductList(soldOut));
+    assert.equal(soldOut.items.find(item => item.productId === 101).availableQuantity, 0);
+    const replayAtZero = await post(request);
+    assert.equal(replayAtZero.status, 200);
+    assert.deepEqual(await replayAtZero.json(), receipt);
     console.log('HTTP integration passed: live OpenAPI, products, 201/200/GET, scope409, exactly-once reservation.');
   } finally {
     try {

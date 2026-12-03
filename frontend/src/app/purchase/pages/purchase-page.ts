@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormControl, FormGroup, ReactiveFormsModule,
   ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { PurchaseFlow } from '../services/purchase-flow';
-import { FieldProblem, INTEGER_MAX, Product, PurchaseIntent, RequestedItem, isPositiveInteger } from '../models/purchase-types';
+import { FieldProblem, Product, PurchaseIntent, RequestedItem, isPositiveInteger } from '../models/purchase-types';
 
 type ProductControls = FormGroup<{
   selected: FormControl<boolean>;
@@ -30,12 +30,12 @@ const positiveInteger: ValidatorFn = (control: AbstractControl): ValidationError
 export class PurchasePage {
   readonly flow = inject(PurchaseFlow);
   private readonly destroyRef = inject(DestroyRef);
-  readonly maxQuantity = INTEGER_MAX;
   readonly rows = new FormArray<ProductControls>([]);
   readonly form = new FormGroup({ items: this.rows });
   readonly submittedForm = signal(false);
   private readonly formVersion = signal(0);
   private readonly displayedProducts = signal<readonly Product[]>([]);
+  private formScope: string | null = null;
   readonly products = this.displayedProducts.asReadonly();
   readonly selectedCount = computed(() => {
     this.formVersion();
@@ -60,18 +60,22 @@ export class PurchasePage {
     });
     effect(() => {
       const catalog = this.flow.catalog();
-      if (catalog && this.flow.state().kind === 'editing' && this.products() !== catalog.items) {
-        this.replaceForm(catalog.items);
+      if (catalog && this.flow.state().kind === 'editing'
+          && (this.products() !== catalog.items || this.formScope !== catalog.context.scopeToken)) {
+        this.replaceForm(catalog.items, catalog.context.scopeToken);
       }
     });
     this.flow.initialize();
   }
 
-  /** 未勾選的商品不參與要求；勾選後數量仍須通過完整正整數驗證。 */
+  /** 未勾選或讀取時已缺貨的商品不參與要求；不能因勾選而開放零庫存件數。 */
   select(index: number): void {
     const row = this.rows.at(index);
-    if (row.controls.selected.value) row.controls.quantity.enable();
-    else row.controls.quantity.disable();
+    if (row.controls.selected.value && this.products()[index]!.availableQuantity > 0) {
+      row.controls.quantity.enable();
+    } else {
+      row.controls.quantity.disable();
+    }
   }
 
   /** 僅建立確認快照；真正 POST 必須另按「確認並送出」。 */
@@ -109,7 +113,15 @@ export class PurchasePage {
 
   quantityInvalid(index: number): boolean {
     const quantity = this.rows.at(index).controls.quantity;
-    return quantity.enabled && quantity.invalid && (quantity.touched || this.submittedForm());
+    return quantity.enabled && quantity.invalid && (quantity.dirty || quantity.touched || this.submittedForm());
+  }
+
+  /** 只在無效輸入時就地提示，不截短使用者輸入，也不把讀取上限當供應保證。 */
+  quantityMessage(index: number): string {
+    const quantity = this.rows.at(index).controls.quantity;
+    return quantity.hasError('max')
+      ? `目前最多可選 ${this.products()[index]!.availableQuantity} 件。`
+      : '請輸入有效的正整數件數。';
   }
 
   reasonText(reason: string | null): string {
@@ -158,16 +170,20 @@ export class PurchasePage {
     }
   }
 
-  private replaceForm(products: readonly Product[]): void {
-    const previous = new Map(this.products().map((product, index) =>
-      [product.productId, this.rows.at(index).getRawValue()]));
+  private replaceForm(products: readonly Product[], scope: string): void {
+    const previous = new Map(this.formScope === scope ? this.products().map((product, index) =>
+      [product.productId, this.rows.at(index).getRawValue()] as const) : []);
+    this.formScope = scope;
+    this.submittedForm.set(false);
     this.rows.clear({ emitEvent: false });
     for (const product of products) {
       const value = previous.get(product.productId);
+      const inStock = product.availableQuantity > 0;
+      const selected = inStock && (value?.selected ?? false);
       this.rows.push(new FormGroup({
-        selected: new FormControl(value?.selected ?? false, { nonNullable: true }),
-        quantity: new FormControl<number | null>({ value: value?.quantity ?? 1, disabled: !value?.selected },
-          [Validators.required, positiveInteger]),
+        selected: new FormControl({ value: selected, disabled: !inStock }, { nonNullable: true }),
+        quantity: new FormControl<number | null>({ value: inStock ? (value?.quantity ?? 1) : null, disabled: !selected },
+          [Validators.required, positiveInteger, Validators.max(product.availableQuantity)]),
       }), { emitEvent: false });
     }
     this.displayedProducts.set(products);

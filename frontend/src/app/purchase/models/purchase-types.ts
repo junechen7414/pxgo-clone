@@ -11,6 +11,8 @@ export interface Product {
   readonly productId: number;
   readonly name: string;
   readonly unitPrice: number;
+  /** 讀取當下的帳面量減保留量，只供新要求選量，送單仍須重新檢查。 */
+  readonly availableQuantity: number;
 }
 
 export interface ProductList {
@@ -97,7 +99,8 @@ export function isProductList(value: unknown): value is ProductList {
   return isRecord(value) && isContext(value['context']) && Array.isArray(value['items'])
     && value['items'].every((item: unknown) => isRecord(item)
       && isPositiveInteger(item['productId']) && typeof item['name'] === 'string'
-      && item['name'].trim().length > 0 && isPositiveInteger(item['unitPrice']))
+      && item['name'].trim().length > 0 && isPositiveInteger(item['unitPrice'])
+      && (item['availableQuantity'] === 0 || isPositiveInteger(item['availableQuantity'])))
     && new Set(value['items'].map((item: Product) => item.productId)).size === value['items'].length;
 }
 

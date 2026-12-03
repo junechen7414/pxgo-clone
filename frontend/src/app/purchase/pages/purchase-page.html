@@ -19,6 +19,15 @@
     <p class="notice" role="status">{{ notice }}</p>
   }
 
+  @if (flow.previousRun()) {
+    <section class="panel" aria-labelledby="previous-run-title">
+      <h2 id="previous-run-title">這是上一輪的測試資料</h2>
+      <p>後端已重新啟動或切換。下方保留的是舊意圖，不會自動送入目前環境。</p>
+      <p class="muted">開始新測試只清除本分頁的恢復紀錄，不會取消舊要求或釋放保留；若明確沿用同一份DB，原要求可能仍存在。</p>
+      <button type="button" data-testid="new-test" (click)="flow.startNewTest()">開始新一輪測試</button>
+    </section>
+  }
+
   @switch (state.kind) {
     @case ('editing') {
       <section class="panel" aria-labelledby="selection-title">
@@ -28,7 +37,7 @@
             <h2 id="selection-title">選擇商品與件數</h2>
           </div>
         </div>
-        <p class="muted">價格為新臺幣整數。可售不代表庫存足夠，送單時仍會核對價格與可用量。</p>
+        <p class="muted">價格為新臺幣整數。可選件數是讀取時的可用量，送單時仍會核對價格與數量，不保證供應。</p>
         @if (flow.productsStatus() === 'loading') {
           <p role="status">正在讀取商品…</p>
         } @else if (flow.productsStatus() === 'error') {
@@ -42,17 +51,24 @@
                 <div [formGroupName]="index" class="product-row" [attr.data-product-id]="product.productId">
                   <label class="product-label">
                     <input type="checkbox" formControlName="selected" (change)="select(index)">
-                    <span><strong>{{ product.name }}</strong><small>商品 {{ product.productId }}</small></span>
+                    <span>
+                      <strong>{{ product.name }}</strong><small>商品 {{ product.productId }}</small>
+                      @if (product.availableQuantity === 0) {
+                        <small class="stock-status">暫無庫存</small>
+                      } @else {
+                        <small>目前最多可選 {{ product.availableQuantity | number:'1.0-0' }} 件</small>
+                      }
+                    </span>
                   </label>
                   <span class="price">NT$ {{ product.unitPrice | number:'1.0-0' }} <small>／件</small></span>
                   <div class="quantity">
                     <label [for]="'quantity-' + product.productId">件數</label>
                     <input type="number" [id]="'quantity-' + product.productId" formControlName="quantity"
-                      min="1" [max]="maxQuantity" step="1" inputmode="numeric"
+                      min="1" [max]="product.availableQuantity" step="1" inputmode="numeric"
                       [attr.aria-invalid]="quantityInvalid(index)"
                       [attr.aria-describedby]="quantityInvalid(index) ? 'quantity-error-' + product.productId : null">
                     @if (quantityInvalid(index)) {
-                      <small class="field-error" [id]="'quantity-error-' + product.productId">請輸入1至2147483647的整數。</small>
+                      <small class="field-error" [id]="'quantity-error-' + product.productId">{{ quantityMessage(index) }}</small>
                     }
                   </div>
                 </div>
@@ -122,7 +138,7 @@
         <p class="eyebrow">已停止</p>
         <h2 id="stopped-title">請先核對原意圖與開發環境</h2>
         <p>恢復資料無法使用、發生衝突，或後端已重啟／切換。這不代表原要求失敗，不會自動換 key 或另建購買。</p>
-        <p class="muted">本階段不支援跨後端啟動恢復 POST。請保留原 key／內容並人工核對；不要靠清除瀏覽器資料後重買來排除問題。</p>
+        <p class="muted">本階段不自動跨後端啟動恢復 POST。可先複製原 key／內容核對；若是刻意重啟後的試跑，請明確選擇「開始新一輪測試」。同一輪的內容衝突或損毀資料不會提供這個入口。</p>
       </section>
     }
     @case ('rejected') {
@@ -137,7 +153,7 @@
           </ul>
         }
         <div class="actions">
-          <button type="button" (click)="flow.startAnother()">重新選擇並建立新意圖</button>
+          <button type="button" [disabled]="flow.productsStatus() !== 'ready' || flow.previousRun()" (click)="flow.startAnother()">重新選擇並建立新意圖</button>
         </div>
       </section>
     }
@@ -146,7 +162,7 @@
         <div class="section-header">
           <div>
             <p class="eyebrow">03 · 已保存</p>
-            <h2 id="receipt-title">首次受理結果</h2>
+            <h2 id="receipt-title">{{ flow.previousRun() ? '上一輪的首次受理結果' : '首次受理結果' }}</h2>
           </div>
           <button type="button" class="secondary" (click)="flow.refreshReceipt()">從後端查詢此結果</button>
         </div>
@@ -171,7 +187,7 @@
         <p class="scope-note">受理僅表示帳面保留，尚未確認供應。全部排除也會保存首次結果；不是系統失敗。</p>
         <div class="actions">
           <span class="muted">若刻意另買，會建立新意圖並可能再次保留。</span>
-          <button type="button" (click)="flow.startAnother()">另買一次</button>
+          <button type="button" [disabled]="flow.productsStatus() !== 'ready' || flow.previousRun()" (click)="flow.startAnother()">另買一次</button>
         </div>
       </section>
     }

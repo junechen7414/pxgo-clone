@@ -65,7 +65,7 @@ export class IntentStorage {
     }
   }
 
-  /** 只有結果已知、使用者明確另買時才清除；失敗則不開始另一意圖。 */
+  /** 僅由流程在明確另買或開始新一輪測試時清除；本身不推論舊交易未提交。 */
   clear(): boolean {
     try {
       this.access().removeItem(this.key);

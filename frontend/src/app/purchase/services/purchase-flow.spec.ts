@@ -8,7 +8,7 @@ const KEY = '413123e6-0f2c-4ebe-9cd7-fca07bea43bb';
 const SCOPE = '887151c4-6a92-423b-9972-c5044d0bb017';
 const catalog = {
   context: { buyerId: 1, scopeToken: SCOPE },
-  items: [{ productId: 101, name: '測試白米', unitPrice: 80 }],
+  items: [{ productId: 101, name: '測試白米', unitPrice: 80, availableQuantity: 20 }],
 };
 const receipt = {
   id: 'aaf810ab-27c6-4996-a0d9-eefec5239047',
@@ -22,11 +22,13 @@ describe('購買流程的原意圖恢復', () => {
   let flow: PurchaseFlow;
   let memory: Map<string, string>;
   let writesFail: boolean;
+  let clearsFail: boolean;
   let keyCount: number;
 
   beforeEach(() => {
     memory = new Map();
     writesFail = false;
+    clearsFail = false;
     keyCount = 0;
     const storage = {
       getItem: (key: string) => memory.get(key) ?? null,
@@ -34,7 +36,10 @@ describe('購買流程的原意圖恢復', () => {
         if (writesFail) throw new Error('Storage blocked');
         memory.set(key, value);
       },
-      removeItem: (key: string) => memory.delete(key),
+      removeItem: (key: string) => {
+        if (clearsFail) throw new Error('Storage blocked');
+        memory.delete(key);
+      },
     };
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), PurchaseFlow,
@@ -93,7 +98,7 @@ describe('購買流程的原意圖恢復', () => {
     const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
     restored.initialize();
     http.expectOne('/api/products').flush({ ...catalog,
-      items: [{ productId: 101, name: '重試時已更名', unitPrice: 99 }] });
+      items: [{ productId: 101, name: '重試時已更名', unitPrice: 99, availableQuantity: 0 }] });
     http.expectNone('/api/purchase-submissions');
     restored.recover();
     const retry = http.expectOne('/api/purchase-submissions');
@@ -173,6 +178,163 @@ describe('購買流程的原意圖恢復', () => {
     restored.recover();
     restored.startAnother();
     expect(restored.state()).toMatchObject({ kind: 'stopped', intent: { key: KEY, context: { scopeToken: SCOPE } } });
+    http.expectNone('/api/purchase-submissions');
+  });
+
+  it('只有scope確實改變並由使用者明確開始新測試，才清除舊分頁意圖；不發送任何要求', () => {
+    load();
+    confirm();
+    flow.submit();
+    http.expectOne('/api/purchase-submissions').error(new ProgressEvent('error'));
+    const original = memory.get('pxgo.purchase-intent.v1');
+    const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
+    restored.initialize();
+    http.expectOne('/api/products').flush({ ...catalog,
+      context: { ...catalog.context, scopeToken: 'bc6168f8-3c10-464c-bf87-025f64735d40' } });
+    expect(restored.previousRun()).toBe(true);
+    expect(memory.get('pxgo.purchase-intent.v1')).toBeTruthy();
+    expect(original).toContain(KEY);
+    restored.startNewTest();
+    expect(restored.state().kind).toBe('editing');
+    expect(memory.size).toBe(0);
+    expect(keyCount).toBe(1);
+    http.expectNone('/api/purchase-submissions');
+    http.expectNone('/api/products');
+  });
+
+  it('新環境讀取成功前不能清除舊意圖，清除失敗也不開始新測試', () => {
+    load();
+    confirm();
+    flow.submit();
+    http.expectOne('/api/purchase-submissions').error(new ProgressEvent('error'));
+    const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
+    restored.initialize();
+    const products = http.expectOne('/api/products');
+    const original = memory.get('pxgo.purchase-intent.v1');
+    restored.startNewTest();
+    expect(restored.state().kind).toBe('uncertain');
+    expect(memory.get('pxgo.purchase-intent.v1')).toBe(original);
+    products.flush({ ...catalog,
+      context: { ...catalog.context, scopeToken: 'bc6168f8-3c10-464c-bf87-025f64735d40' } });
+    clearsFail = true;
+    restored.startNewTest();
+    expect(restored.state()).toMatchObject({ kind: 'stopped', intent: { key: KEY } });
+    expect(memory.size).toBe(1);
+    http.expectNone('/api/purchase-submissions');
+  });
+
+  it('同scope的409不可利用開始新測試丟掉衝突紀錄', () => {
+    load();
+    confirm();
+    flow.submit();
+    http.expectOne('/api/purchase-submissions').flush({ code: 'SUBMISSION_CONTENT_CONFLICT', message: 'conflict', errors: null },
+      { status: 409, statusText: 'Conflict' });
+    flow.startNewTest();
+    expect(flow.previousRun()).toBe(false);
+    expect(flow.state().kind).toBe('stopped');
+    expect(memory.size).toBe(1);
+    http.expectNone('/api/purchase-submissions');
+  });
+
+  it('還原已知receipt時標示上一輪，不將舊結果當本輪且不自動查詢或送單', () => {
+    load();
+    confirm();
+    flow.submit();
+    http.expectOne('/api/purchase-submissions').flush(receipt);
+    const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
+    restored.initialize();
+    http.expectOne('/api/products').flush({ ...catalog,
+      context: { ...catalog.context, scopeToken: 'bc6168f8-3c10-464c-bf87-025f64735d40' } });
+    expect(restored.previousRun()).toBe(true);
+    expect(restored.state()).toMatchObject({ kind: 'receipt', receipt, intent: { key: KEY } });
+    restored.startAnother();
+    expect(restored.state().kind).toBe('receipt');
+    restored.startNewTest();
+    expect(restored.state().kind).toBe('editing');
+    http.expectNone('/api/purchase-submissions');
+    http.expectNone(`/api/purchase-submissions/${receipt.id}`);
+  });
+
+  it('還原已知結果但當前環境尚未確認或讀取失敗時，不可先另買清掉舊紀錄', () => {
+    load();
+    confirm();
+    flow.submit();
+    http.expectOne('/api/purchase-submissions').flush(receipt);
+    const original = memory.get('pxgo.purchase-intent.v1');
+    const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
+    restored.initialize();
+    const products = http.expectOne('/api/products');
+    restored.startAnother();
+    expect(restored.state().kind).toBe('receipt');
+    expect(memory.get('pxgo.purchase-intent.v1')).toBe(original);
+    products.error(new ProgressEvent('error'));
+    restored.startAnother();
+    expect(restored.state().kind).toBe('receipt');
+    expect(memory.get('pxgo.purchase-intent.v1')).toBe(original);
+    http.expectNone('/api/purchase-submissions');
+    http.expectNone('/api/products');
+  });
+
+  it.each(['receipt', 'rejected'] as const)('另買前先核對新讀取的環境，不能憑舊清單清除%s紀錄', outcome => {
+    load();
+    confirm();
+    flow.submit();
+    const request = http.expectOne('/api/purchase-submissions');
+    if (outcome === 'receipt') {
+      request.flush(receipt);
+    } else {
+      request.flush({ code: 'BUYER_INELIGIBLE', message: 'Unavailable buyer', errors: null },
+        { status: 403, statusText: 'Forbidden' });
+    }
+    const original = memory.get('pxgo.purchase-intent.v1');
+    flow.startAnother();
+    const refreshed = http.expectOne('/api/products');
+    expect(flow.state().kind).toBe(outcome);
+    expect(memory.get('pxgo.purchase-intent.v1')).toBe(original);
+    refreshed.flush({ ...catalog,
+      context: { ...catalog.context, scopeToken: 'bc6168f8-3c10-464c-bf87-025f64735d40' } });
+    expect(flow.previousRun()).toBe(true);
+    expect(flow.state().kind).toBe(outcome);
+    expect(memory.get('pxgo.purchase-intent.v1')).toBe(original);
+    expect(keyCount).toBe(1);
+    flow.startAnother();
+    http.expectNone('/api/products');
+    flow.startNewTest();
+    expect(flow.state().kind).toBe('editing');
+    expect(memory.size).toBe(0);
+    http.expectNone('/api/purchase-submissions');
+  });
+
+  it('另買核對等待時忽略重按，讀取或清除失敗都保留已知結果', () => {
+    load();
+    confirm();
+    flow.submit();
+    http.expectOne('/api/purchase-submissions').flush(receipt);
+    const original = memory.get('pxgo.purchase-intent.v1');
+    flow.startAnother();
+    flow.startAnother();
+    http.expectOne('/api/products').error(new ProgressEvent('error'));
+    expect(flow.state().kind).toBe('receipt');
+    expect(memory.get('pxgo.purchase-intent.v1')).toBe(original);
+    flow.loadProducts();
+    http.expectOne('/api/products').flush(catalog);
+    clearsFail = true;
+    flow.startAnother();
+    http.expectOne('/api/products').flush(catalog);
+    expect(flow.state().kind).toBe('receipt');
+    expect(memory.get('pxgo.purchase-intent.v1')).toBe(original);
+    expect(keyCount).toBe(1);
+    http.expectNone('/api/purchase-submissions');
+  });
+
+  it('缺貨或超過讀取可用量不能建立新意圖，但不改變送單契約', () => {
+    load();
+    expect(flow.confirm([{ productId: 101, quantity: 999999 }])).toBe(false);
+    flow.loadProducts();
+    http.expectOne('/api/products').flush({ ...catalog, items: [{ ...catalog.items[0], availableQuantity: 0 }] });
+    expect(flow.confirm([{ productId: 101, quantity: 1 }])).toBe(false);
+    expect(flow.state().kind).toBe('editing');
+    expect(keyCount).toBe(0);
     http.expectNone('/api/purchase-submissions');
   });
 

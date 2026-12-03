@@ -1,4 +1,4 @@
-import { DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { computed, DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IntentStorage } from './intent-storage';
 import { ApiResult, PurchaseApi } from './purchase-api';
@@ -37,6 +37,13 @@ export class PurchaseFlow {
   private readonly catalogPhase = signal<'loading' | 'ready' | 'error'>('loading');
   readonly productsStatus = this.catalogPhase.asReadonly();
   readonly notice = signal<string | null>(null);
+  /** 只判斷啟動scope不同，不推論新DB必為空，也不自動清除或重送舊意圖。 */
+  readonly previousRun = computed(() => {
+    const state = this.state();
+    const catalog = this.catalog();
+    return state.kind !== 'sending' && 'intent' in state && state.intent !== null
+      && catalog !== null && this.productsStatus() === 'ready' && !this.sameContext(state.intent, catalog);
+  });
 
   /** 還原本分頁畫面並唯讀載入商品；絕不自動送出未確認的意圖。 */
   initialize(): void {
@@ -72,14 +79,15 @@ export class PurchaseFlow {
       this.catalogPhase.set('ready');
       const state = this.state();
       if (state.kind === 'uncertain' && !this.sameContext(state.intent, result.value)) {
-        this.stop(state.intent, '開發環境已重啟或切換。原意圖保持不變，不能在此自動續送；請人工核對原環境。');
+        this.stop(state.intent, '後端已重新啟動或切換，這是上一輪意圖；不會自動送進新環境。');
       }
     });
   }
 
   /**
    * 從目前商品形成確認快照，不分配 UUID。
-   * @param selection 不重複的商品與正整數件數；不接收呼叫者自行提供的價格。
+   * 只對新要求套用讀取時的可用量上限；重播既有意圖不經此方法或重新驗量。
+   * @param selection 不重複的商品與正整數件數，不能超過目前清單可用量；不接受自行提供價格。
    * @returns false 表示仍在編輯，尚未送出任何要求。
    */
   confirm(selection: readonly { productId: number; quantity: number }[]): boolean {
@@ -88,8 +96,9 @@ export class PurchaseFlow {
     const unique = new Set(selection.map(item => item.productId));
     if (selection.length < 1 || selection.length > 100 || unique.size !== selection.length
         || selection.some(item => !isPositiveInteger(item.quantity)
-          || !catalog.items.some(product => product.productId === item.productId))) {
-      this.notice.set('請選擇1至100種不同商品，件數須為正整數。');
+          || !catalog.items.some(product => product.productId === item.productId
+            && item.quantity <= product.availableQuantity))) {
+      this.notice.set('請選擇1至100種不同商品，件數須為正整數且不超過讀取時的可用量。');
       return false;
     }
     const names: Record<number, string> = {};
@@ -167,17 +176,52 @@ export class PurchaseFlow {
     });
   }
 
-  /** 僅在結果已知、使用者刻意另買時清除舊紀錄；不允許跳過不明結果。 */
-  startAnother(): void {
-    const state = this.state();
-    if (state.kind !== 'receipt' && state.kind !== 'rejected') return;
+  /**
+   * 使用者明確放棄本分頁的上一輪恢復資料，開始目前啟動的測試，不發任何POST／不產key。
+   * 只有成功讀到不同scope且有完整原意圖時可用；同scope衝突、損毀資料與清除失敗維持停止。
+   * 不會取消舊要求或釋放保留；即使scope不同，明示沿用同DB仍可能有原購買紀錄。
+   */
+  startNewTest(): void {
+    if (!this.previousRun()) return;
     if (!this.storage.clear()) {
-      this.notice.set('無法清理本分頁舊紀錄，尚未開始另一購買意圖。');
+      this.notice.set('無法清除本分頁的上一輪恢復紀錄，尚未開始新測試。');
       return;
     }
     this.current.set({ kind: 'editing' });
-    this.notice.set(null);
-    this.loadProducts();
+    this.notice.set('已開始本輪測試；未取消舊要求或釋放保留，尚未送出新的購買。');
+  }
+
+  /**
+   * 結果已知且使用者刻意另買時，先重新讀取並核對開發環境，再清除舊紀錄。
+   * 等待、讀取失敗、scope 改變或清除失敗都保留原意圖；不允許跳過不明結果。
+   */
+  startAnother(): void {
+    const state = this.state();
+    if ((state.kind !== 'receipt' && state.kind !== 'rejected')
+        || this.productsStatus() !== 'ready' || this.previousRun()) return;
+    this.catalogPhase.set('loading');
+    this.notice.set('正在核對目前開發環境，舊意圖仍保留。');
+    this.api.products().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
+      const current = this.state();
+      if ((current.kind !== 'receipt' && current.kind !== 'rejected') || current.intent !== state.intent) return;
+      if (result.kind === 'error') {
+        this.catalogPhase.set('error');
+        this.notice.set('無法確認目前開發環境，保留原結果與恢復紀錄；請重新整理後再試。');
+        return;
+      }
+      this.currentCatalog.set(result.value);
+      this.catalogPhase.set('ready');
+      if (!this.sameContext(state.intent, result.value)) {
+        this.notice.set('後端已重新啟動或切換，這是上一輪意圖；請明確開始新一輪測試。');
+        return;
+      }
+      if (!this.storage.clear()) {
+        this.notice.set('無法清理本分頁舊紀錄，尚未開始另一購買意圖。');
+        return;
+      }
+      this.current.set({ kind: 'editing' });
+      this.notice.set(null);
+    });
   }
 
   private send(intent: PurchaseIntent, wasUncertain: boolean): void {

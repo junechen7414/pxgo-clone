@@ -79,11 +79,33 @@ class LocalWebToolsIntegrationTest {
             assertThat(productContext.path("properties").path("scopeToken").path("format").asString()).isEqualTo("uuid");
             assertThat(productContext.path("required").toString()).contains("\"buyerId\"", "\"scopeToken\"");
             JsonNode productItem = schemas.path("ProductListItem");
-            assertThat(productItem.path("properties").size()).isEqualTo(3);
+            assertThat(productItem.path("properties").size()).isEqualTo(4); // availableQuantity is the only stock-derived field.
             assertThat(productItem.path("properties").path("productId").path("type").asString()).isEqualTo("integer");
             assertThat(productItem.path("properties").path("name").path("type").asString()).isEqualTo("string");
             assertThat(productItem.path("properties").path("unitPrice").path("type").asString()).isEqualTo("integer");
-            assertThat(productItem.path("required").toString()).contains("\"productId\"", "\"name\"", "\"unitPrice\"");
+            JsonNode availableQuantity = productItem.path("properties").path("availableQuantity");
+            assertThat(availableQuantity.path("type").asString()).isEqualTo("integer");
+            assertThat(availableQuantity.has("minimum")).isTrue();
+            assertThat(availableQuantity.path("minimum").asInt()).isZero();
+            assertThat(availableQuantity.path("maximum").asInt()).isEqualTo(Integer.MAX_VALUE);
+            assertThat(productItem.path("required").toString())
+                    .contains("\"productId\"", "\"name\"", "\"unitPrice\"", "\"availableQuantity\"");
+            JsonNode examples = post.path("requestBody").path("content").path("application/json").path("examples");
+            assertThat(examples.size()).isEqualTo(2);
+            JsonNode ordinary = examples.path("ordinaryPurchase");
+            assertThat(ordinary.path("description").asString()).contains("新的 UUID");
+            assertThat(ordinary.path("value").path("items").toString()).isEqualTo(
+                    "[{\"productId\":101,\"quantity\":2,\"agreedUnitPrice\":80},"
+                            + "{\"productId\":102,\"quantity\":1,\"agreedUnitPrice\":60}]");
+            JsonNode mixed = examples.path("mixedValidation");
+            assertThat(mixed.path("description").asString()).contains("新的 UUID", "INSUFFICIENT_STOCK", "NOT_SALEABLE",
+                    "PRICE_CHANGED", "PRODUCT_NOT_FOUND");
+            assertThat(mixed.path("value").path("items").toString()).isEqualTo(
+                    "[{\"productId\":101,\"quantity\":2,\"agreedUnitPrice\":80},"
+                            + "{\"productId\":102,\"quantity\":3,\"agreedUnitPrice\":60},"
+                            + "{\"productId\":103,\"quantity\":1,\"agreedUnitPrice\":45},"
+                            + "{\"productId\":104,\"quantity\":1,\"agreedUnitPrice\":85},"
+                            + "{\"productId\":999,\"quantity\":1,\"agreedUnitPrice\":1}]");
             JsonNode request = schemas.path("PurchaseRequest");
             assertThat(request.path("additionalProperties").asBoolean(true)).isFalse();
             assertThat(request.path("properties").size()).isEqualTo(1);
