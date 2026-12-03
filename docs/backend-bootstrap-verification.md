@@ -114,6 +114,57 @@ CI 另有非失敗警告：現有四個 v4 actions 以 Node.js 20 為目標，ru
 
 操作方式見 [backend README](../backend/README.md)。骨架已提交／推送且 CI 實測通過；本次交付不順便開始送單受理與保留實作。
 
+## 2026-12-03：Flyway／H2 驗證版本警告維護
+
+這是骨架之後的獨立維護切片，base為PR #3合併提交 `34ddc7c`，工作區／分支為 `flyway-h2-compatibility`／`worktree-flyway-h2-compatibility`。上面的12.11.0警告仍是當時真實結果，不改寫歷史。
+
+### 版本與範圍
+
+- Boot4.2.0 BOM仍管理Flyway12.11.0／H2 2.5.252；2026-12-03核對官方Maven metadata，沒有較新12.x或Boot4.2.x修補版。Flyway13.13.0的H2驗證門檻已更新為2.5.252。
+- 只透過現有dependency-management的 `ext['flyway.version'] = '13.13.0'` 覆寫版本。`runtimeClasspath`、`testRuntimeClasspath`及JAR均確認只有 `flyway-core-13.13.0.jar`，Boot整合／starter仍4.2.0、H2仍2.5.252，沒有12／13混用。
+- 這是偏離Boot BOM的明確取捨，不等於Boot官方已驗整個組合。13.x的JSON／TOML工具拆分、結果timestamp與部分商用選項行為變動未被本案SQL migration使用；不加入utilities、proprietary、Flyway CLI或Gradle plugin。
+- V1／V2、應用程式／SQL、logging、安全設定、前端相依與CI設定均未改；沒有靠關閉logger、降H2、clean／baseline／repair消除警告。
+
+### 回歸與標準檢查
+
+在既有 `H2BootstrapIntegrationTest` 加入OutputCapture，保留原兩次context的migration／checksum／安裝時間、提交資料、health、pool關閉與檔案鎖釋放斷言。新增正向「Successfully validated 2 migrations」及負向特定版本警告斷言，避免停掉日誌也假通過。
+
+- **Red：** 舊12.11.0下定向實跑1項失敗，失敗點就是仍有目標警告；兩次啟動及原斷言均已執行，不是無法捕獲log或啟動失敗。
+- **Green：** 改單一版本後同一測試通過（31s、4 tasks實際執行），validation正常且目標警告不存在。
+
+```powershell
+.\backend\gradlew.bat -p backend check bootJar javadoc --rerun-tasks --no-build-cache --no-daemon --console=plain
+npm --prefix frontend ci --no-fund --no-audit
+npm --prefix frontend test
+npm --prefix frontend run build
+npm --prefix frontend run test:integration
+```
+
+完整後端 **BUILD SUCCESSFUL in 1m21s，7 tasks全實際執行；7 suites、26 tests，failures／errors／skipped均0**，Javadoc與JAR成功。全新worktree依原鎖檔安裝291 packages後，Angular **5 suites、47 tests、0 failures／errors／skipped**及strict production build通過、無budget警告；4個原生install-script允許清單提示仍保留，未自動批准。候選JAR的真HTTP／OpenAPI、201／重播200／GET200／scope409／一次保留通過，自有Spring／Hikari正常關閉、JVM exit0。未用測試成功冒稱已跑瀏覽器E2E。
+
+### 真正跨Flyway版本的同檔驗證
+
+既有V1→V2測試兩側用同一Flyway runtime，不足以證明12→13。因此先從未修改的 `34ddc7c` 建置12.11.0基準JAR並保留於job scratch，再以明確JAR參數的暫存driver執行下列流程。H2始終為2.5.252、同一個自有暫存絕對file URL，未連日常DB或複製使用者資料。
+
+| 階段 | 實際結果 |
+| --- | --- |
+| 舊12.11.0 JAR | V1／V2建立成功、目標警告確實存在；HTTP建立含受理與四種正常排除的要求，保存原key／body／receipt |
+| 正常停止後SELECT快照 | 核對DATABASE_PATH與實際檔案；完整有序schema history、bootstrap／fixture marker、buyer、stock、submission與items，包括SQL型別、null、文字與時間 |
+| 新13.13.0 JAR接手同檔 | validation成功、schema up-to-date、無目標警告；原receipt GET200、原key／body重播200，答案相同，不重新保留或重灌fixture |
+| 新13.13.0再重啟同檔 | 重複validation、GET／重播與全資料比較通過；保留原checksum／安裝時間、購買UUID／key／timestamp及中文名稱 |
+
+三份完整UTF-8資料快照逐值相同，SHA-256皆為 `29abbcc491ae3267afd87a3946c1f66765559f6c213f9bdbe8f24d5fa89cc184`。其中仍只有1筆要求、5個逐項結果，白米book20／reserved4，其餘商品沒有新增保留，fixture安裝紀錄與history全欄位不變。刻意跨重啟重播省略可選scope header，沒有更換原key／內容；scope本來每次啟動就變。
+
+三個自有JVM皆透過既有StopBackend helper核對PID／datasource URL後正常關閉，Spring graceful shutdown、Hikari關閉與exit0皆確認；每次停機後才做JDBC SELECT，並驗檔案鎖釋放。未強殺、未啟用正式shutdown端點。
+
+第一輪driver的Java stdout編碼被Node誤以UTF-8解讀，快照中文有替代字元；該輪不足以證明文字完整保留。只修暫存helper為明確UTF-8輸出，增加無替代字元及包含真實中文名稱斷言，再以全新DB完整重跑通過。沒有改應用程式或放寬比較。
+
+基準JAR SHA-256為 `296975ee1f84ae66f6082a9f6ae8e3c6c9ffd6121f4dce2d72c2d56131602608`；候選JAR為 `3091ac83dfe4c732ba28373a8e5fa16185524497514abecd11953bc262e759d8`。driver／JAR／DB／快照均只在job scratch，不提交或上傳。
+
+本節是提交前本機證據；新head的hosted CI須另核，不借PR #3綠燈、不為記錄CI反覆追加文件提交。跨版driver為本次一次性驗證，不宣稱CI每輪會重做12→13；持續CI保留bootstrap警告回歸與既有測試。未驗降回12.x、崩潰／斷電、正式資料升級、其他DB或Boot組合；H2檔案仍不是備份。
+
+依據：[Boot4.2.0 BOM](https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-dependencies/4.2.0/spring-boot-dependencies-4.2.0.pom)、[Boot版本覆寫](https://docs.spring.io/spring-boot/gradle-plugin/managing-dependencies.html)、[Flyway版本清單](https://repo.maven.apache.org/maven2/org/flywaydb/flyway-core/maven-metadata.xml)、[Flyway release notes](https://documentation.red-gate.com/fd/release-notes-for-flyway-engine-179732572.html)、[13.13.0 H2Database](https://github.com/flyway/flyway/blob/flyway-13.13.0/flyway-core/src/main/java/org/flywaydb/core/internal/database/h2/H2Database.java)。
+
 ## 官方依據
 
 - [Spring Boot SQL databases](https://docs.spring.io/spring-boot/reference/data/sql.html)：embedded URL、資料來源、關閉順序。

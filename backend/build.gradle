@@ -7,6 +7,9 @@ plugins {
 group = 'com.pxgo'
 version = '0.0.1-SNAPSHOT'
 
+// Boot 4.2.0 manages Flyway 12.11; 13.13 verifies the managed H2 2.5.252 version.
+ext['flyway.version'] = '13.13.0'
+
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)
