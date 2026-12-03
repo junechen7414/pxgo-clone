@@ -23,8 +23,11 @@ import com.zaxxer.hikari.HikariDataSource;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationState;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.boot.health.contributor.Status;
 import org.springframework.boot.health.registry.HealthContributorRegistry;
@@ -32,11 +35,12 @@ import org.springframework.context.ConfigurableApplicationContext;
 
 import tools.jackson.databind.json.JsonMapper;
 
+@ExtendWith(OutputCaptureExtension.class)
 class H2BootstrapIntegrationTest {
 
     @Test
-    void bootsWithAFileDatabaseAndPreservesCommittedDataAcrossContextRestart(@TempDir Path directory)
-            throws Exception {
+    void bootsWithAFileDatabaseAndPreservesCommittedDataAcrossContextRestart(@TempDir Path directory,
+            CapturedOutput output) throws Exception {
         var database = directory.resolve("pxgo").toAbsolutePath();
         var jdbcUrl = "jdbc:h2:file:" + database.toString().replace('\\', '/') + ";DB_CLOSE_ON_EXIT=FALSE";
         var dataFile = Path.of(database + ".mv.db");
@@ -89,6 +93,8 @@ class H2BootstrapIntegrationTest {
             assertHealth(context);
         }
         assertClosed(secondPool, dataFile);
+        assertThat(output.getAll()).contains("Successfully validated 2 migrations")
+                .doesNotContain("newer than the version Flyway has been verified with");
     }
 
     private ConfigurableApplicationContext start(String jdbcUrl) {
