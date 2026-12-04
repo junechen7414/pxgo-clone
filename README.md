@@ -18,7 +18,7 @@
 
 從 [交接入口](docs/new-requirements-handout/README.md) 開始，依序閱讀產品需求與工程起跑手冊。Module 地圖只在追溯來源設計時查閱。交接是當時的規劃快照；本次經討論精簡的起跑範圍與實測狀態以後端 README／驗證紀錄為準。
 
-Playwright 工程相依與瀏覽器下載延至後續整合階段；目前只保留本機真瀏覽器證據，不宣稱已有可重現的 CI E2E。來源 Playwright 專案及舊案例不搬入，也未加入監控容器。
+[最小 Chromium E2E](frontend/README.md#可重現的-chromium-e2e)使用專案鎖定的 Playwright、真後端與每案例獨立 H2 file，驗明確送單及回應遺失後的原意圖恢復；與 Angular 單元測試、真 HTTP gate 分開。實際通過範圍以驗證紀錄與精確 head 的 CI 為準，不代表多瀏覽器或完整產品驗收。來源 Playwright 專案及舊案例不搬入，也未加入監控容器。
 
 ## 開發流程
 

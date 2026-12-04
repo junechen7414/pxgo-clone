@@ -127,6 +127,8 @@ npm --prefix frontend start
 | 單元／畫面測試 | `npm --prefix frontend test` | `npm test` |
 | 正式建置 | `npm --prefix frontend run build` | `npm run build` |
 | 真後端 HTTP 檢查 | `npm --prefix frontend run test:integration` | `npm run test:integration` |
+| 安裝 E2E Chromium | `npm --prefix frontend run e2e:install` | `npm run e2e:install` |
+| 真瀏覽器 E2E | `npm --prefix frontend run test:e2e` | `npm run test:e2e` |
 
 - test 執行 `ng test --watch=false`：CLI 內建 Vitest／jsdom 與 TestBed／HttpTestingController；報告在 ignored `test-results/unit.xml`。
 - build 執行 `ng build --configuration production`：Angular AOT、strict TypeScript 與 strictTemplates；編譯現有原始碼，不會重新產生或改寫 `src/` 的業務目錄。
@@ -151,4 +153,24 @@ npm --prefix frontend run test:integration
 
 使用自己新建的暫存 H2 file／空閒port，核對實際 OpenAPI 與消費欄位、商品讀取、送單／重播／GET、scope拒絕與有限庫存一次保留。只對該程序啟用本機 Boot admin MBean，JDK Attach helper 先核對資料庫URL再正常關閉；不新增正式 shutdown endpoint、不強殺其他程序。報告僅複製啟停日誌至 `test-results/`，不提交／上傳DB。
 
-[Frontend CI](../.github/workflows/frontend-ci.yml) 執行鎖檔安裝、Angular測試／建置與這個HTTP檢查；**不是瀏覽器 E2E**。目前未在repo安裝Playwright或瀏覽器。真瀏覽器本機證據與未完成範圍見 [Angular驗證](../docs/angular-verification.md)，可重現的Playwright工程留後續整合階段。
+### 可重現的 Chromium E2E
+
+先以 `npm ci` 安裝鎖定相依，再下載該版Playwright配套的Chromium；換clone／worktree不能假設已有node_modules或瀏覽器：
+
+```powershell
+# repo 根目錄；不需先啟動自己的後端或 Angular
+npm --prefix frontend ci
+npm --prefix frontend run e2e:install
+.\backend\gradlew.bat -p backend bootJar
+npm --prefix frontend run build
+npm --prefix frontend run test:e2e
+```
+
+- `@playwright/test` 固定1.65.2，僅Chromium、單worker、零重試；不使用個人Edge、瀏覽器profile或全域driver。`e2e:install`會下載Chromium與其配套元件，瀏覽器不入Git。Playwright版本改變後須重跑安裝；使用自訂 `PLAYWRIGHT_BROWSERS_PATH` 時，安裝與執行須使用同一值。
+- `playwright.config.ts` 管E2E探索／期限／報告；`tsconfig.e2e.json`只給config與 `e2e/` 做獨立strict noEmit檢查，不變動Angular三份tsconfig。Playwright本身只轉譯，所以 `test:e2e` 會先跑TypeScript檢查。
+- `e2e/app.fixture.ts` 為每個test建立自己的H2 file、JVM home／temp、隨機port的真後端、production靜態檔與同源API代理、獨立browser context。服務僅loopback、不讀.env、不使用8081／4200，也不重用已執行的開發服務；測試結束先關browser，再正常停止自己的服務。
+- `e2e/purchase.spec.ts`只驗兩條核心流程：明確確認後才真201受理；以及真後端先提交201後刻意丟失回應、同分頁reload零自動POST、手動以原key／scope／內容恢復200且不再次保留。沒有mock後端或捏造receipt，不改產品規則。
+- 與HTTP runner一樣，使用 `integration/StopBackend.java` 核對自有PID／datasource URL後正常關context，要求Spring／Hikari關閉日誌及exit0；失敗保留自有暫存診斷並報錯，不用強殺冒充成功。強制終止測試runner無法保證fixture清理完成。
+- DB／編譯helper／Console設定留在測試擁有的OS暫存目錄（本工作階段則用job tmp），不複製或上傳。JUnit在 `test-results/e2e/junit.xml`，每test backend日誌在其artifact目錄；失敗時另保存screenshot與trace，不清除既有unit XML或HTTP日誌。trace含合成要求／回應，仍應只用假資料。
+
+[Frontend CI](../.github/workflows/frontend-ci.yml)保留鎖檔安裝、Angular測試、strict build與HTTP gate，再安裝Chromium／Linux系統相依、執行獨立E2E；報告沿用既有artifact設定。真正通過的head／執行證據與未驗範圍見 [Angular驗證](../docs/angular-verification.md)，不能只因workflow有步驟就宣稱browser CI已通過。
