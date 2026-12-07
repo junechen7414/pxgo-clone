@@ -4,7 +4,7 @@
 
 ## 工作與驗證
 
-- 使用工作分支；若是多個工作同時進行，以獨立 worktree 避免互改。不要直接推 main、force-push 或擅自合併；審查與 CI 必須對應確切 head SHA，push 新提交後不能沿用舊結果。
+- 範圍清楚的小改動或僅文件改動可直接提交並推送 main，不必另開分支／PR；仍須先同步最新 main、檢查差異並完成受影響的驗證。新功能、較大改動或影響範圍不明時使用工作分支／PR；多個工作同時進行時，以獨立 worktree 避免互改。不 force-push 或擅自合併；審查與 CI 必須對應確切提交，push 新提交後不能沿用舊結果。
 - 使用者確認試跑並合併後，接續執行[工作區收尾流程](docs/worktree-cleanup.md)：核實合併與 main CI、保存必要本機檔、同步 main、清理本任務已合併分支／worktree；正常範圍不必每次重述，遇未保存內容、其他工作或鎖定才停止確認。不把完成的工作區無限沿用。
 - 改一條規則先檢查其呼叫契約與測試，再做小型完整流程，不按層堆空類別。正常不足／異價是業務結果，不為了集中 handler 把它們全部變例外。
 - 跨階段工作要有明確待辦、狀態與依賴，持續更新 roadmap；不能因當輪任務結束就清掉尚未做的 CI、前端或契約討論。Compact 前留下提交／驗證／下一步，不能把壓縮對話當作備份。
@@ -47,4 +47,4 @@ docs: record hosted verification results
 
 2026-11-27 唯讀盤點來源 SpringBoot `614737c52fe29f83e0fad2308ea7215e1979c411` 與 Playwright `c99918bc44928120c185b9915902f17ca7d30d4f` 的 git-workflow／testing 文件：沿用小步 Conventional Commits、精確執行證據、獨立資料、失敗診斷與審查綁定 head 的原則。
 
-不搬來源的直接 main 假設、特定 merge／工具 hook、Oracle／volume reset、舊案例／auth fixture、image publish、repository dispatch 或跨 repo Swagger 推送。原 repo 與其 CI 不修改；本案目前單 repo 後端驗證不需要那些副作用。這份短指引是本案的選擇，不是把來源手冊整套繼承。
+提交路徑依本案的變更規模選擇，不照搬來源的單一分支流程。Oracle／volume reset、舊案例／auth fixture、image publish、repository dispatch 或跨 repo Swagger 推送不納入。原 repo 與其 CI 不修改；本案目前單 repo 後端驗證不需要那些副作用。這份短指引是本案的選擇，不是把來源手冊整套繼承。
