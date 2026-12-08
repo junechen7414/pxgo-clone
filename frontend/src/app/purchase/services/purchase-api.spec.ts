@@ -2,19 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { PurchaseApi } from './purchase-api';
-import { PurchaseIntent } from '../models/purchase-types';
+import { acceptedReceipt, purchaseIntent } from '../../../../testing/purchase-data';
 
-const intent: PurchaseIntent = {
-  key: '413123e6-0f2c-4ebe-9cd7-fca07bea43bb',
-  context: { buyerId: 1, scopeToken: '887151c4-6a92-423b-9972-c5044d0bb017' },
-  request: { items: [{ productId: 101, quantity: 2, agreedUnitPrice: 80 }] },
-  names: { 101: '測試白米' },
-};
-const receipt = {
-  id: 'aaf810ab-27c6-4996-a0d9-eefec5239047', submittedAt: '2026-11-30T08:00:00Z',
-  items: [{ productId: 101, quantity: 2, agreedUnitPrice: 80, acceptedQuantity: 2,
-    reason: null, acceptedName: '測試白米', acceptedUnitPrice: 80, observedUnitPrice: null }],
-};
+const intent = purchaseIntent();
+const receipt = acceptedReceipt();
 
 describe('購買 HTTP interface', () => {
   let api: PurchaseApi;

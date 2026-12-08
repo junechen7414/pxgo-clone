@@ -4,43 +4,25 @@ import { TestBed } from '@angular/core/testing';
 import { PurchaseFlow, NEW_INTENT_KEY } from './purchase-flow';
 import { SESSION_STORAGE } from './intent-storage';
 
-const KEY = '413123e6-0f2c-4ebe-9cd7-fca07bea43bb';
-const SCOPE = '887151c4-6a92-423b-9972-c5044d0bb017';
-const catalog = {
-  context: { buyerId: 1, scopeToken: SCOPE },
-  items: [{ productId: 101, name: '測試白米', unitPrice: 80, availableQuantity: 20 }],
-};
-const receipt = {
-  id: 'aaf810ab-27c6-4996-a0d9-eefec5239047',
-  submittedAt: '2026-11-30T08:00:00Z',
-  items: [{ productId: 101, quantity: 2, agreedUnitPrice: 80, acceptedQuantity: 2,
-    reason: null, acceptedName: '測試白米', acceptedUnitPrice: 80, observedUnitPrice: null }],
-};
+import { acceptedReceipt, productCatalog, testIdentity } from '../../../../testing/purchase-data';
+import { MemoryStorage } from '../../../../testing/memory-storage';
+
+const KEY = testIdentity.key;
+const SCOPE = testIdentity.scope;
+const catalog = productCatalog();
+const receipt = acceptedReceipt();
 
 describe('購買流程的原意圖恢復', () => {
   let http: HttpTestingController;
   let flow: PurchaseFlow;
   let memory: Map<string, string>;
-  let writesFail: boolean;
-  let clearsFail: boolean;
+  let storage: MemoryStorage;
   let keyCount: number;
 
   beforeEach(() => {
-    memory = new Map();
-    writesFail = false;
-    clearsFail = false;
+    storage = new MemoryStorage();
+    memory = storage.entries;
     keyCount = 0;
-    const storage = {
-      getItem: (key: string) => memory.get(key) ?? null,
-      setItem: (key: string, value: string) => {
-        if (writesFail) throw new Error('Storage blocked');
-        memory.set(key, value);
-      },
-      removeItem: (key: string) => {
-        if (clearsFail) throw new Error('Storage blocked');
-        memory.delete(key);
-      },
-    };
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), PurchaseFlow,
         { provide: SESSION_STORAGE, useValue: () => storage },
@@ -81,7 +63,7 @@ describe('購買流程的原意圖恢復', () => {
   it('恢復資料首次寫入失敗時不送單、不丟掉確認內容', () => {
     load();
     confirm();
-    writesFail = true;
+    storage.writesFail = true;
     flow.submit();
     http.expectNone('/api/purchase-submissions');
     expect(flow.state().kind).toBe('confirming');
@@ -133,7 +115,7 @@ describe('購買流程的原意圖恢復', () => {
     load();
     confirm();
     flow.submit();
-    writesFail = true;
+    storage.writesFail = true;
     http.expectOne('/api/purchase-submissions').flush(receipt);
     expect(flow.state()).toMatchObject({ kind: 'receipt', receipt });
     expect(flow.notice()).toContain('已收到首次結果');
@@ -174,7 +156,7 @@ describe('購買流程的原意圖恢復', () => {
     const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
     restored.initialize();
     http.expectOne('/api/products').flush({ ...catalog,
-      context: { ...catalog.context, scopeToken: 'bc6168f8-3c10-464c-bf87-025f64735d40' } });
+      context: { ...catalog.context, scopeToken: testIdentity.rotatedScope } });
     restored.recover();
     restored.startAnother();
     expect(restored.state()).toMatchObject({ kind: 'stopped', intent: { key: KEY, context: { scopeToken: SCOPE } } });
@@ -190,7 +172,7 @@ describe('購買流程的原意圖恢復', () => {
     const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
     restored.initialize();
     http.expectOne('/api/products').flush({ ...catalog,
-      context: { ...catalog.context, scopeToken: 'bc6168f8-3c10-464c-bf87-025f64735d40' } });
+      context: { ...catalog.context, scopeToken: testIdentity.rotatedScope } });
     expect(restored.previousRun()).toBe(true);
     expect(memory.get('pxgo.purchase-intent.v1')).toBeTruthy();
     expect(original).toContain(KEY);
@@ -215,8 +197,8 @@ describe('購買流程的原意圖恢復', () => {
     expect(restored.state().kind).toBe('uncertain');
     expect(memory.get('pxgo.purchase-intent.v1')).toBe(original);
     products.flush({ ...catalog,
-      context: { ...catalog.context, scopeToken: 'bc6168f8-3c10-464c-bf87-025f64735d40' } });
-    clearsFail = true;
+      context: { ...catalog.context, scopeToken: testIdentity.rotatedScope } });
+    storage.clearsFail = true;
     restored.startNewTest();
     expect(restored.state()).toMatchObject({ kind: 'stopped', intent: { key: KEY } });
     expect(memory.size).toBe(1);
@@ -244,7 +226,7 @@ describe('購買流程的原意圖恢復', () => {
     const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
     restored.initialize();
     http.expectOne('/api/products').flush({ ...catalog,
-      context: { ...catalog.context, scopeToken: 'bc6168f8-3c10-464c-bf87-025f64735d40' } });
+      context: { ...catalog.context, scopeToken: testIdentity.rotatedScope } });
     expect(restored.previousRun()).toBe(true);
     expect(restored.state()).toMatchObject({ kind: 'receipt', receipt, intent: { key: KEY } });
     restored.startAnother();
@@ -292,7 +274,7 @@ describe('購買流程的原意圖恢復', () => {
     expect(flow.state().kind).toBe(outcome);
     expect(memory.get('pxgo.purchase-intent.v1')).toBe(original);
     refreshed.flush({ ...catalog,
-      context: { ...catalog.context, scopeToken: 'bc6168f8-3c10-464c-bf87-025f64735d40' } });
+      context: { ...catalog.context, scopeToken: testIdentity.rotatedScope } });
     expect(flow.previousRun()).toBe(true);
     expect(flow.state().kind).toBe(outcome);
     expect(memory.get('pxgo.purchase-intent.v1')).toBe(original);
@@ -318,7 +300,7 @@ describe('購買流程的原意圖恢復', () => {
     expect(memory.get('pxgo.purchase-intent.v1')).toBe(original);
     flow.loadProducts();
     http.expectOne('/api/products').flush(catalog);
-    clearsFail = true;
+    storage.clearsFail = true;
     flow.startAnother();
     http.expectOne('/api/products').flush(catalog);
     expect(flow.state().kind).toBe('receipt');
@@ -356,6 +338,32 @@ describe('購買流程的原意圖恢復', () => {
     flow.submit();
     expect(flow.state()).toMatchObject({ kind: 'stopped', intent: null });
     expect(memory.get('pxgo.purchase-intent.v1')).toBe('{broken');
+    http.expectNone('/api/purchase-submissions');
+  });
+
+  it('另買可用狀態與命令一致，fresh GET完成前仍保留原結果', () => {
+    load();
+    expect(flow.canStartAnother()).toBe(false);
+    confirm();
+    flow.submit();
+    http.expectOne('/api/purchase-submissions').flush(receipt);
+    expect(flow.canStartAnother()).toBe(true);
+    flow.startAnother();
+    expect(flow.canStartAnother()).toBe(false);
+    http.expectOne('/api/products').flush(catalog);
+    expect(flow.state().kind).toBe('editing');
+    expect(flow.canStartAnother()).toBe(false);
+    http.expectNone('/api/purchase-submissions');
+  });
+
+  it.each([1, 100, 101])('選取%s種商品時在確認邊界驗證上限且不產生意圖', count => {
+    flow.initialize();
+    const items = Array.from({ length: count }, (_, index) => ({
+      productId: index + 1, name: `商品${index + 1}`, unitPrice: 80, availableQuantity: 20,
+    }));
+    http.expectOne('/api/products').flush({ ...catalog, items });
+    expect(flow.confirm(items.map(item => ({ productId: item.productId, quantity: 1 })))).toBe(count <= 100);
+    expect(keyCount).toBe(0);
     http.expectNone('/api/purchase-submissions');
   });
 

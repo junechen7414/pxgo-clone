@@ -70,6 +70,8 @@ export interface PurchaseIntent extends ConfirmedPurchase {
 }
 
 export const INTEGER_MAX = 2_147_483_647;
+/** 與後端 `PurchaseRequest.items` 的 `@Size(min = 1, max = 100)` 一致。 */
+export const MAX_REQUEST_ITEMS = 100;
 export const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -85,23 +87,38 @@ export function isContext(value: unknown): value is DevelopmentContext {
     && typeof value['scopeToken'] === 'string' && UUID.test(value['scopeToken']);
 }
 
+/** Validate the shared request fields before accessing product identity or numeric values. */
+export function isRequestedItem(value: unknown): value is RequestedItem {
+  return isRecord(value) && isPositiveInteger(value['productId'])
+    && isPositiveInteger(value['quantity']) && isPositiveInteger(value['agreedUnitPrice']);
+}
+
 export function isRequest(value: unknown): value is PurchaseRequest {
   if (!isRecord(value) || !Array.isArray(value['items'])) return false;
   const items: unknown[] = value['items'];
-  return items.length >= 1 && items.length <= 100
-    && items.every(item => isRecord(item) && isPositiveInteger(item['productId'])
-      && isPositiveInteger(item['quantity']) && isPositiveInteger(item['agreedUnitPrice']))
-    && new Set(items.map(item => (item as RequestedItem).productId)).size === items.length;
+  if (items.length < 1 || items.length > MAX_REQUEST_ITEMS || !items.every(isRequestedItem)) return false;
+  return new Set(items.map(item => item.productId)).size === items.length;
+}
+
+/** The browser's saved intent is untrusted input, just like a network response. */
+export function isIntent(value: unknown): value is PurchaseIntent {
+  return isRecord(value) && typeof value['key'] === 'string' && UUID.test(value['key'])
+    && isContext(value['context']) && isRequest(value['request']) && isRecord(value['names'])
+    && Object.values(value['names']).every(name => typeof name === 'string');
 }
 
 /** 只接受可供畫面安全使用的商品資料，不將格式不明的回應當作空清單。 */
 export function isProductList(value: unknown): value is ProductList {
-  return isRecord(value) && isContext(value['context']) && Array.isArray(value['items'])
-    && value['items'].every((item: unknown) => isRecord(item)
-      && isPositiveInteger(item['productId']) && typeof item['name'] === 'string'
-      && item['name'].trim().length > 0 && isPositiveInteger(item['unitPrice'])
-      && (item['availableQuantity'] === 0 || isPositiveInteger(item['availableQuantity'])))
-    && new Set(value['items'].map((item: Product) => item.productId)).size === value['items'].length;
+  if (!isRecord(value) || !isContext(value['context']) || !Array.isArray(value['items'])) return false;
+  const items: unknown[] = value['items'];
+  if (!items.every(isProduct)) return false;
+  return new Set(items.map(item => item.productId)).size === items.length;
+}
+
+function isProduct(value: unknown): value is Product {
+  return isRecord(value) && isPositiveInteger(value['productId']) && typeof value['name'] === 'string'
+    && value['name'].trim().length > 0 && isPositiveInteger(value['unitPrice'])
+    && (value['availableQuantity'] === 0 || isPositiveInteger(value['availableQuantity']));
 }
 
 /** 檢查受理／排除必要欄位；實際保留與價格規則仍由後端負責。 */
@@ -109,19 +126,26 @@ export function isReceipt(value: unknown): value is PurchaseReceipt {
   if (!isRecord(value) || typeof value['id'] !== 'string' || !UUID.test(value['id'])
       || typeof value['submittedAt'] !== 'string' || !Number.isFinite(Date.parse(value['submittedAt']))
       || !isRequest(value)) return false;
-  return value.items.every(item => {
-    if (!isRecord(item)) return false;
-    if (item['acceptedQuantity'] === item['quantity']) {
-      return item['reason'] === null && typeof item['acceptedName'] === 'string'
-        && item['acceptedName'].trim().length > 0 && item['acceptedUnitPrice'] === item['agreedUnitPrice']
-        && item['observedUnitPrice'] === null;
-    }
-    return item['acceptedQuantity'] === 0 && typeof item['reason'] === 'string'
-      && item['reason'].length > 0 && item['acceptedName'] === null && item['acceptedUnitPrice'] === null
-      && (item['reason'] === 'PRICE_CHANGED'
-        ? isPositiveInteger(item['observedUnitPrice'])
-        : item['observedUnitPrice'] === null);
-  });
+  // A receipt extends the same request fields; validate those first, then each result's additional fields.
+  return value.items.every(isReceiptItem);
+}
+
+function isReceiptItem(value: unknown): value is ReceiptItem {
+  if (!isRecord(value) || !isRequestedItem(value)) return false;
+  return value['acceptedQuantity'] === value.quantity ? isAcceptedItem(value) : isExcludedItem(value);
+}
+
+function isAcceptedItem(item: Record<string, unknown> & RequestedItem): boolean {
+  return item['reason'] === null && typeof item['acceptedName'] === 'string'
+    && item['acceptedName'].trim().length > 0 && item['acceptedUnitPrice'] === item.agreedUnitPrice
+    && item['observedUnitPrice'] === null;
+}
+
+function isExcludedItem(item: Record<string, unknown> & RequestedItem): boolean {
+  return item['acceptedQuantity'] === 0 && typeof item['reason'] === 'string'
+    && item['reason'].length > 0 && item['acceptedName'] === null && item['acceptedUnitPrice'] === null
+    && (item['reason'] === 'PRICE_CHANGED'
+      ? isPositiveInteger(item['observedUnitPrice']) : item['observedUnitPrice'] === null);
 }
 
 /** 回應也須對得上原要求；重播可維持首次排列，不以陣列 index 比較。 */
