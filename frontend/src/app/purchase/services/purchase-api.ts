@@ -6,54 +6,49 @@ import { ApiError, isApiError, isProductList, isReceipt, ProductList, PurchaseIn
 
 export type ApiResult<T> =
   | { readonly kind: 'ok'; readonly value: T }
+  /** status 0 means no trustworthy HTTP result (invalid body, timeout or non-HTTP transport failure). */
   | { readonly kind: 'error'; readonly status: number; readonly problem: ApiError | null };
 
+const endpoints = { products: '/api/products', submissions: '/api/purchase-submissions' } as const;
+const headers = { intentKey: 'Idempotency-Key', developmentScope: 'Local-Development-Scope' } as const;
+const responseDeadlineMs = 15_000;
+
 /**
- * 少數 HTTP 操作的 interface，不持有意圖、不自動重試。
- * Observable 每次訂閱都可能發出請求；送單只能由流程命令訂閱一次。
- * 泛型不驗證網路資料，因此成功形狀無法辨識時也回 error，由呼叫者保留原意圖。
- * 最多等待15秒以免畫面無限忙碌；取消等待不是資料庫 rollback 或未成立的證據。
+ * 少數HTTP操作的interface，不持有意圖、不自行重試。
+ * Observable每次訂閱都可能送出請求；只有流程明確命令訂閱一次。
+ * 泛型不驗證JSON，無法辨識的回應仍回error；15秒取消等待不代表交易未提交。
  */
 @Injectable({ providedIn: 'root' })
 export class PurchaseApi {
   private readonly http = inject(HttpClient);
 
   products(): Observable<ApiResult<ProductList>> {
-    return this.http.get<unknown>('/api/products').pipe(
-      map(value => isProductList(value) ? { kind: 'ok' as const, value } : this.invalidResponse()),
-      timeout(15_000),
-      catchError(error => of(this.failure(error))),
-    );
+    return this.readResponse(this.http.get<unknown>(endpoints.products), isProductList);
   }
 
-  /**
-   * @param intent 固定的 key、同意價與本機 scope；不能由此方法另產 key。
-   * @returns 首次或重播 receipt，或不能據以推斷未提交的失敗資訊。
-   */
+  /** @param intent 固定的key／同意內容／scope；本方法不產生key或更新同意價。 */
   submit(intent: PurchaseIntent): Observable<ApiResult<PurchaseReceipt>> {
-    return this.http.post<unknown>('/api/purchase-submissions', intent.request, {
-      headers: { 'Idempotency-Key': intent.key, 'Local-Development-Scope': intent.context.scopeToken },
-    }).pipe(
-      map(value => isReceipt(value) && receiptMatches(value, intent.request)
-        ? { kind: 'ok' as const, value } : this.invalidResponse()),
-      timeout(15_000),
-      catchError(error => of(this.failure(error))),
-    );
+    return this.readResponse(this.http.post<unknown>(endpoints.submissions, intent.request, {
+      headers: { [headers.intentKey]: intent.key, [headers.developmentScope]: intent.context.scopeToken },
+    }), (value): value is PurchaseReceipt => isReceipt(value) && receiptMatches(value, intent.request));
   }
 
-  /** 唯讀查自己的已知紀錄；404不證明別的開發環境沒有保存。 */
+  /** 唯讀查自己的已知紀錄；404不證明其他環境沒有保存。 */
   receipt(intent: PurchaseIntent, id: string): Observable<ApiResult<PurchaseReceipt>> {
-    return this.http.get<unknown>(`/api/purchase-submissions/${encodeURIComponent(id)}`).pipe(
-      map(value => isReceipt(value) && value.id === id && receiptMatches(value, intent.request)
-        ? { kind: 'ok' as const, value } : this.invalidResponse()),
-      timeout(15_000),
+    return this.readResponse(this.http.get<unknown>(`${endpoints.submissions}/${encodeURIComponent(id)}`),
+      (value): value is PurchaseReceipt => isReceipt(value) && value.id === id && receiptMatches(value, intent.request));
+  }
+
+  /** Share only decoding/deadline/failure mechanics, not endpoint or purchase rules. No retry operator. */
+  private readResponse<T>(request: Observable<unknown>, accepts: (value: unknown) => value is T): Observable<ApiResult<T>> {
+    return request.pipe(
+      map((value): ApiResult<T> => accepts(value) ? { kind: 'ok', value } : this.invalidResponse()),
+      timeout(responseDeadlineMs),
       catchError(error => of(this.failure(error))),
     );
   }
 
-  private invalidResponse(): ApiResult<never> {
-    return { kind: 'error', status: 0, problem: null };
-  }
+  private invalidResponse(): ApiResult<never> { return { kind: 'error', status: 0, problem: null }; }
 
   private failure(error: unknown): ApiResult<never> {
     return error instanceof HttpErrorResponse

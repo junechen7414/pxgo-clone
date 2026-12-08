@@ -1,6 +1,6 @@
 # Angular 最小流程驗證
 
-初次驗證日期：2026-11-30；2026-12-01依使用者試跑回饋續修，2026-12-02追加乾淨 local-dev 與庫存 UX 驗證。各節是當次證據，不以舊測試或 CI 代替後續增量驗收。這是本機合成資料的最小購買畫面，不是完整訂單、正式安全或部署驗收。操作只維護於 [frontend README](../frontend/README.md)，HTTP 契約仍以後端產生的 OpenAPI 為準。
+初次驗證日期：2026-11-30；2026-12-01依使用者試跑回饋續修，2026-12-02追加乾淨 local-dev 與庫存 UX，2026-12-04追加專案內 Chromium E2E。各節是當次證據，不以舊測試或 CI 代替後續增量驗收。這是本機合成資料的最小購買畫面，不是完整訂單、正式安全或部署驗收。操作只維護於 [frontend README](../frontend/README.md)，HTTP 契約仍以後端產生的 OpenAPI 為準。
 
 ## 範圍與相依取捨
 
@@ -158,3 +158,85 @@ npm --prefix frontend run test:integration
 第一輪驅動在讀牛奶 POST body 時遇 CDP response body 失效；應用已正常顯示受理結果，自有 JVM 亦正常停止。只修暫存驅動為轉送前讀真回應，再以新資料完整重跑通過；未刪斷言或放寬結果。最終再以包含另買 scope 修正的 build 跑完整第三輪，全部通過。
 
 本節記錄提交前本機證據；hosted CI 必須另核新 PR 的確切 head SHA 與報告，不沿用 PR #2 綠燈，也不為記錄 CI 再反覆追加文件提交。暫存驅動／截圖／DB 不提交或上傳，不等於已建立 repo 可重現 E2E。UUID 路徑碰撞的拒絕分支未刻意注入；Flyway／H2 版本警告仍保留，Flyway13與完整 E2E 各為後續獨立切片。
+
+## 2026-12-04：專案內最小 Chromium E2E
+
+從已合併 Console PR #5 的 `f0846bb` 建立獨立 `worktree-browser-e2e`；清理流程文件仍由 PR #6／`170c151` 獨立審查，未混入本輪提交。Flyway13與Console預填已各自合併，前節的「尚未」僅指當時狀態。
+
+### 工程範圍
+
+- 明確安裝核准後，加入exact-pinned `@playwright/test` 1.65.2與 `@types/node` 24.10.1；lockfile只增加它們與必要傳遞相依，既有Angular／TypeScript／Vitest版本不變。配套Chromium159.0.8154.6（Playwright build1255）及其headless shell／FFmpeg等元件下載到job本機cache，不用個人Edge或全域driver。
+- config只跑Chromium、1 worker、retries0、maxFailures1；`tsconfig.e2e.json`做config與測試的獨立strict noEmit檢查，原三份Angular tsconfig不變。fixture與案例位於 `frontend/e2e/`，不增加Page Object／通用服務框架或修改購買程式。
+- 每個test獨立建立真JAR程序、明確H2 absolute file URL、JVM home／temp、backend port0、production靜態服務／同源API代理listen0與browser context。不讀.env或開日常DB，不掃描／重用8081／4200服務。
+- fixture明確追蹤route handler完成與錯誤；診斷、browser、proxy、backend各自收尾，不因一項失敗跳過其他資源。沿用StopBackend.java核對自有PID／exact datasource URL後正常關context，再要求exit0及Spring／Hikari關閉日誌。核對Playwright來源後，因setup／teardown共用fixture預算，外層設6分鐘以涵蓋120秒readiness與各步正常清理；各操作原deadline、60秒案例期限及整輪10分鐘均不放寬。
+
+### 兩條永久案例
+
+1. **正常明確送單：**真UI選白米2件、review總計160且零POST；按submit才真201，receipt受理2件、頁面固定結果及非供應保證文案正確，真商品GET可用量18、GETreceipt同答案。
+2. **已提交但回應遺失：**一次性route先用 `route.fetch` 真送後端、確認201並讀receipt，才abort瀏覽器交付；maxRetries／maxRedirects均0。相同page／context reload保留sessionStorage，商品GET完成且recover可用時POST仍1；明確recover送原key／scope／body，真200且完整receipt一致、總POST2、可用量仍18不是16。不阻止請求抵達、不mock成功、不在轉送後再continue多送一遍。
+
+### 已執行的檢查
+
+- 未改後端的 `check bootJar javadoc --no-daemon --console=plain`：**BUILD SUCCESSFUL in 1m52s，7 tasks實際執行；7 suites、28 tests，failures／errors／skipped皆0**。
+- 新相依安裝後，Angular **5 suites、47 tests全通過**，strict production build成功、無budget警告；既有真HTTP gate通過、own JVM正常退出0。原4個native install-script允許清單提示仍在，未自動批准。
+- `test:e2e -- --list` 經strict型別檢查後只探索上述兩項；第一輪永久Chromium E2E **2 passed（1.2m）**，兩個自有後端PID56648／37616皆正常Spring／Hikari關閉、exit0，JUnit2 tests／0 failures／errors／skipped。
+
+### 故意失敗的收尾實驗
+
+另建本次暫時probe，在真頁與商品已載入後故意斷言失敗。驗證其failure screenshot、可讀的trace ZIP（13 entries）、backend診斷均產生，後端PID48776正常關閉及exit0；畫面截圖已實際檢視。這是工具故障路徑證據，不計入永久案例通過數。
+
+`maxFailures: 1` 時Playwright額外把「Testing stopped early」送進全域onError摘要，曾顯示1個不屬於test的error；已查本機精確版runner來源，再只於診斷命令指定 `--max-failures=0`，確認僅預期的1 failure／0 errors、沒有額外teardown錯誤。正式config保留maxFailures1，未忽略錯誤或放寬測試。probe的source／報告已另存scratch，暫時spec已移除，最終suite仍只有兩項。
+
+### 鎖檔重建與最終驗證
+
+從 `npm ci --no-fund --no-audit` 依鎖檔重建296 packages後，重新執行Angular測試、strict production build、真HTTP與E2E，整串成功：**Angular47 tests、E2E2 tests，failures／errors／skipped皆0**；build無budget警告，HTTP的自有JVM正常退出0。第二輪E2E同樣2 passed（1.2m），各自使用全新資料檔與隨機port，後端PID14460／26944皆正常Spring／Hikari關閉、exit0。無自動重試，第一輪與第二輪均完整通過。最後僅補足共用fixture預算後再跑第三輪，兩項仍全過（50.9秒），後端PID51976／20548皆正常退出0。
+
+暫時失敗probe已移除，`frontend/e2e/`永久只有fixture與兩案例spec；失敗診斷另存job scratch。30個本機文件連結及 `git diff --check` 通過。hosted CI仍須核對本切片確切head、實際Chromium步驟與下載的unit／E2E XML，不能借舊main或PR #6文件驗證；不為保存CI結果反覆追加文件提交。
+
+### 未驗界線
+
+本輪僅兩條購買流程、Chromium／桌面；未驗Firefox／WebKit／手機矩陣、H2 Console完整瀏覽器工程、壓測、跨啟動不明結果恢復或正式認證。強制終止test runner／斷電不能保證fixture清理；正常shutdown無法證明時明確失敗，不強殺其他程序。DB、helper class與Console暫存設定不複製／上傳；CI只保留合成資料的測試報告、必要日誌及失敗trace／截圖。
+
+## 2026-12-08：整體前端品質與 E2E 重構
+
+依使用者試跑回饋擴大PR #7範圍：不只拆fixture，先分析應用頁面、流程、API／storage、models／decoder、Angular測試、HTTP gate及TS／npm／CI。已確認原定位沒有一致優先使用語意，因此以 `getByRole → getByLabel → getByText → getByTestId` 與具名POM重整，保留真前後端fixture。
+
+### 各區的改／保留理由
+
+| 區域 | 處理 |
+| --- | --- |
+| 頁面／呈現 | form協調仍在component；純bigint金額與錯誤／欄位文案放presentation，Map保留未知碼／原型名稱fallback；clipboard回饋為頁面狀態，不再覆蓋Flow notice |
+| 流程 | 原意圖／scope／另買保護不變；通知具名、對外readonly，template與命令共用canStartAnother computed，catalog套用與明確拒絕判定具名化 |
+| 資料邊界 | 重複上限／協定字串具名化、isIntent與receipt item guards分清責任；storage原key／version／資料形狀保留，未知排除碼仍可安全辨識 |
+| Angular測試 | memory storage／獨立資料factory／TestBed頁面driver放testing，僅spec project包含；wire字串與金額／HTTP期望仍獨立，不匯入實作常數自證 |
+| E2E | spec只保留兩條意圖情境；POM私有具名Locator與purchaseUi、network POST觀察、真GET API、backend／frontend／browser具體owner分開；typed fixture依賴反向清理 |
+| 設定／命令 | solution references補E2E，CLI typecheck仍保留；預設一鍵build後測、CI使用prebuilt入口，無新套件或快取政策變動 |
+| HTTP runner／shell | 已分析後保留既有run.mjs及StopBackend；不順手擴成通用SDK或改兩套驗證生命週期。app root／bootstrap／global tokens／ignore維持清楚原責任 |
+
+### Selector 與舊斷言對照
+
+- review／submit／recover：原testid → 具名region內的button role＋name。
+- 商品列／控制：原自訂data屬性與無名稱role → 真fieldset／legend群組、aria-labelledby將可見商品名與ID連結，群組內依checkbox「選擇此商品」／spinbutton「件數」操作；庫存為description不混在名稱。
+- 紀錄ID／供應文案：原class／tag鏈 → 結果region內visible text；結果項用listitem＋商品文字。
+- 要求總計：region內「要求總計」及精確金額文字即可，E2E不需沿用testid。沒有first／nth或執行時selector fallback；既有testid保留供Angular driver等既有用途。
+- HTTP201、受理2件、確認160／零POST、原key／scope／body、reload零自動POST、真200同receipt與available18不是16全部保留，並非縮減案例以換可讀性。
+
+### 已取得的增量證據
+
+- 真tsserver：改前playwright.config.ts歸inferredProject，reference修正後app／unit／config／新fixture／POM／testing helper全歸正確configured project，語意diagnostics空；不以CLI成功冒稱IDE已驗。
+- 頁面語意與clipboard ownership測試先實際失敗；欄位名稱測試安排另先修正為已產生原意圖，不把測試錯誤當產品缺陷。重構後page11／presentation13／flow26共50項通過；其後全套當時6 suites／67項通過，資料邊界切片的最終數量另核，不將中途數量當最終。
+- Windowshelper原先找不到gradlew.bat，明確相對路徑後bootJar成功；故意無效JAVA_HOME證明建置失敗不進Angular或Playwright，沒有更動全域環境。
+- 第一輪語意E2E抓到Angular移除legend空白、groupname與POM不同，截圖及accessibility snapshot已檢視；以真aria-labelledby關聯修正，不改回CSS或模糊比對。修正後兩項真E2E通過（46.2秒）、PID45280／14912正常Spring／Hikari停止及exit0。
+
+### 本機最終結果
+
+- **Angular7 suites、91 tests，failures／errors／skipped皆0**；原47項行為保留，增加呈現fallback／clipboard ownership／欄位group、另買computed與1／100／101項、int32、receipt排序／形狀、storage失敗保全等44項案例。資料邊界39項characterization先通過，再拆guard／API／storage後全套通過。
+- strict production build成功，最終main260.42kB、styles732bytes；商品fieldset樣式一度超原4kB warning門檻144bytes，移除重複繼承／合併相同樣式後回門檻內，**未提高budget**。
+- 預設 `test:e2e -- --headed` 完整執行JAR→Angular→typecheck→Chromium，兩案例全過（58.4秒），PID36704／59956正常exit0；另獨立真HTTP gate通過並正常停止。這不是只直接跑prebuilt入口。
+- 再將本工作區自有JAR與dist/index暫存移開，以預設單一命令重建：bootJar真執行1task／3up-to-date，Angular重新產生index，兩案例全過（37.7秒），PID19068／54812正常Spring／Hikari關閉及exit0。沒有碰DB／.env／全域設定；舊產物只留scratch診斷。
+- 未改後端，再跑 `check bootJar javadoc --no-daemon --console=plain` 成功（51秒），**7 tasks全up-to-date**，不冒稱28項後端測試重新執行；保留先前有效XML及本輪真JAR／HTTP證據。
+- 四種臨時故障探針逐一實跑：案例失敗、route handler失敗、後端／frontendready後dependent setup失敗、截圖診斷失敗。錯誤均保留預期原因，四個後端PID56532／48504／45504／6812正常exit0，另核程序均不存在；診斷失敗仍完成其餘清理並保留trace／backendlog，不隱藏錯誤。探針另存scratch並已從永久suite移除。
+- 桌面1280px及手機390px商品選擇、手機確認與結果均真Chromium截圖且已檢視，無水平頁面捲動；視覺探針正常停止PID55548後移除，不計入永久兩項購買測試數。
+- 永久POM只用具名role與必要visible text，沒有CSS鏈、first／nth或testid搶先；spec零DOM selector、兩項永久案例。18個本機檔案連結及獨立清理錯誤合併檢查通過，保留unit／HTTP／E2E各自報告。
+
+以上為提交前本機證據。新head的Ubuntu CI與下載報告仍須另核，不借 `97462b6` 舊綠燈、不為記錄CI結果反覆增加文件提交。

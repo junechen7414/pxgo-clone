@@ -51,6 +51,11 @@ jobs:
         run: bash ./gradlew bootJar --no-daemon --console=plain
       - name: Verify live contract and purchase replay
         run: npm run test:integration --prefix frontend
+      - name: Install Chromium for browser E2E
+        working-directory: frontend
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Verify purchase flows in Chromium against built applications
+        run: npm run test:e2e:run --prefix frontend
       - name: Upload diagnostic results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

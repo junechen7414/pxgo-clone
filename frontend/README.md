@@ -17,7 +17,8 @@ src/
     ├── app.config.ts / app.spec.ts
     └── purchase/
         ├── pages/
-        │   └── purchase-page.ts / .html / .css / .spec.ts
+        │   ├── purchase-page.ts / .html / .css / .spec.ts
+        │   └── purchase-presentation.ts / .spec.ts
         ├── services/
         │   ├── purchase-flow.ts / purchase-flow.spec.ts
         │   ├── purchase-api.ts / purchase-api.spec.ts
@@ -28,7 +29,8 @@ src/
 
 | 責任 | 檔案 | 做什麼／不做什麼 |
 | --- | --- | --- |
-| 呈現 | `pages/purchase-page.*` | 表單、畫面、輸入提示與顯示用金額；不直接發 HTTP 或決定重試 |
+| 呈現 | `pages/purchase-page.*` | typed form、畫面、輸入提示與本頁clipboard回饋；不直接發 HTTP、改流程通知或決定重試 |
+| 純呈現 | `pages/purchase-presentation.ts` | 精確bigint金額、錯誤／欄位／排除文案與未知碼fallback；不改狀態或存取瀏覽器 |
 | 應用流程 | `services/purchase-flow.ts` | 持有頁面 signals、固定購買意圖、協調保存／送出／恢復與明確開始新測試；不組 HTTP 或直接操作 storage |
 | 資料存取 | `services/purchase-api.ts` | 封裝 HttpClient、辨識回應與技術失敗；不產生 key、不自行重試 |
 | 資料存取 | `services/intent-storage.ts` | 讀寫本分頁原意圖、檢查還原資料；不送單 |
@@ -65,7 +67,9 @@ src/
 | `tsconfig.app.json` | 繼承共用規則，編譯應用程式並排除 `*.spec.ts` |
 | `tsconfig.spec.json` | 繼承共用規則，編譯測試並加入 Vitest globals 型別 |
 
-三份 tsconfig 是共用設定加兩種編譯用途，不是三個應用程式；分開能避免測試型別混入正式程式。CLI 原先建立的 `public/` 放不經程式匯入處理、直接複製的靜態資產；移除示範 favicon 後已無用途，因此不保留空目錄或 assets 設定，未來有真實資產再加。
+| `tsconfig.e2e.json` | Playwright config／E2E的strict noEmit檢查與Node型別；由根solution references讓IDE找到 |
+
+原CLI三份tsconfig是共用設定加app／unit兩種用途；E2E再用獨立config，不是四個應用程式。app的 `types: []`、unit的Vitest及E2E的Node型別各自隔離。`testing/`只加入spec project，放記憶體storage、獨立測試資料factory與TestBed頁面driver，不打包到app。CLI原先建立的 `public/` 已移除無用示範，真有靜態資產需求再加。
 
 ## 第一次啟動
 
@@ -127,6 +131,10 @@ npm --prefix frontend start
 | 單元／畫面測試 | `npm --prefix frontend test` | `npm test` |
 | 正式建置 | `npm --prefix frontend run build` | `npm run build` |
 | 真後端 HTTP 檢查 | `npm --prefix frontend run test:integration` | `npm run test:integration` |
+| 安裝 E2E Chromium | `npm --prefix frontend run e2e:install` | `npm run e2e:install` |
+| 建置後真瀏覽器 E2E | `npm --prefix frontend run test:e2e` | `npm run test:e2e` |
+| 僅驗既有產物（CI） | `npm --prefix frontend run test:e2e:run` | `npm run test:e2e:run` |
+| E2E 型別檢查 | `npm --prefix frontend run typecheck:e2e` | `npm run typecheck:e2e` |
 
 - test 執行 `ng test --watch=false`：CLI 內建 Vitest／jsdom 與 TestBed／HttpTestingController；報告在 ignored `test-results/unit.xml`。
 - build 執行 `ng build --configuration production`：Angular AOT、strict TypeScript 與 strictTemplates；編譯現有原始碼，不會重新產生或改寫 `src/` 的業務目錄。
@@ -151,4 +159,118 @@ npm --prefix frontend run test:integration
 
 使用自己新建的暫存 H2 file／空閒port，核對實際 OpenAPI 與消費欄位、商品讀取、送單／重播／GET、scope拒絕與有限庫存一次保留。只對該程序啟用本機 Boot admin MBean，JDK Attach helper 先核對資料庫URL再正常關閉；不新增正式 shutdown endpoint、不強殺其他程序。報告僅複製啟停日誌至 `test-results/`，不提交／上傳DB。
 
-[Frontend CI](../.github/workflows/frontend-ci.yml) 執行鎖檔安裝、Angular測試／建置與這個HTTP檢查；**不是瀏覽器 E2E**。目前未在repo安裝Playwright或瀏覽器。真瀏覽器本機證據與未完成範圍見 [Angular驗證](../docs/angular-verification.md)，可重現的Playwright工程留後續整合階段。
+### 可重現的 Chromium E2E
+
+先以 `npm ci` 安裝鎖定相依，再下載該版Playwright配套的Chromium；換clone／worktree不能假設已有node_modules或瀏覽器：
+
+```powershell
+# 第一次／鎖檔或Playwright版本變更時；repo根目錄
+npm --prefix frontend ci
+npm --prefix frontend run e2e:install
+
+# 日常：自動建JAR與Angular，再驗型別並顯示Chromium執行案例
+npm --prefix frontend run test:e2e -- --headed
+```
+
+- `@playwright/test` 固定1.65.2，僅Chromium、單worker、零重試；不使用個人Edge、瀏覽器profile或全域driver。`e2e:install`會下載Chromium與其配套元件，瀏覽器不入Git。Playwright版本改變後須重跑安裝；使用自訂 `PLAYWRIGHT_BROWSERS_PATH` 時，安裝與執行須使用同一值。
+- 預設 `test:e2e` 的順序是 `build:backend → build → test:e2e:run`；後者執行 `typecheck:e2e → playwright test`。可附 `-- --headed` 或 `-- --grep 關鍵字`；先前步驟失敗就不進下一步，不每輪安裝、下載或clean。Windows／Unix由 `scripts/build-backend.mjs` 選正確Wrapper執行方式。
+- `bootJar`只產生可執行JAR，`ng build --configuration production`把TS／template／CSS編譯、打包與最佳化至 `dist/frontend/browser`；兩者完成後退出，**不是啟動服務，也不代表部署production**。E2E fixture才執行JAR、服務靜態檔、正常停止；production前端仍可對local-dev合成後端。
+- `test:e2e:run`明確重用已建置產物，適合CI先前已build的步驟；**不判斷來源是否較新**。IDE直接點Playwright或 `npx playwright test`也繞過npm建置／型別檢查，可能用到舊產物；日常用預設入口避免此誤會。
+- `playwright.config.ts` 管探索／期限／報告，`tsconfig.e2e.json`獨立strict noEmit檢查。Playwright本身只轉譯；root references補足IDE專案歸屬不等於取消CLI型別檢查。
+- `e2e/fixtures/app.fixture.ts`依賴順序串接test-scoped backend、frontend、browser session與POM／traffic／API；實作各在 `runtime/`。每test獨立H2 file、JVM home／temp、隨機loopback port與browser context，不讀.env、不用8081／4200、不重用開發服務；依賴反向正常收尾。
+- `e2e/purchase.spec.ts`只驗兩條核心流程：明確確認後才真201受理；以及真後端先提交201後刻意丟失回應、同分頁reload零自動POST、手動以原key／scope／內容恢復200且不再次保留。沒有mock後端或捏造receipt，不改產品規則。
+- 與HTTP runner一樣，使用 `integration/StopBackend.java` 核對自有PID／datasource URL後正常關context，要求Spring／Hikari關閉日誌及exit0；失敗保留自有暫存診斷並報錯，不用強殺冒充成功。強制終止測試runner無法保證fixture清理完成。
+- DB／編譯helper／Console設定留在測試擁有的OS暫存目錄（本工作階段則用job tmp），不複製或上傳。JUnit在 `test-results/e2e/junit.xml`，每test backend日誌在其artifact目錄；失敗時另保存screenshot與trace，不清除既有unit XML或HTTP日誌。trace含合成要求／回應，仍應只用假資料。
+
+#### E2E 閱讀順序與 selector 規則
+
+```text
+e2e/purchase.spec.ts            先看購買情境與HTTP／原意圖／一次保留斷言
+├── pages/purchase-page.ts      私有具名Locator與UI意圖；purchaseUi集中定位名稱
+├── network/purchase-traffic.ts POST觀察、真201提交後丟交付、原意圖捕捉
+├── api/purchase-api.ts         真GET與既有decoder，不是mock或通用SDK
+└── fixtures/app.fixture.ts    typed依賴／try-finally；不含server與瀏覽器底層實作
+    └── runtime/               owned-backend、frontend-server、browser-session
+```
+
+| 順位 | Locator | 適用情境 |
+| --- | --- | --- |
+| 1 | `getByRole()` | region／button／checkbox／spinbutton等語意元素，配accessible name與scope |
+| 2 | `getByLabel()` | role不適合或不足以辨識的表單欄位 |
+| 3 | `getByText()` | 使用者可見的非互動文字 |
+| 4 | `getByTestId()` | 缺少穩定語意或需明確識別的區塊，須說明理由 |
+
+這不是執行時依序試selector的fallback機制。商品使用真fieldset／legend群組，POM先按商品名稱／ID找group，再用checkbox與spinbutton名稱操作；按鈕依具名region縮限。結果文字及供應限制不依賴class／tag鏈；spec不暴露raw Page／Locator、不用first／nth掩蓋多匹配。POM的定位名稱集中，但購買斷言不匯入被測應用文案或計算而自證。
+
+Angular TestBed沒有Playwright Page，`testing/purchase-page-driver.ts`使用集中、scoped的DOM查找／事件，並非另造locator引擎。data-testid可繼續供這類測試使用，不代表E2E應越過更好的role定位。
+
+#### 先理解測試中的幾個詞
+
+- **test case（案例）**是一個 `it(...)`／`test(...)` 所驗證的情境；**test suite（測試群組）**把相關案例放在 `describe(...)` 裡。`it.each(...)` 的每筆資料會各跑一個案例，不能只數程式裡有幾個 `it` 就當實際測試數。
+- 一個案例通常分成 **Arrange（準備狀態）→ Act（觸發動作）→ Assert（檢查結果）**。例如先放入損毀的分頁資料，再初始化流程，最後驗「保留資料、停止送單、沒有POST」；不只是驗程式沒拋錯。
+- **fixture**提供案例需要的物件／資料／資源，並可配對準備與清理。本案 backend／frontend／browser fixtures 都是每案例各自一份，不與上一個案例共用DB或分頁。
+- **beforeEach**是群組內每個案例前執行的共同步驟，不代表共用同一份狀態。E2E的確認頁前置用本檔describe內的beforeEach；先建立traffic觀察器，才開頁／選商品／確認總計160與零POST。若把它放beforeAll而共用已送過單的頁面，案例就會互相污染。
+- **helper**是具名的重用操作，不會自己在每個案例前執行。Flow測試的 `submitConfirmedPurchase()`回傳尚未回覆的測試HTTP要求，各案例仍自行決定回成功、錯誤或斷線；`restoreFlow(catalog)`代表同分頁重新整理後還原，刻意保留GET未完成的案例不使用它。
+- **traffic**在本案是瀏覽器與後端之間的HTTP請求／回應觀察，不是壓力測試或吞吐量。`postCount`數瀏覽器實際發出的購買POST；`observeSubmission`先開始觀察再按鈕；`loseCommittedResponse`先收到真後端201，再刻意丟掉回瀏覽器的交付；它不會自己另建一筆購買。
+- **載入前**要指出時點：本測試通常指 `PurchaseFlow.initialize()`開始讀sessionStorage與GET商品之前，不是npm安裝或build之前。**商品載入完成前**則是GET已發出、回應尚未處理；兩者不同，前者要先準備舊分頁資料，後者要測等待時不能清掉原意圖。
+- **test double（測試替身）**以可控制的代替品隔離外部系統。`MemoryStorage`是假儲存物件；`HttpTestingController`攔下Angular HTTP，由測試用 `flush`提供指定回應，沒有打真Spring。E2E回應遺失的route則真的轉送後端，與捏造成功回應不同。
+- **POM（Page Object Model）**把「頁面怎麼操作」與locators集中；案例只描述買什麼與預期結果。它不是資料庫的entity，也不負責啟動後端。
+- **scope**是這次本機後端啟動的環境識別，不是登入。**原意圖key**綁定同一份購買內容，**receipt ID**是後端保存結果的識別；測試會分別驗它們，避免斷線後偷偷換key另買。
+
+#### 目前測試地圖：哪裡是真的，哪裡是替身
+
+以下是現有範圍，不是「所有邊界都已涵蓋」或程式碼coverage百分比。91項前端測試包含純函式、隔離服務及Angular component整合，不能全部當作狹義單元測試；後端28項是啟動真Spring／H2的整合測試，沒有另外一批同數量的純Java單元測試。
+
+| 層次 | 真實元件／替身 | 可以抓什麼／不能證明什麼 |
+| --- | --- | --- |
+| 前端純函式／服務 | 真decoder／格式化／服務；服務外部使用可控制的HTTP或storage替身 | 快速驗邊界、錯誤與資料保全；不能證明真後端回應符合契約或瀏覽器排版 |
+| Angular component／流程整合 | 真TestBed、template、typed form、Flow／API／storage；jsdom與假HTTP／MemoryStorage | 表單互動、畫面更新、狀態轉移、讀取／儲存順序；不是Chromium、沒有真DB |
+| 後端整合（28項） | 真Spring Boot、Flyway／JPA／H2暫存檔；HTTP案例走真loopback埠 | 交易、資料持久化、鎖競爭、端點及本機安全護欄；不是正式認證、瀏覽器或負載測試 |
+| 獨立HTTP gate | Node腳本啟動真JAR／H2，用真HTTP與前端decoder | 執行中OpenAPI／JSON是否能被實際前端辨識，201／200／GET／scope拒絕與一次保留；不操作Angular畫面，不另算固定JUnit案例數 |
+| Chromium E2E（2項） | 真瀏覽器＋production Angular＋真JAR／H2；回應遺失案例在真201之後才丟交付 | UI到DB的兩條核心流程；不代表所有單元測試錯誤分支都有真瀏覽器驗過 |
+
+**前端91項／7個spec檔**（含表格測試展開後的數量）：
+
+| Spec | 項數 | 現有保護重點 |
+| --- | --- | --- |
+| `purchase-types.spec.ts` | 18 | 1～100項、正整數／int32、重複商品、未知JSON、合法原意圖、受理／排除形狀與未知reason、receipt按商品而非排列對應 |
+| `purchase-presentation.spec.ts` | 13 | 已知／未知錯誤文案、原型名稱安全fallback、欄位路徑、bigint精確金額 |
+| `intent-storage.spec.ts` | 8 | 讀取受阻、JSON損毀、版本／origin不符、原意圖損毀、寫入／清除失敗不丟舊資料 |
+| `purchase-api.spec.ts` | 14 | 不能辨識的成功回應、非契約錯誤、異價觀察值、GET不同receipt拒絕、15秒逾時不自動重試、無效商品回應 |
+| `purchase-flow.spec.ts` | 26 | 保存後才POST、雙擊一次key、斷線／500／503原意圖保留、首次拒絕與未知結果分開、scope防護、另買先fresh GET、原意圖可用量0仍可恢復 |
+| `purchase-page.spec.ts` | 11 | 真表單確認後才送、確認金額不跟後續讀價變動、超量即時提示且不截量、缺貨停用、切換測試重建表單、group／label、clipboard回饋及大整數顯示 |
+| `app.spec.ts` | 1 | 根入口組合購買頁、讀取商品，不出現CLI示範頁 |
+
+**後端28項／7個整合測試類別**（`backend/src/test/java/com/pxgo/`）：
+
+| 類別 | 項數 | 現有保護重點 |
+| --- | --- | --- |
+| `H2BootstrapIntegrationTest` | 1 | 真file DB／migration／JPA／health、已提交資料重啟保留、正常釋放檔案 |
+| `LocalDevelopmentIntegrationTest` | 11 | 預設新檔／舊檔保全、受保護位置／別名／不安全連線與綁定拒絕、fixture回滾與拒絕異常資料、既有migration升級、Console暫存清理 |
+| `LocalDevelopmentScopeIntegrationTest` | 3 | 錯scope在保存前拒絕、正確原意圖不重複保留、重啟scope與不帶header重播相容 |
+| `LocalWebToolsIntegrationTest` | 3 | 生成OpenAPI與本機工具入口、Console預填同檔且不建立連線、非local-dev不開工具 |
+| `ProductListIntegrationTest` | 3 | 可售清單含零庫存、available為book減reserved、原意圖重播不受0限制、非local-dev不載假資料 |
+| `PurchaseConcurrencyIntegrationTest` | 4 | 同買方重疊重播一次保留、不同買方競爭不超賣、鎖定後再判價格與可用量、鎖逾時可沿原key確認 |
+| `PurchaseSubmissionIntegrationTest` | 3 | 受理／全部排除皆保存、真正flush後可回滾、首次／重播／GET及輸入錯誤、買方歸屬、跨重啟結果不變 |
+
+**永久E2E只有兩條：**確認頁總計160且零POST後明確建立白米2件、真201／available18；以及真201提交後遺失交付、同分頁reload零自動POST、手動原key／scope／body真200／同receipt，available仍18而不是16。單元／整合層較多分支是為了定位細節，E2E只保留高價值的全路徑驗證，兩者互補不是互相取代。
+
+**建置／型別檢查、CI與臨時探針另看：** `tsc`／strictTemplates／Javadoc／bootJar檢查可編譯與可打包，不等於實際業務行為測試。CI只是自動執行已定義的gates，沒被path filters觸發的job不能算通過。此前IDE projectInfo、缺產物重建、四種故障清理與桌面／手機截圖是已記錄的實作驗證；暫時probe已移除，**不是每次CI都重新跑的永久回歸矩陣**。
+
+**目前界線與缺口：**沒有正式登入／權限安全測試（目前固定買方不是登入）、付款、人工揀貨／供應確認、取消／釋放／到期等尚未實作功能。沒有壓力／效能、跨裝置／多分頁競爭或多瀏覽器完整矩陣；少量受控並行測試不等於高負載保證。手機排版與工具登入的既有人工／scratch證據不等於永久E2E；兩個永久案例也沒有逐一驗storage封鎖、所有錯誤畫面、跨後端啟動恢復或主機當機／斷電。測試數不代表分支覆蓋率，未產生並審閱coverage報告就不宣稱完整覆蓋。
+
+設計新測試時，從「正常／邊界輸入、舊狀態／錯環境、相依失敗、等待中重按、先提交後斷線、同時競爭、重啟」逐一問：**會不會產生錯誤購買、重複保留或丟掉恢復材料？** 再在能可靠製造該狀態的最小測試層驗行為，不把每一種失敗都硬塞成慢E2E。
+
+#### 本機修改與 CI 驗證對照
+
+| 修改 | 最小相關檢查 |
+| --- | --- |
+| 一般Markdown | 差異、連結、命令；不重跑應用湊數 |
+| 後端src/main或相依 | `gradlew check bootJar javadoc`，影響購買／HTTP再跑integration／E2E |
+| 前端應用／template／CSS | Angular `test`、strict `build`；購買操作另跑一鍵E2E |
+| 單元測試 | 對應Angular或後端測試 |
+| E2E POM／runtime／fixture | `typecheck:e2e`與兩個真E2E，生命週期改動另驗失敗正常清理 |
+| 相依／lockfile | `npm ci`與受影響gates；Playwright換版另裝配套Chromium |
+| CI workflow | 定義檢查及exact head的hosted結果，不借舊綠燈 |
+
+[Frontend CI](../.github/workflows/frontend-ci.yml)保留鎖檔安裝、Angular測試、strict build與HTTP gate，再安裝Chromium／Linux系統相依，以 `test:e2e:run` 驗既有產物；報告沿用既有artifact。Backend CI獨立驗後端測試／Javadoc／JAR，沒有觸及path filters則記不適用。真正通過的head／執行證據與未驗範圍見 [Angular驗證](../docs/angular-verification.md)，不能只因workflow有步驟就宣稱browser CI已通過。

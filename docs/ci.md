@@ -55,7 +55,7 @@ Node24是action本身的執行環境，不改應用Java25。Hosted Ubuntu管理r
 
 ## Angular 增量 CI
 
-新增的 frontend workflow 由前端、後端及自身相關變更觸發，使用 `.node-version` 的相容 Node、鎖檔安裝、Angular CLI 測試／strict production build，再以真後端與獨立 H2 file 驗契約及送單重播。這是 HTTP 整合，不是 browser E2E；repo 尚未安裝 Playwright／瀏覽器，也不借用個人電腦的 driver 到 CI。
+frontend workflow 由前端、後端及自身相關變更觸發，使用 `.node-version` 的相容Node、鎖檔安裝、Angular CLI測試／strict production build，再以真後端與獨立H2 file驗契約及送單重播。這個HTTP gate保持獨立；新增的Chromium E2E在它之後執行，不借用個人電腦的Edge／driver，也不以HTTP檢查冒充browser測試。
 
 - setup-node `7.1.0` 由官方 release／tag 核對後固定完整 SHA；只負責 Node 與 npm package cache，不快取 node_modules 或 Angular build。
 - Gradle 仍只有 setup-gradle basic 管 User Home；setup-java不另開cache，無額外actions/cache重管相同目錄。
@@ -66,6 +66,15 @@ Node24是action本身的執行環境，不改應用Java25。Hosted Ubuntu管理r
   - [Frontend CI 46582642922](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642922)：5 suites、31 tests，0 failures／errors／skipped；npm ci、strict production build、真後端HTTP／OpenAPI與重播整合成功，自有JVM正常退出0，報告上傳成功。不是瀏覽器E2E。
 - 此輪setup-gradle日誌確實顯示cache還原；npm仍有4個原生相依install-scripts允許清單提示，未自動批准或隱藏，實際建置／測試成功。Flyway／H2驗證版本警告仍存在。
 - docs-only push本身不在path filter內，不將上述push run冒稱為新docs提交的驗證。[PR #2](https://github.com/junechen7414/pxgo-clone/pull/2) 建立後，head `27483d4e5dac3facbc68dd045333c1e0eed41db8` 的 [Backend PR run 46583594887](https://github.com/junechen7414/pxgo-clone/actions/runs/46583594887)／[Frontend PR run 46583594908](https://github.com/junechen7414/pxgo-clone/actions/runs/46583594908) 均success，下載報告核對24／31 tests皆零失敗／錯誤／跳過。PR的path filter會考慮整個PR差異，文件同步提交仍可能重新觸發；最終合併前須核對最新head的檢查，不以這份紀錄替代。
+
+## 2026-12-04：最小 Chromium E2E gate
+
+- 專案exact-pinned Playwright Test1.65.2與Node24型別；先獨立strict TypeScript檢查，再執行兩條真後端購買案例。Angular CLI單元測試、strict build與既有HTTP gate均保留。日常 `test:e2e`先建JAR與Angular；CI前面已build，因此明確呼叫 `test:e2e:run`，不重複建置，也不略過型別檢查。
+- 使用專案CLI `playwright install --with-deps chromium` 安裝配套瀏覽器與Linux相依，只跑Chromium、1 worker、retries0，首個失敗後停止，不以自動重試隱藏不穩定。
+- 每案例自有backend PID、H2 file、JVM home／temp與port0，production靜態服務亦listen0；正常停止先核PID／DB再要求Spring／Hikari關閉及exit0。失敗診斷不阻斷其他清理，不能正常停止就明確失敗，不強殺或重用其他服務。
+- `test-results/e2e/` 保存JUnit及每test啟停log，失敗另有screenshot／trace；不與unit XML／HTTP log互相清除。DB、browser cache、.env、helper class及整份OS temp均不複製或上傳。
+- 不新增browser cache、容器、Actions升級、權限或跨repo副作用。兩條E2E不代表多瀏覽器、負載、重啟恢復或正式部署已驗。
+- 新步驟仍須核對實際hosted head及下載報告，尚未通過的執行不先記成功；歷史31項Angular／HTTP的CI結果不當作新增E2E證據。
 
 ## 官方依據
 

@@ -18,8 +18,9 @@
 | push／PR CI已驗 | Angular CI與HTTP整合 | push head `18df911`及PR #2 head `27483d4`的兩份CI皆success；PR run `46583594887`／`46583594908`下載XML確認24／31 tests全通過，Javadoc／打包／strict build／真HTTP整合成功；不是browser E2E，合併前仍核對最新head |
 | 已合併此切片 | 乾淨 local-dev 與庫存 UX | PR #3 head `a0fc3a1` 的後端26／Angular47 tests與兩份PR CI通過；2026-12-03由使用者合併為 `34ddc7c`，main兩份CI亦成功。每啟動新file、缺貨／上限即時提示、明確新測試與Swagger範例；詳見 [驗證紀錄](angular-verification.md#2026-12-02乾淨-local-dev-與庫存-ux) |
 | 已合併此切片 | Flyway／H2 驗證版本警告 | #41／#49：PR #4 head `24af58a` 的後端26／Angular47 tests與CI通過，使用者合併為 `c8a93be`，main兩份CI亦成功。Flyway13.13.0、H2／Boot不變；跨版同檔歷程／資料快照一致，詳見[後端驗證](backend-bootstrap-verification.md#2026-12-03flywayh2-驗證版本警告維護) |
-| 本機驗證完成，hosted CI以新PR為準 | H2 Console 本輪連線預填 | #52：原生登入表單預填本輪URL，私有暫存settings／不自動登入／全域設定不變；後端28／Angular47 tests、strict build與真HTTP成功，真Edge同browser兩輪新檔＋明示重開無需貼URL。詳見[工具驗證](purchase-submission-verification.md#2026-12-03h2-console-本輪連線預填)，新PR須核exact head |
-| 後續階段 | 可重現的瀏覽器E2E | 依使用者精簡相依決策，未安裝Playwright工程相依／瀏覽器；本機既有驅動實跑不是repo內可重現的CI E2E，待後續整合 |
+| 已合併此切片 | H2 Console 本輪連線預填 | #52／#53：PR #5 head `0c96097` 的28／47 tests與CI通過；使用者合併為 `f0846bb`，main Backend `47073094756`／Frontend `47073094700` 亦成功。詳見[工具驗證](purchase-submission-verification.md#2026-12-03h2-console-本輪連線預填) |
+| 已合併並收尾 | 固定收尾流程 | PR #6 head `688b0e1` 已由使用者合併為 `fcef8b9`；純文件CI不適用，本機main同步、文件worktree／分支正常退休。小改或純文件可直接main，較大工作走分支／PR |
+| PR審查回饋實作中 | 前端品質與可重現E2E | PR #7 初版 `97462b6` 的Ubuntu CI及47／2 tests已驗；依回饋擴大整體前端責任、POM／role優先locator、IDE歸屬與一鍵建置入口，重構後須重新核新head，不能沿用舊綠燈 |
 
 ## Compact 後從這裡接續
 
@@ -31,7 +32,9 @@ Angular 功能 `b356253`、CI／規範 `18df911`、前端分類／導讀 `4eb28c
 
 **#41／#49 Flyway維護已合併**：[PR #4](https://github.com/junechen7414/pxgo-clone/pull/4) head `24af58a` 的Backend `47057088672`／Frontend `47057088716` 皆success，下載XML確認26／47 tests零失敗／錯誤／略過。使用者於2026-12-03合併為 `c8a93becda059fe222e3e8d90265a349abe35ffb`；合併後main Backend `47062336873`／Frontend `47062336867` 亦success。依使用者要求，已核對並清理PR #1至#4的已合併遠端工作分支，保留main；本機工作區另行盤點，不等於可強刪占用中的目錄。
 
-**目前為 #52 Console預填**，工作區 `.claude/worktrees/h2-console-prefill/`、分支 `worktree-h2-console-prefill`，base為 `c8a93be`。從固定 `/h2-console` 入口預填當次同檔連線，保留fresh file／明示URL與原生Connect步驟；不重做Flyway、不加profile或套件。#37可重現E2E繼續延後；合併後先核對再討論工作區收尾，不預設長期沿用。
+**#52／#53已合併驗證**：[PR #5](https://github.com/junechen7414/pxgo-clone/pull/5) head `0c96097` 的Backend `47070242012`／Frontend `47070242304` 下載XML確認28／47 tests零失敗／錯誤／略過，使用者合併為 `f0846bb1a4f30a8770f17a8b802b40134d68e74c`，main兩份CI亦成功。本機main已同步；完成工作的Git登記／分支依授權收尾，Windows鎖定空目錄明列#48，不強刪。
+
+**目前為 PR #7 審查回饋的整體前端重構（#58～#61）**，續修未合併的 `.claude/worktrees/browser-e2e/`／`worktree-browser-e2e`。範圍包含presentation、Flow／API／storage／decoder、測試資料與driver、具名POM與role→label→text→testid、具體資源owner、IDEproject及一鍵build後測；兩條真購買契約、Angular與HTTP gates保留。PR #6已合併並正常退休文件工作區；#7合併後依固定流程收尾，不動#48舊鎖空殼。
 
 指定Swagger key與currency的隔離真瀏覽器／同JVM Console對應已驗；未重現使用者先前現場差異，原因仍未確定，不宣稱已修正該現場問題，詳見 [Angular驗證](angular-verification.md)。
 
@@ -43,11 +46,11 @@ PR #2階段的後端商品讀取與scope曾以24測試／Javadoc／JAR、Angular
 
 #43已在PR #2合併後開始：直接將local-dev預設改為每次後端啟動一個新的H2 file，保留舊資料不清除；明確指定URL仍代表沿用該檔。**不新增local-demo、不新增demo布林或其他模式context欄位**。商品只新增必要availableQuantity，缺貨主動標示／停用、數量上限與就地提示；既有scope不同時由使用者明確開始新一輪，不自動POST或換key。Swagger提供一般購買／刻意超量異價等具名範例，保留後端逐項排除的測試入口。本機已實測999999在blur前立即提示、零庫存主動停用、重啟新資料檔／零購買、舊檔6筆要求與42件保留仍在，以及原意圖在可用量0重播。另買先fresh GET核對scope，包含頁面不重整而後端重啟的回歸；只有明確新測試才清舊分頁紀錄，沒有自動POST。測試程序均正常退出0；repo可重現E2E仍未完成。
 
-#41已隨PR #4合併並完成CI驗證。#52的私有H2 Console preset已完成本機驗證：固定入口自動帶入本輪同檔URL、不自動登入；新檔重啟／明示重開、中文空白路徑、開頁零新增連線、正常及refresh失敗清理皆通過。後端28／Angular47 tests、真HTTP／strict build與三次真Edge啟動成功，全域H2 sentinel不變；交付以新PR最新head的CI為準。repo可重現的Playwright E2E仍是#37獨立待辦，不在本輪加入。
+#41／#52已隨PR #4／#5合併，#54／#55流程文件已隨PR #6合併收尾。PR #7初版通過本機／Ubuntu但尚未合併；使用者要求品質不能只靠測試綠燈，因此全前端分析後續修，具體改／保留理由與每輪證據見[Angular驗證](angular-verification.md#2026-12-08整體前端品質與-e2e-重構)。不得擅自清未保存內容或強制處理其他程序占用目錄。
 
 ## 不變的界線
 
-- 2026-12-03依使用者核准完成主要本機收尾：main已fast-forward至 `34ddc7c`，必要本機設定已遷移且未入Git；三個已合併本機分支已安全刪除，遠端分支保留。舊 `bootstrap-backend` 已解除Git登記並清空，只剩Windows handle占用的空目錄（#48），不強刪／強殺；新任務不沿用該路徑。
+- 本機main已同步至PR #6合併提交 `fcef8b9`，必要 `.env`／IDE設定只留本機ignored；PR #1～#6已合併遠端工作分支均已不存在。Flyway與文件工作區正常退休；舊 `bootstrap-backend` 及Console內容／Git登記已移除但空殼仍列#48，不反覆重試或強刪／強殺。尚未合併的browser-e2e保留供續修與使用者驗收。
 - 2026-11-30使用者已親自合併 PR #1，並核准 Angular 計畫；本階段新增 API／前端仍需實際測試與人工試跑，不擅自再合併 main 或把本次合併授權當未來無限 git 授權。
 - 尚未提交的內容需保留worktree；持久化資料不納入git。
 - 僅本機合成資料；固定開發買方不是正式認證。不要公開部署或使用真實使用者資料。
