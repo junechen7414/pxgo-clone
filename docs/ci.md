@@ -69,7 +69,7 @@ frontend workflow 由前端、後端及自身相關變更觸發，使用 `.node-
 
 ## 2026-12-04：最小 Chromium E2E gate
 
-- 專案exact-pinned Playwright Test1.65.2與Node24型別；先獨立strict TypeScript檢查，再執行兩條真後端購買案例。Angular CLI單元測試、strict build與既有HTTP gate均保留。
+- 專案exact-pinned Playwright Test1.65.2與Node24型別；先獨立strict TypeScript檢查，再執行兩條真後端購買案例。Angular CLI單元測試、strict build與既有HTTP gate均保留。日常 `test:e2e`先建JAR與Angular；CI前面已build，因此明確呼叫 `test:e2e:run`，不重複建置，也不略過型別檢查。
 - 使用專案CLI `playwright install --with-deps chromium` 安裝配套瀏覽器與Linux相依，只跑Chromium、1 worker、retries0，首個失敗後停止，不以自動重試隱藏不穩定。
 - 每案例自有backend PID、H2 file、JVM home／temp與port0，production靜態服務亦listen0；正常停止先核PID／DB再要求Spring／Hikari關閉及exit0。失敗診斷不阻斷其他清理，不能正常停止就明確失敗，不強殺或重用其他服務。
 - `test-results/e2e/` 保存JUnit及每test啟停log，失敗另有screenshot／trace；不與unit XML／HTTP log互相清除。DB、browser cache、.env、helper class及整份OS temp均不複製或上傳。

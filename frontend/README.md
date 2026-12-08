@@ -17,7 +17,8 @@ src/
     ├── app.config.ts / app.spec.ts
     └── purchase/
         ├── pages/
-        │   └── purchase-page.ts / .html / .css / .spec.ts
+        │   ├── purchase-page.ts / .html / .css / .spec.ts
+        │   └── purchase-presentation.ts / .spec.ts
         ├── services/
         │   ├── purchase-flow.ts / purchase-flow.spec.ts
         │   ├── purchase-api.ts / purchase-api.spec.ts
@@ -28,7 +29,8 @@ src/
 
 | 責任 | 檔案 | 做什麼／不做什麼 |
 | --- | --- | --- |
-| 呈現 | `pages/purchase-page.*` | 表單、畫面、輸入提示與顯示用金額；不直接發 HTTP 或決定重試 |
+| 呈現 | `pages/purchase-page.*` | typed form、畫面、輸入提示與本頁clipboard回饋；不直接發 HTTP、改流程通知或決定重試 |
+| 純呈現 | `pages/purchase-presentation.ts` | 精確bigint金額、錯誤／欄位／排除文案與未知碼fallback；不改狀態或存取瀏覽器 |
 | 應用流程 | `services/purchase-flow.ts` | 持有頁面 signals、固定購買意圖、協調保存／送出／恢復與明確開始新測試；不組 HTTP 或直接操作 storage |
 | 資料存取 | `services/purchase-api.ts` | 封裝 HttpClient、辨識回應與技術失敗；不產生 key、不自行重試 |
 | 資料存取 | `services/intent-storage.ts` | 讀寫本分頁原意圖、檢查還原資料；不送單 |
@@ -65,7 +67,9 @@ src/
 | `tsconfig.app.json` | 繼承共用規則，編譯應用程式並排除 `*.spec.ts` |
 | `tsconfig.spec.json` | 繼承共用規則，編譯測試並加入 Vitest globals 型別 |
 
-三份 tsconfig 是共用設定加兩種編譯用途，不是三個應用程式；分開能避免測試型別混入正式程式。CLI 原先建立的 `public/` 放不經程式匯入處理、直接複製的靜態資產；移除示範 favicon 後已無用途，因此不保留空目錄或 assets 設定，未來有真實資產再加。
+| `tsconfig.e2e.json` | Playwright config／E2E的strict noEmit檢查與Node型別；由根solution references讓IDE找到 |
+
+原CLI三份tsconfig是共用設定加app／unit兩種用途；E2E再用獨立config，不是四個應用程式。app的 `types: []`、unit的Vitest及E2E的Node型別各自隔離。`testing/`只加入spec project，放記憶體storage、獨立測試資料factory與TestBed頁面driver，不打包到app。CLI原先建立的 `public/` 已移除無用示範，真有靜態資產需求再加。
 
 ## 第一次啟動
 
@@ -128,7 +132,9 @@ npm --prefix frontend start
 | 正式建置 | `npm --prefix frontend run build` | `npm run build` |
 | 真後端 HTTP 檢查 | `npm --prefix frontend run test:integration` | `npm run test:integration` |
 | 安裝 E2E Chromium | `npm --prefix frontend run e2e:install` | `npm run e2e:install` |
-| 真瀏覽器 E2E | `npm --prefix frontend run test:e2e` | `npm run test:e2e` |
+| 建置後真瀏覽器 E2E | `npm --prefix frontend run test:e2e` | `npm run test:e2e` |
+| 僅驗既有產物（CI） | `npm --prefix frontend run test:e2e:run` | `npm run test:e2e:run` |
+| E2E 型別檢查 | `npm --prefix frontend run typecheck:e2e` | `npm run typecheck:e2e` |
 
 - test 執行 `ng test --watch=false`：CLI 內建 Vitest／jsdom 與 TestBed／HttpTestingController；報告在 ignored `test-results/unit.xml`。
 - build 執行 `ng build --configuration production`：Angular AOT、strict TypeScript 與 strictTemplates；編譯現有原始碼，不會重新產生或改寫 `src/` 的業務目錄。
@@ -158,19 +164,56 @@ npm --prefix frontend run test:integration
 先以 `npm ci` 安裝鎖定相依，再下載該版Playwright配套的Chromium；換clone／worktree不能假設已有node_modules或瀏覽器：
 
 ```powershell
-# repo 根目錄；不需先啟動自己的後端或 Angular
+# 第一次／鎖檔或Playwright版本變更時；repo根目錄
 npm --prefix frontend ci
 npm --prefix frontend run e2e:install
-.\backend\gradlew.bat -p backend bootJar
-npm --prefix frontend run build
-npm --prefix frontend run test:e2e
+
+# 日常：自動建JAR與Angular，再驗型別並顯示Chromium執行案例
+npm --prefix frontend run test:e2e -- --headed
 ```
 
 - `@playwright/test` 固定1.65.2，僅Chromium、單worker、零重試；不使用個人Edge、瀏覽器profile或全域driver。`e2e:install`會下載Chromium與其配套元件，瀏覽器不入Git。Playwright版本改變後須重跑安裝；使用自訂 `PLAYWRIGHT_BROWSERS_PATH` 時，安裝與執行須使用同一值。
-- `playwright.config.ts` 管E2E探索／期限／報告；`tsconfig.e2e.json`只給config與 `e2e/` 做獨立strict noEmit檢查，不變動Angular三份tsconfig。Playwright本身只轉譯，所以 `test:e2e` 會先跑TypeScript檢查。
-- `e2e/app.fixture.ts` 為每個test建立自己的H2 file、JVM home／temp、隨機port的真後端、production靜態檔與同源API代理、獨立browser context。服務僅loopback、不讀.env、不使用8081／4200，也不重用已執行的開發服務；測試結束先關browser，再正常停止自己的服務。
+- 預設 `test:e2e` 的順序是 `build:backend → build → test:e2e:run`；後者執行 `typecheck:e2e → playwright test`。可附 `-- --headed` 或 `-- --grep 關鍵字`；先前步驟失敗就不進下一步，不每輪安裝、下載或clean。Windows／Unix由 `scripts/build-backend.mjs` 選正確Wrapper執行方式。
+- `bootJar`只產生可執行JAR，`ng build --configuration production`把TS／template／CSS編譯、打包與最佳化至 `dist/frontend/browser`；兩者完成後退出，**不是啟動服務，也不代表部署production**。E2E fixture才執行JAR、服務靜態檔、正常停止；production前端仍可對local-dev合成後端。
+- `test:e2e:run`明確重用已建置產物，適合CI先前已build的步驟；**不判斷來源是否較新**。IDE直接點Playwright或 `npx playwright test`也繞過npm建置／型別檢查，可能用到舊產物；日常用預設入口避免此誤會。
+- `playwright.config.ts` 管探索／期限／報告，`tsconfig.e2e.json`獨立strict noEmit檢查。Playwright本身只轉譯；root references補足IDE專案歸屬不等於取消CLI型別檢查。
+- `e2e/fixtures/app.fixture.ts`依賴順序串接test-scoped backend、frontend、browser session與POM／traffic／API；實作各在 `runtime/`。每test獨立H2 file、JVM home／temp、隨機loopback port與browser context，不讀.env、不用8081／4200、不重用開發服務；依賴反向正常收尾。
 - `e2e/purchase.spec.ts`只驗兩條核心流程：明確確認後才真201受理；以及真後端先提交201後刻意丟失回應、同分頁reload零自動POST、手動以原key／scope／內容恢復200且不再次保留。沒有mock後端或捏造receipt，不改產品規則。
 - 與HTTP runner一樣，使用 `integration/StopBackend.java` 核對自有PID／datasource URL後正常關context，要求Spring／Hikari關閉日誌及exit0；失敗保留自有暫存診斷並報錯，不用強殺冒充成功。強制終止測試runner無法保證fixture清理完成。
 - DB／編譯helper／Console設定留在測試擁有的OS暫存目錄（本工作階段則用job tmp），不複製或上傳。JUnit在 `test-results/e2e/junit.xml`，每test backend日誌在其artifact目錄；失敗時另保存screenshot與trace，不清除既有unit XML或HTTP日誌。trace含合成要求／回應，仍應只用假資料。
 
-[Frontend CI](../.github/workflows/frontend-ci.yml)保留鎖檔安裝、Angular測試、strict build與HTTP gate，再安裝Chromium／Linux系統相依、執行獨立E2E；報告沿用既有artifact設定。真正通過的head／執行證據與未驗範圍見 [Angular驗證](../docs/angular-verification.md)，不能只因workflow有步驟就宣稱browser CI已通過。
+#### E2E 閱讀順序與 selector 規則
+
+```text
+e2e/purchase.spec.ts            先看購買情境與HTTP／原意圖／一次保留斷言
+├── pages/purchase-page.ts      私有具名Locator與UI意圖；purchaseUi集中定位名稱
+├── network/purchase-traffic.ts POST觀察、真201提交後丟交付、原意圖捕捉
+├── api/purchase-api.ts         真GET與既有decoder，不是mock或通用SDK
+└── fixtures/app.fixture.ts    typed依賴／try-finally；不含server與瀏覽器底層實作
+    └── runtime/               owned-backend、frontend-server、browser-session
+```
+
+| 順位 | Locator | 適用情境 |
+| --- | --- | --- |
+| 1 | `getByRole()` | region／button／checkbox／spinbutton等語意元素，配accessible name與scope |
+| 2 | `getByLabel()` | role不適合或不足以辨識的表單欄位 |
+| 3 | `getByText()` | 使用者可見的非互動文字 |
+| 4 | `getByTestId()` | 缺少穩定語意或需明確識別的區塊，須說明理由 |
+
+這不是執行時依序試selector的fallback機制。商品使用真fieldset／legend群組，POM先按商品名稱／ID找group，再用checkbox與spinbutton名稱操作；按鈕依具名region縮限。結果文字及供應限制不依賴class／tag鏈；spec不暴露raw Page／Locator、不用first／nth掩蓋多匹配。POM的定位名稱集中，但購買斷言不匯入被測應用文案或計算而自證。
+
+Angular TestBed沒有Playwright Page，`testing/purchase-page-driver.ts`使用集中、scoped的DOM查找／事件，並非另造locator引擎。data-testid可繼續供這類測試使用，不代表E2E應越過更好的role定位。
+
+#### 本機修改與 CI 驗證對照
+
+| 修改 | 最小相關檢查 |
+| --- | --- |
+| 一般Markdown | 差異、連結、命令；不重跑應用湊數 |
+| 後端src/main或相依 | `gradlew check bootJar javadoc`，影響購買／HTTP再跑integration／E2E |
+| 前端應用／template／CSS | Angular `test`、strict `build`；購買操作另跑一鍵E2E |
+| 單元測試 | 對應Angular或後端測試 |
+| E2E POM／runtime／fixture | `typecheck:e2e`與兩個真E2E，生命週期改動另驗失敗正常清理 |
+| 相依／lockfile | `npm ci`與受影響gates；Playwright換版另裝配套Chromium |
+| CI workflow | 定義檢查及exact head的hosted結果，不借舊綠燈 |
+
+[Frontend CI](../.github/workflows/frontend-ci.yml)保留鎖檔安裝、Angular測試、strict build與HTTP gate，再安裝Chromium／Linux系統相依，以 `test:e2e:run` 驗既有產物；報告沿用既有artifact。Backend CI獨立驗後端測試／Javadoc／JAR，沒有觸及path filters則記不適用。真正通過的head／執行證據與未驗範圍見 [Angular驗證](../docs/angular-verification.md)，不能只因workflow有步驟就宣稱browser CI已通過。
