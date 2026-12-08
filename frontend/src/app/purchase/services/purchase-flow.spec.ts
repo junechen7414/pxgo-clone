@@ -1,9 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { PurchaseFlow, NEW_INTENT_KEY } from './purchase-flow';
 import { SESSION_STORAGE } from './intent-storage';
-
+import type { ProductList } from '../models/purchase-types';
 import { acceptedReceipt, productCatalog, testIdentity } from '../../../../testing/purchase-data';
 import { MemoryStorage } from '../../../../testing/memory-storage';
 
@@ -44,6 +44,22 @@ describe('購買流程的原意圖恢復', () => {
     expect(flow.state().kind).toBe('confirming');
   }
 
+  /** Common arrangement only; each case still controls the pending response and its assertions. */
+  function submitConfirmedPurchase(): TestRequest {
+    load();
+    confirm();
+    flow.submit();
+    return http.expectOne('/api/purchase-submissions');
+  }
+
+  /** Restore a new page-flow instance over the same saved tab data, with a completed catalog read. */
+  function restoreFlow(currentCatalog: ProductList): PurchaseFlow {
+    const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
+    restored.initialize();
+    http.expectOne('/api/products').flush(currentCatalog);
+    return restored;
+  }
+
   it('保存後才送出，雙擊只有一個 POST 並得到首次結果', () => {
     load();
     confirm();
@@ -71,15 +87,11 @@ describe('購買流程的原意圖恢復', () => {
   });
 
   it('後端可能已提交但回應遺失，reload不自動送、手動確認沿用原內容與key', () => {
-    load();
-    confirm();
-    flow.submit();
-    http.expectOne('/api/purchase-submissions').error(new ProgressEvent('error'));
+    const submission = submitConfirmedPurchase();
+    submission.error(new ProgressEvent('error'));
     expect(flow.state().kind).toBe('uncertain');
 
-    const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
-    restored.initialize();
-    http.expectOne('/api/products').flush({ ...catalog,
+    const restored = restoreFlow({ ...catalog,
       items: [{ productId: 101, name: '重試時已更名', unitPrice: 99, availableQuantity: 0 }] });
     http.expectNone('/api/purchase-submissions');
     restored.recover();
@@ -92,51 +104,41 @@ describe('購買流程的原意圖恢復', () => {
   });
 
   it.each([500, 503])('HTTP %s 保留原意圖且不自動重試', status => {
-    load();
-    confirm();
-    flow.submit();
-    http.expectOne('/api/purchase-submissions').flush({ code: 'PURCHASING_FAILED', message: 'retry', errors: null },
+    const submission = submitConfirmedPurchase();
+    submission.flush({ code: 'PURCHASING_FAILED', message: 'retry', errors: null },
       { status, statusText: 'Unavailable' });
     expect(flow.state()).toMatchObject({ kind: 'uncertain', intent: { key: KEY } });
     http.expectNone('/api/purchase-submissions');
   });
 
   it('成功狀態卻缺必要結果也屬不明，不能回編輯另買', () => {
-    load();
-    confirm();
-    flow.submit();
-    http.expectOne('/api/purchase-submissions').flush({ id: receipt.id });
+    const submission = submitConfirmedPurchase();
+    submission.flush({ id: receipt.id });
     flow.startAnother();
     expect(flow.state().kind).toBe('uncertain');
     expect(keyCount).toBe(1);
   });
 
   it('已知結果保存失敗仍顯示receipt，不將成功說成失敗', () => {
-    load();
-    confirm();
-    flow.submit();
+    const submission = submitConfirmedPurchase();
     storage.writesFail = true;
-    http.expectOne('/api/purchase-submissions').flush(receipt);
+    submission.flush(receipt);
     expect(flow.state()).toMatchObject({ kind: 'receipt', receipt });
     expect(flow.notice()).toContain('已收到首次結果');
   });
 
   it('全部排除也是已保存結果，不是系統失敗', () => {
-    load();
-    confirm();
-    flow.submit();
+    const submission = submitConfirmedPurchase();
     const excluded = { ...receipt, items: [{ ...receipt.items[0], acceptedQuantity: 0,
       reason: 'INSUFFICIENT_STOCK', acceptedName: null, acceptedUnitPrice: null }] };
-    http.expectOne('/api/purchase-submissions').flush(excluded);
+    submission.flush(excluded);
     expect(flow.state()).toMatchObject({ kind: 'receipt', receipt: excluded });
   });
 
   it('首次明確400可修正，若先有不明結果則後續400不能證明原要求未成立', () => {
-    load();
-    confirm();
-    flow.submit();
+    const submission = submitConfirmedPurchase();
     const problem = { code: 'INVALID_REQUEST', message: 'Check fields', errors: null };
-    http.expectOne('/api/purchase-submissions').flush(problem, { status: 400, statusText: 'Bad Request' });
+    submission.flush(problem, { status: 400, statusText: 'Bad Request' });
     expect(flow.state().kind).toBe('rejected');
     flow.startAnother();
     http.expectOne('/api/products').flush(catalog);
@@ -149,13 +151,9 @@ describe('購買流程的原意圖恢復', () => {
   });
 
   it('環境重啟後停止舊意圖，不更新scope再送，也不自動另買', () => {
-    load();
-    confirm();
-    flow.submit();
-    http.expectOne('/api/purchase-submissions').error(new ProgressEvent('error'));
-    const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
-    restored.initialize();
-    http.expectOne('/api/products').flush({ ...catalog,
+    const submission = submitConfirmedPurchase();
+    submission.error(new ProgressEvent('error'));
+    const restored = restoreFlow({ ...catalog,
       context: { ...catalog.context, scopeToken: testIdentity.rotatedScope } });
     restored.recover();
     restored.startAnother();
@@ -164,14 +162,10 @@ describe('購買流程的原意圖恢復', () => {
   });
 
   it('只有scope確實改變並由使用者明確開始新測試，才清除舊分頁意圖；不發送任何要求', () => {
-    load();
-    confirm();
-    flow.submit();
-    http.expectOne('/api/purchase-submissions').error(new ProgressEvent('error'));
+    const submission = submitConfirmedPurchase();
+    submission.error(new ProgressEvent('error'));
     const original = memory.get('pxgo.purchase-intent.v1');
-    const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
-    restored.initialize();
-    http.expectOne('/api/products').flush({ ...catalog,
+    const restored = restoreFlow({ ...catalog,
       context: { ...catalog.context, scopeToken: testIdentity.rotatedScope } });
     expect(restored.previousRun()).toBe(true);
     expect(memory.get('pxgo.purchase-intent.v1')).toBeTruthy();
@@ -185,10 +179,8 @@ describe('購買流程的原意圖恢復', () => {
   });
 
   it('新環境讀取成功前不能清除舊意圖，清除失敗也不開始新測試', () => {
-    load();
-    confirm();
-    flow.submit();
-    http.expectOne('/api/purchase-submissions').error(new ProgressEvent('error'));
+    const submission = submitConfirmedPurchase();
+    submission.error(new ProgressEvent('error'));
     const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
     restored.initialize();
     const products = http.expectOne('/api/products');
@@ -206,10 +198,8 @@ describe('購買流程的原意圖恢復', () => {
   });
 
   it('同scope的409不可利用開始新測試丟掉衝突紀錄', () => {
-    load();
-    confirm();
-    flow.submit();
-    http.expectOne('/api/purchase-submissions').flush({ code: 'SUBMISSION_CONTENT_CONFLICT', message: 'conflict', errors: null },
+    const submission = submitConfirmedPurchase();
+    submission.flush({ code: 'SUBMISSION_CONTENT_CONFLICT', message: 'conflict', errors: null },
       { status: 409, statusText: 'Conflict' });
     flow.startNewTest();
     expect(flow.previousRun()).toBe(false);
@@ -219,13 +209,9 @@ describe('購買流程的原意圖恢復', () => {
   });
 
   it('還原已知receipt時標示上一輪，不將舊結果當本輪且不自動查詢或送單', () => {
-    load();
-    confirm();
-    flow.submit();
-    http.expectOne('/api/purchase-submissions').flush(receipt);
-    const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
-    restored.initialize();
-    http.expectOne('/api/products').flush({ ...catalog,
+    const submission = submitConfirmedPurchase();
+    submission.flush(receipt);
+    const restored = restoreFlow({ ...catalog,
       context: { ...catalog.context, scopeToken: testIdentity.rotatedScope } });
     expect(restored.previousRun()).toBe(true);
     expect(restored.state()).toMatchObject({ kind: 'receipt', receipt, intent: { key: KEY } });
@@ -238,10 +224,8 @@ describe('購買流程的原意圖恢復', () => {
   });
 
   it('還原已知結果但當前環境尚未確認或讀取失敗時，不可先另買清掉舊紀錄', () => {
-    load();
-    confirm();
-    flow.submit();
-    http.expectOne('/api/purchase-submissions').flush(receipt);
+    const submission = submitConfirmedPurchase();
+    submission.flush(receipt);
     const original = memory.get('pxgo.purchase-intent.v1');
     const restored = TestBed.runInInjectionContext(() => new PurchaseFlow());
     restored.initialize();
@@ -258,14 +242,11 @@ describe('購買流程的原意圖恢復', () => {
   });
 
   it.each(['receipt', 'rejected'] as const)('另買前先核對新讀取的環境，不能憑舊清單清除%s紀錄', outcome => {
-    load();
-    confirm();
-    flow.submit();
-    const request = http.expectOne('/api/purchase-submissions');
+    const submission = submitConfirmedPurchase();
     if (outcome === 'receipt') {
-      request.flush(receipt);
+      submission.flush(receipt);
     } else {
-      request.flush({ code: 'BUYER_INELIGIBLE', message: 'Unavailable buyer', errors: null },
+      submission.flush({ code: 'BUYER_INELIGIBLE', message: 'Unavailable buyer', errors: null },
         { status: 403, statusText: 'Forbidden' });
     }
     const original = memory.get('pxgo.purchase-intent.v1');
@@ -288,10 +269,8 @@ describe('購買流程的原意圖恢復', () => {
   });
 
   it('另買核對等待時忽略重按，讀取或清除失敗都保留已知結果', () => {
-    load();
-    confirm();
-    flow.submit();
-    http.expectOne('/api/purchase-submissions').flush(receipt);
+    const submission = submitConfirmedPurchase();
+    submission.flush(receipt);
     const original = memory.get('pxgo.purchase-intent.v1');
     flow.startAnother();
     flow.startAnother();
@@ -321,10 +300,8 @@ describe('購買流程的原意圖恢復', () => {
   });
 
   it('scope檢查與POST間環境更換仍由409停止，而不是換key', () => {
-    load();
-    confirm();
-    flow.submit();
-    http.expectOne('/api/purchase-submissions').flush({ code: 'LOCAL_DEVELOPMENT_CONTEXT_CHANGED', message: 'changed', errors: null },
+    const submission = submitConfirmedPurchase();
+    submission.flush({ code: 'LOCAL_DEVELOPMENT_CONTEXT_CHANGED', message: 'changed', errors: null },
       { status: 409, statusText: 'Conflict' });
     expect(flow.state()).toMatchObject({ kind: 'stopped', intent: { key: KEY } });
     flow.recover();

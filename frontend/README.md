@@ -204,6 +204,63 @@ e2e/purchase.spec.ts            先看購買情境與HTTP／原意圖／一次�
 
 Angular TestBed沒有Playwright Page，`testing/purchase-page-driver.ts`使用集中、scoped的DOM查找／事件，並非另造locator引擎。data-testid可繼續供這類測試使用，不代表E2E應越過更好的role定位。
 
+#### 先理解測試中的幾個詞
+
+- **test case（案例）**是一個 `it(...)`／`test(...)` 所驗證的情境；**test suite（測試群組）**把相關案例放在 `describe(...)` 裡。`it.each(...)` 的每筆資料會各跑一個案例，不能只數程式裡有幾個 `it` 就當實際測試數。
+- 一個案例通常分成 **Arrange（準備狀態）→ Act（觸發動作）→ Assert（檢查結果）**。例如先放入損毀的分頁資料，再初始化流程，最後驗「保留資料、停止送單、沒有POST」；不只是驗程式沒拋錯。
+- **fixture**提供案例需要的物件／資料／資源，並可配對準備與清理。本案 backend／frontend／browser fixtures 都是每案例各自一份，不與上一個案例共用DB或分頁。
+- **beforeEach**是群組內每個案例前執行的共同步驟，不代表共用同一份狀態。E2E的確認頁前置用本檔describe內的beforeEach；先建立traffic觀察器，才開頁／選商品／確認總計160與零POST。若把它放beforeAll而共用已送過單的頁面，案例就會互相污染。
+- **helper**是具名的重用操作，不會自己在每個案例前執行。Flow測試的 `submitConfirmedPurchase()`回傳尚未回覆的測試HTTP要求，各案例仍自行決定回成功、錯誤或斷線；`restoreFlow(catalog)`代表同分頁重新整理後還原，刻意保留GET未完成的案例不使用它。
+- **traffic**在本案是瀏覽器與後端之間的HTTP請求／回應觀察，不是壓力測試或吞吐量。`postCount`數瀏覽器實際發出的購買POST；`observeSubmission`先開始觀察再按鈕；`loseCommittedResponse`先收到真後端201，再刻意丟掉回瀏覽器的交付；它不會自己另建一筆購買。
+- **載入前**要指出時點：本測試通常指 `PurchaseFlow.initialize()`開始讀sessionStorage與GET商品之前，不是npm安裝或build之前。**商品載入完成前**則是GET已發出、回應尚未處理；兩者不同，前者要先準備舊分頁資料，後者要測等待時不能清掉原意圖。
+- **test double（測試替身）**以可控制的代替品隔離外部系統。`MemoryStorage`是假儲存物件；`HttpTestingController`攔下Angular HTTP，由測試用 `flush`提供指定回應，沒有打真Spring。E2E回應遺失的route則真的轉送後端，與捏造成功回應不同。
+- **POM（Page Object Model）**把「頁面怎麼操作」與locators集中；案例只描述買什麼與預期結果。它不是資料庫的entity，也不負責啟動後端。
+- **scope**是這次本機後端啟動的環境識別，不是登入。**原意圖key**綁定同一份購買內容，**receipt ID**是後端保存結果的識別；測試會分別驗它們，避免斷線後偷偷換key另買。
+
+#### 目前測試地圖：哪裡是真的，哪裡是替身
+
+以下是現有範圍，不是「所有邊界都已涵蓋」或程式碼coverage百分比。91項前端測試包含純函式、隔離服務及Angular component整合，不能全部當作狹義單元測試；後端28項是啟動真Spring／H2的整合測試，沒有另外一批同數量的純Java單元測試。
+
+| 層次 | 真實元件／替身 | 可以抓什麼／不能證明什麼 |
+| --- | --- | --- |
+| 前端純函式／服務 | 真decoder／格式化／服務；服務外部使用可控制的HTTP或storage替身 | 快速驗邊界、錯誤與資料保全；不能證明真後端回應符合契約或瀏覽器排版 |
+| Angular component／流程整合 | 真TestBed、template、typed form、Flow／API／storage；jsdom與假HTTP／MemoryStorage | 表單互動、畫面更新、狀態轉移、讀取／儲存順序；不是Chromium、沒有真DB |
+| 後端整合（28項） | 真Spring Boot、Flyway／JPA／H2暫存檔；HTTP案例走真loopback埠 | 交易、資料持久化、鎖競爭、端點及本機安全護欄；不是正式認證、瀏覽器或負載測試 |
+| 獨立HTTP gate | Node腳本啟動真JAR／H2，用真HTTP與前端decoder | 執行中OpenAPI／JSON是否能被實際前端辨識，201／200／GET／scope拒絕與一次保留；不操作Angular畫面，不另算固定JUnit案例數 |
+| Chromium E2E（2項） | 真瀏覽器＋production Angular＋真JAR／H2；回應遺失案例在真201之後才丟交付 | UI到DB的兩條核心流程；不代表所有單元測試錯誤分支都有真瀏覽器驗過 |
+
+**前端91項／7個spec檔**（含表格測試展開後的數量）：
+
+| Spec | 項數 | 現有保護重點 |
+| --- | --- | --- |
+| `purchase-types.spec.ts` | 18 | 1～100項、正整數／int32、重複商品、未知JSON、合法原意圖、受理／排除形狀與未知reason、receipt按商品而非排列對應 |
+| `purchase-presentation.spec.ts` | 13 | 已知／未知錯誤文案、原型名稱安全fallback、欄位路徑、bigint精確金額 |
+| `intent-storage.spec.ts` | 8 | 讀取受阻、JSON損毀、版本／origin不符、原意圖損毀、寫入／清除失敗不丟舊資料 |
+| `purchase-api.spec.ts` | 14 | 不能辨識的成功回應、非契約錯誤、異價觀察值、GET不同receipt拒絕、15秒逾時不自動重試、無效商品回應 |
+| `purchase-flow.spec.ts` | 26 | 保存後才POST、雙擊一次key、斷線／500／503原意圖保留、首次拒絕與未知結果分開、scope防護、另買先fresh GET、原意圖可用量0仍可恢復 |
+| `purchase-page.spec.ts` | 11 | 真表單確認後才送、確認金額不跟後續讀價變動、超量即時提示且不截量、缺貨停用、切換測試重建表單、group／label、clipboard回饋及大整數顯示 |
+| `app.spec.ts` | 1 | 根入口組合購買頁、讀取商品，不出現CLI示範頁 |
+
+**後端28項／7個整合測試類別**（`backend/src/test/java/com/pxgo/`）：
+
+| 類別 | 項數 | 現有保護重點 |
+| --- | --- | --- |
+| `H2BootstrapIntegrationTest` | 1 | 真file DB／migration／JPA／health、已提交資料重啟保留、正常釋放檔案 |
+| `LocalDevelopmentIntegrationTest` | 11 | 預設新檔／舊檔保全、受保護位置／別名／不安全連線與綁定拒絕、fixture回滾與拒絕異常資料、既有migration升級、Console暫存清理 |
+| `LocalDevelopmentScopeIntegrationTest` | 3 | 錯scope在保存前拒絕、正確原意圖不重複保留、重啟scope與不帶header重播相容 |
+| `LocalWebToolsIntegrationTest` | 3 | 生成OpenAPI與本機工具入口、Console預填同檔且不建立連線、非local-dev不開工具 |
+| `ProductListIntegrationTest` | 3 | 可售清單含零庫存、available為book減reserved、原意圖重播不受0限制、非local-dev不載假資料 |
+| `PurchaseConcurrencyIntegrationTest` | 4 | 同買方重疊重播一次保留、不同買方競爭不超賣、鎖定後再判價格與可用量、鎖逾時可沿原key確認 |
+| `PurchaseSubmissionIntegrationTest` | 3 | 受理／全部排除皆保存、真正flush後可回滾、首次／重播／GET及輸入錯誤、買方歸屬、跨重啟結果不變 |
+
+**永久E2E只有兩條：**確認頁總計160且零POST後明確建立白米2件、真201／available18；以及真201提交後遺失交付、同分頁reload零自動POST、手動原key／scope／body真200／同receipt，available仍18而不是16。單元／整合層較多分支是為了定位細節，E2E只保留高價值的全路徑驗證，兩者互補不是互相取代。
+
+**建置／型別檢查、CI與臨時探針另看：** `tsc`／strictTemplates／Javadoc／bootJar檢查可編譯與可打包，不等於實際業務行為測試。CI只是自動執行已定義的gates，沒被path filters觸發的job不能算通過。此前IDE projectInfo、缺產物重建、四種故障清理與桌面／手機截圖是已記錄的實作驗證；暫時probe已移除，**不是每次CI都重新跑的永久回歸矩陣**。
+
+**目前界線與缺口：**沒有正式登入／權限安全測試（目前固定買方不是登入）、付款、人工揀貨／供應確認、取消／釋放／到期等尚未實作功能。沒有壓力／效能、跨裝置／多分頁競爭或多瀏覽器完整矩陣；少量受控並行測試不等於高負載保證。手機排版與工具登入的既有人工／scratch證據不等於永久E2E；兩個永久案例也沒有逐一驗storage封鎖、所有錯誤畫面、跨後端啟動恢復或主機當機／斷電。測試數不代表分支覆蓋率，未產生並審閱coverage報告就不宣稱完整覆蓋。
+
+設計新測試時，從「正常／邊界輸入、舊狀態／錯環境、相依失敗、等待中重按、先提交後斷線、同時競爭、重啟」逐一問：**會不會產生錯誤購買、重複保留或丟掉恢復材料？** 再在能可靠製造該狀態的最小測試層驗行為，不把每一種失敗都硬塞成慢E2E。
+
 #### 本機修改與 CI 驗證對照
 
 | 修改 | 最小相關檢查 |
