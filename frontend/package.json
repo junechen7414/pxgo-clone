@@ -14,7 +14,10 @@
     "test": "ng test --watch=false",
     "test:integration": "node integration/run.mjs",
     "e2e:install": "playwright install chromium",
-    "test:e2e": "tsc -p tsconfig.e2e.json --noEmit && playwright test"
+    "build:backend": "node scripts/build-backend.mjs",
+    "typecheck:e2e": "tsc -p tsconfig.e2e.json --noEmit",
+    "test:e2e": "npm run build:backend && npm run build && npm run test:e2e:run --",
+    "test:e2e:run": "npm run typecheck:e2e && playwright test"
   },
   "dependencies": {
     "@angular/common": "22.3.0",
