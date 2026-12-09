@@ -38,7 +38,16 @@ class LocalWebToolsIntegrationTest {
             assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
             JsonNode document = JSON.readTree(response.body());
             JsonNode paths = document.path("paths");
-            assertThat(paths.size()).isEqualTo(3);
+            assertThat(paths.size()).isEqualTo(5);
+            JsonNode pickingList = paths.path("/api/store/picking-requests").path("get");
+            JsonNode pickingDetail = paths.path("/api/store/picking-requests/{id}").path("get");
+            assertThat(pickingList.path("responses").path("200").path("content").path("application/json")
+                    .path("schema").path("$ref").asString()).endsWith("/StorePickingList");
+            assertThat(pickingDetail.path("responses").path("200").path("content").path("application/json")
+                    .path("schema").path("$ref").asString()).endsWith("/StorePickingDetail");
+            assertThat(pickingList.path("responses").has("400")).isTrue();
+            assertThat(pickingDetail.path("responses").has("404")).isTrue();
+            assertThat(pickingList.path("responses").path("200").path("headers").has("Cache-Control")).isTrue();
             JsonNode post = paths.path("/api/purchase-submissions").path("post");
             JsonNode lookup = paths.path("/api/purchase-submissions/{id}").path("get");
             JsonNode products = paths.path("/api/products").path("get");
