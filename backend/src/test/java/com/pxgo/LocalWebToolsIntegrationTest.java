@@ -150,7 +150,7 @@ class LocalWebToolsIntegrationTest {
             assertThat(allowedReasons.toString()).contains("PRODUCT_NOT_FOUND", "NOT_SALEABLE", "PRICE_CHANGED", "INSUFFICIENT_STOCK");
             assertThat(schemas.has("ApiError")).isTrue();
             assertThat(schemas.path("ApiError").path("properties").path("code").path("enum").toString())
-                    .contains("LOCAL_DEVELOPMENT_CONTEXT_CHANGED");
+                    .contains("LOCAL_DEVELOPMENT_CONTEXT_CHANGED", "PICKING_REQUEST_NOT_FOUND");
             assertThat(response.body()).doesNotContain("productsUnique", "ProductStock", "PurchaseSubmission\"", "\"currency\"");
             assertThat(post.path("requestBody").toString()).doesNotContain("\"currency\"");
             assertThat(post.path("responses").toString()).doesNotContain("\"currency\"");

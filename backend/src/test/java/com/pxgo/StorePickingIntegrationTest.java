@@ -107,6 +107,9 @@ class StorePickingIntegrationTest {
             JsonNode beyond = body(get(context, client, QUEUE + "?page=2&size=1"), 200);
             assertThat(beyond.path("items").size()).isZero();
             assertThat(beyond.path("hasNext").asBoolean()).isFalse();
+            JsonNode maximumOffset = body(get(context, client, QUEUE + "?page=2147483647&size=1"), 200);
+            assertThat(maximumOffset.path("items").size()).isZero();
+            assertThat(maximumOffset.path("hasNext").asBoolean()).isFalse();
             // Prepare future-progress shapes only in this owned test DB; the feature itself has no write endpoint.
             jdbc.update("UPDATE purchase_submission_item SET reserved_quantity = 1 WHERE submission_id = ?", first);
             jdbc.update("UPDATE product_stock SET reserved_quantity = reserved_quantity - 1 WHERE id = 101");
