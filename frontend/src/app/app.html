@@ -1,1 +1,17 @@
-<app-purchase-page />
+<nav class="workspace-navigation" aria-label="本機操作畫面">
+  <div class="view-actions">
+    <button type="button" [attr.aria-pressed]="view() === 'buyer'" (click)="showBuyer()">買方購買</button>
+    <button type="button" [attr.aria-pressed]="view() === 'store'" (click)="showStore()">門市待揀</button>
+  </div>
+  <p>僅限本機合成資料；畫面切換不是登入或角色授權。</p>
+</nav>
+
+<!-- Hide ordinary wrappers, not the component hosts whose display styles can override the hidden attribute. -->
+<div [hidden]="view() !== 'buyer'">
+  <app-purchase-page />
+</div>
+@if (storeOpened()) {
+  <div [hidden]="view() !== 'store'">
+    <app-store-picking-page [active]="view() === 'store'" />
+  </div>
+}

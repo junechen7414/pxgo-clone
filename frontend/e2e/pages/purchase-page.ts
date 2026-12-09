@@ -1,11 +1,13 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { isIntent, type PurchaseIntent } from '../../src/app/purchase/models/purchase-types';
 
 const purchaseUi = {
   regions: { selection: '選擇商品與件數', confirmation: '確認本次購買要求',
-    uncertain: '還不能確定是否已受理', receipt: '首次受理結果' },
+    uncertain: '還不能確定是否已受理', receipt: '首次受理結果', intent: '本次原意圖' },
   actions: { select: '選擇此商品', review: '檢視購買要求', submit: '確認並送出', recover: '確認原購買意圖' },
   fields: { quantity: '件數' },
-  text: { total: '要求總計', supplyNotice: '受理僅表示帳面保留，尚未確認供應。全部排除也會保存首次結果；不是系統失敗。' },
+  text: { total: '要求總計', expandIntent: '展開原意圖內容（不是後端紀錄 ID）', intentJson: /"key"\s*:/,
+    supplyNotice: '受理僅表示帳面保留，尚未確認供應。全部排除也會保存首次結果；不是系統失敗。' },
 } as const;
 
 export interface ProductChoice { readonly productId: number; readonly name: string }
@@ -16,6 +18,7 @@ export class PurchasePage {
   private readonly confirmationRegion: Locator;
   private readonly uncertainRegion: Locator;
   private readonly receiptRegion: Locator;
+  private readonly intentRegion: Locator;
   private readonly reviewButton: Locator;
   private readonly submitButton: Locator;
   private readonly recoverButton: Locator;
@@ -25,6 +28,7 @@ export class PurchasePage {
     this.confirmationRegion = page.getByRole('region', { name: purchaseUi.regions.confirmation, exact: true });
     this.uncertainRegion = page.getByRole('region', { name: purchaseUi.regions.uncertain, exact: true });
     this.receiptRegion = page.getByRole('region', { name: purchaseUi.regions.receipt, exact: true });
+    this.intentRegion = page.getByRole('region', { name: purchaseUi.regions.intent, exact: true });
     this.reviewButton = this.selectionRegion.getByRole('button', { name: purchaseUi.actions.review, exact: true });
     this.submitButton = this.confirmationRegion.getByRole('button', { name: purchaseUi.actions.submit, exact: true });
     this.recoverButton = this.uncertainRegion.getByRole('button', { name: purchaseUi.actions.recover, exact: true });
@@ -73,6 +77,19 @@ export class PurchasePage {
     await expect(item).toHaveCount(1);
     await expect(item).toContainText(`要求 ${requested} 件 · 受理 ${accepted} 件`);
     await expect(this.receiptRegion.getByText(purchaseUi.text.supplyNotice, { exact: true })).toBeVisible();
+  }
+
+  /** Read visible recovery material, without touching browser storage or issuing another purchase. */
+  async expectOriginalIntent(original: PurchaseIntent): Promise<void> {
+    await expect(this.intentRegion.getByText(original.key, { exact: true })).toBeVisible();
+    await this.intentRegion.getByText(purchaseUi.text.expandIntent, { exact: true }).click();
+    // The JSON block is visible text, not an editable control or a new storage interface.
+    const serialized = this.intentRegion.getByText(purchaseUi.text.intentJson);
+    await expect(serialized).toBeVisible();
+    const value: unknown = JSON.parse(await serialized.innerText());
+    expect(isIntent(value)).toBe(true);
+    expect(value).toEqual(original);
+    await this.intentRegion.getByText(purchaseUi.text.expandIntent, { exact: true }).click();
   }
 
   private productGroup(product: ProductChoice): Locator {

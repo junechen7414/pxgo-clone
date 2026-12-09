@@ -2,6 +2,7 @@ import { test as base, type TestInfo } from '@playwright/test';
 import { PurchaseApi } from '../api/purchase-api';
 import { PurchaseTraffic } from '../network/purchase-traffic';
 import { PurchasePage } from '../pages/purchase-page';
+import { StorePickingPage } from '../pages/store-picking-page';
 import { BrowserSession } from '../runtime/browser-session';
 import { finishCleanup } from '../runtime/cleanup';
 import { FrontendServer } from '../runtime/frontend-server';
@@ -14,6 +15,7 @@ interface PurchaseFixtures {
   frontend: FrontendServer;
   session: BrowserSession;
   purchase: PurchasePage;
+  storePicking: StorePickingPage;
   traffic: PurchaseTraffic;
   api: PurchaseApi;
 }
@@ -69,6 +71,7 @@ export const test = base.extend<PurchaseFixtures>({
   },
 
   purchase: async ({ session }, use) => { await use(new PurchasePage(session.page)); },
+  storePicking: async ({ session }, use) => { await use(new StorePickingPage(session.page)); },
   api: async ({ session, backend }, use) => { await use(new PurchaseApi(session.page.request, backend.url)); },
 });
 
