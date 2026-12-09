@@ -82,6 +82,7 @@ export class PurchasePage {
   /** Read visible recovery material, without touching browser storage or issuing another purchase. */
   async expectOriginalIntent(original: PurchaseIntent): Promise<void> {
     await expect(this.intentRegion.getByText(original.key, { exact: true })).toBeVisible();
+    // Chromium exposes native summary as a disclosure, not a button; its visible label is the stable locator.
     await this.intentRegion.getByText(purchaseUi.text.expandIntent, { exact: true }).click();
     // The JSON block is visible text, not an editable control or a new storage interface.
     const serialized = this.intentRegion.getByText(purchaseUi.text.intentJson);

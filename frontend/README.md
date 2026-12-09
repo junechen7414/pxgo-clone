@@ -1,20 +1,24 @@
 # Angular 最小前端
 
-Angular **22.3.0**、TypeScript **6.0.3**、Angular CLI，只有一頁接真後端的購買流程。選 Angular 是本專案的學習目標；使用 standalone components、signals、typed reactive forms、HttpClient／DI 與 CLI 的 Vitest 測試，不另加 router、全域 store、SSR、UI kit 或手管 Vite。
+Angular **22.3.0**、TypeScript **6.0.3**、Angular CLI，接真後端的購買流程與門市唯讀待揀畫面。選 Angular 是本專案的學習目標；使用 standalone components、signals、typed reactive forms、HttpClient／DI 與 CLI 的 Vitest 測試，不另加 router、全域 store、SSR、UI kit 或手管 Vite。
 
 **只供本機合成資料；固定買方不是登入，受理不是供應保證。** 沒有取消、釋放、自動到期或完整訂單功能。
 
 ## 架構與閱讀順序
 
-先按 `purchase` 功能集中，再依責任分類；不是照抄後端 Controller／Service／Repository，也不是 Angular 強制的三層框架。
+先按 `purchase`／`store-picking` 功能集中，再依責任分類；不是照抄後端 Controller／Service／Repository，也不是 Angular 強制的三層框架。
 
 ```text
 src/
 ├── main.ts                          # 啟動 Angular，使用 app.config.ts 的 providers
 ├── index.html / styles.css          # HTML 入口與全域樣式
 └── app/
-    ├── app.ts / app.html            # 根 component，組合購買頁
+    ├── app.ts / app.html / app.css  # 本機導覽，保留兩個頁面實例，不是角色登入
     ├── app.config.ts / app.spec.ts
+    ├── store-picking/
+    │   ├── pages/store-picking-page.*
+    │   ├── services/store-picking-flow.ts / store-picking-api.ts
+    │   └── models/store-picking-types.ts
     └── purchase/
         ├── pages/
         │   ├── purchase-page.ts / .html / .css / .spec.ts
@@ -35,6 +39,9 @@ src/
 | 資料存取 | `services/purchase-api.ts` | 封裝 HttpClient、辨識回應與技術失敗；不產生 key、不自行重試 |
 | 資料存取 | `services/intent-storage.ts` | 讀寫本分頁原意圖、檢查還原資料；不送單 |
 | 資料模型 | `models/purchase-types.ts` | 前端消費的型別及外部資料辨識函式；不是 JPA entity，也不取代後端規則 |
+| 門市呈現 | `store-picking/pages/store-picking-page.*` | 唯讀清單、分頁、明細與錯誤；active改變只觸發一次GET刷新，不改購買頁 |
+| 門市查詢流程 | `store-picking/services/store-picking-flow.ts` | 本頁signals、選取與分頁、取消舊請求、清理訂閱；沒有storage或購買命令 |
+| 門市資料存取／模型 | `store-picking-api.ts`／`store-picking-types.ts` | GET、15秒期限、清單／明細辨識、回應page／ID對應；decoder保持純TS供Node真HTTP檢查重用 |
 
 建議依 `PurchasePage → PurchaseFlow → PurchaseApi／IntentStorage` 閱讀；需要理解資料形狀時再查 models。`*.spec.ts` 是對應行為的測試，與被測檔放一起，不是額外的應用層，也不打包進正式程式。
 
@@ -111,6 +118,17 @@ npm --prefix frontend start
 
 名稱／價格／可用量來自目前 DB，不是前端硬寫假資料。可用量是帳面量減有效保留量，只是讀取當下的選量上限；其他要求仍可能在送出前占量，後端會鎖定後重新檢查，仍可能整項排除。既有原意圖重播不受目前可用量限制，即使已被自己的保留用完也不會改量或重複保留。確認畫面的小計／總計只按這次凍結的同意價與件數計算，不是最終應付金額；送單仍可能部分或全部不受理。排除項的顯示名稱來自確認畫面，不冒充後端受理快照。異價的觀察值是第一次核價結果，不能當現在價格或自動同意新價。
 
+### 門市待揀：只讀，不是登入
+
+1. 點上方「門市待揀」才首次建立門市頁並讀取清單；每次重新切入或按「重新整理待揀清單」再查一次，不背景輪詢。購買頁保持同一個實例，切回仍保留選量、確認內容或待確認的原意圖。
+2. 新合成 DB 沒有待揀要求。先在「買方購買」明確送單，受理且仍有有效保留的項目才會出現在門市清單；全排除不列入。清單是所有測試買方的視圖，不只是目前固定買方。
+3. 點某筆「查看待揀明細」讀取受理時保存的名稱、單價、首次受理件數，以及目前有效保留件數；商品後續改名、改價或下架不會改寫快照。
+4. 上一頁／下一頁以查詢時的結果切換，沒有全域總筆數；空清單、讀取失敗與尚在載入會分開顯示。較後頁變空仍可返回上一頁；明細查不到也不會清掉整個清單。
+
+**門市沒有供應、取消或認領按鈕。** 查詢只發 GET，不讀寫購買的 sessionStorage、不換 key、不重複送單或增減保留。待揀不是已備齊，查不到待揀明細也不能推論原購買紀錄被刪除或取消。所有畫面都僅供本機合成資料，畫面切換不提供身分或權限保護。
+
+後端重啟預設選新檔，因此清單可能變空；要驗原待揀持久性，依 [backend README](../backend/README.md#local-dev-與資料) 明確沿用同一檔，不清日常 DB。HTTP 欄位與錯誤只維護產生的 OpenAPI；跨層驗收記於[待揀驗證](../docs/store-picking-verification.md)。
+
 ### 回應遺失或重新整理
 
 - 網路中斷、等待15秒仍無回應、500／503或格式無法辨識，都顯示「結果待確認」，不能直接宣稱失敗後另買。停止等待不代表後端 rollback，也不是端到端SLA。
@@ -157,7 +175,7 @@ dist/frontend/
 npm --prefix frontend run test:integration
 ```
 
-使用自己新建的暫存 H2 file／空閒port，核對實際 OpenAPI 與消費欄位、商品讀取、送單／重播／GET、scope拒絕與有限庫存一次保留。只對該程序啟用本機 Boot admin MBean，JDK Attach helper 先核對資料庫URL再正常關閉；不新增正式 shutdown endpoint、不強殺其他程序。報告僅複製啟停日誌至 `test-results/`，不提交／上傳DB。
+使用自己新建的暫存 H2 file／空閒port，核對實際 OpenAPI 與消費欄位、商品讀取、送單／重播／GET、scope拒絕、門市清單／明細／404與有限庫存一次保留；門市 GET 前後商品回應必須相同。只對該程序啟用本機 Boot admin MBean，JDK Attach helper 先核對資料庫URL再正常關閉；不新增正式 shutdown endpoint、不強殺其他程序。報告僅複製啟停日誌至 `test-results/`，不提交／上傳DB。
 
 ### 可重現的 Chromium E2E
 
@@ -178,14 +196,16 @@ npm --prefix frontend run test:e2e -- --headed
 - `test:e2e:run`明確重用已建置產物，適合CI先前已build的步驟；**不判斷來源是否較新**。IDE直接點Playwright或 `npx playwright test`也繞過npm建置／型別檢查，可能用到舊產物；日常用預設入口避免此誤會。
 - `playwright.config.ts` 管探索／期限／報告，`tsconfig.e2e.json`獨立strict noEmit檢查。Playwright本身只轉譯；root references補足IDE專案歸屬不等於取消CLI型別檢查。
 - `e2e/fixtures/app.fixture.ts`依賴順序串接test-scoped backend、frontend、browser session與POM／traffic／API；實作各在 `runtime/`。每test獨立H2 file、JVM home／temp、隨機loopback port與browser context，不讀.env、不用8081／4200、不重用開發服務；依賴反向正常收尾。
-- `e2e/purchase.spec.ts`只驗兩條核心流程：明確確認後才真201受理；以及真後端先提交201後刻意丟失回應、同分頁reload零自動POST、手動以原key／scope／內容恢復200且不再次保留。沒有mock後端或捏造receipt，不改產品規則。
+- `e2e/purchase.spec.ts`保留兩條購買流程：明確確認後才真201受理；以及真後端先提交201後刻意丟失回應、同分頁reload零自動POST、手動以原key／scope／內容恢復200且不再次保留。`e2e/store-picking.spec.ts`另驗真送單後門市清單／明細、唯讀刷新與切回買方不丟結果或重複保留。沒有mock後端或捏造receipt，不改產品規則。
 - 與HTTP runner一樣，使用 `integration/StopBackend.java` 核對自有PID／datasource URL後正常關context，要求Spring／Hikari關閉日誌及exit0；失敗保留自有暫存診斷並報錯，不用強殺冒充成功。強制終止測試runner無法保證fixture清理完成。
 - DB／編譯helper／Console設定留在測試擁有的OS暫存目錄（本工作階段則用job tmp），不複製或上傳。JUnit在 `test-results/e2e/junit.xml`，每test backend日誌在其artifact目錄；失敗時另保存screenshot與trace，不清除既有unit XML或HTTP日誌。trace含合成要求／回應，仍應只用假資料。
 
 #### E2E 閱讀順序與 selector 規則
 
 ```text
-e2e/purchase.spec.ts            先看購買情境與HTTP／原意圖／一次保留斷言
+e2e/purchase.spec.ts            購買情境與HTTP／原意圖／一次保留斷言
+e2e/store-picking.spec.ts       門市查詢與切回買方；不額外POST或改保留
+├── pages/store-picking-page.ts 門市導覽、具名清單／明細與私有Locator
 ├── pages/purchase-page.ts      私有具名Locator與UI意圖；purchaseUi集中定位名稱
 ├── network/purchase-traffic.ts POST觀察、真201提交後丟交付、原意圖捕捉
 ├── api/purchase-api.ts         真GET與既有decoder，不是mock或通用SDK
@@ -219,17 +239,17 @@ Angular TestBed沒有Playwright Page，`testing/purchase-page-driver.ts`使用�
 
 #### 目前測試地圖：哪裡是真的，哪裡是替身
 
-以下是現有範圍，不是「所有邊界都已涵蓋」或程式碼coverage百分比。91項前端測試包含純函式、隔離服務及Angular component整合，不能全部當作狹義單元測試；後端28項是啟動真Spring／H2的整合測試，沒有另外一批同數量的純Java單元測試。
+以下是現有範圍，不是「所有邊界都已涵蓋」或程式碼coverage百分比。161項前端測試包含純函式、隔離服務及Angular component整合，不能全部當作狹義單元測試；後端33項是啟動真Spring／H2的整合測試，沒有另外一批同數量的純Java單元測試。
 
 | 層次 | 真實元件／替身 | 可以抓什麼／不能證明什麼 |
 | --- | --- | --- |
 | 前端純函式／服務 | 真decoder／格式化／服務；服務外部使用可控制的HTTP或storage替身 | 快速驗邊界、錯誤與資料保全；不能證明真後端回應符合契約或瀏覽器排版 |
 | Angular component／流程整合 | 真TestBed、template、typed form、Flow／API／storage；jsdom與假HTTP／MemoryStorage | 表單互動、畫面更新、狀態轉移、讀取／儲存順序；不是Chromium、沒有真DB |
-| 後端整合（28項） | 真Spring Boot、Flyway／JPA／H2暫存檔；HTTP案例走真loopback埠 | 交易、資料持久化、鎖競爭、端點及本機安全護欄；不是正式認證、瀏覽器或負載測試 |
+| 後端整合（33項） | 真Spring Boot、Flyway／JPA／H2暫存檔；HTTP案例走真loopback埠 | 交易、資料持久化、鎖競爭、端點及本機安全護欄；不是正式認證、瀏覽器或負載測試 |
 | 獨立HTTP gate | Node腳本啟動真JAR／H2，用真HTTP與前端decoder | 執行中OpenAPI／JSON是否能被實際前端辨識，201／200／GET／scope拒絕與一次保留；不操作Angular畫面，不另算固定JUnit案例數 |
-| Chromium E2E（2項） | 真瀏覽器＋production Angular＋真JAR／H2；回應遺失案例在真201之後才丟交付 | UI到DB的兩條核心流程；不代表所有單元測試錯誤分支都有真瀏覽器驗過 |
+| Chromium E2E（3項） | 真瀏覽器＋production Angular＋真JAR／H2；回應遺失案例在真201之後才丟交付 | UI到DB的購買／恢復／門市唯讀查詢流程；不代表所有單元測試錯誤分支都有真瀏覽器驗過 |
 
-**前端91項／7個spec檔**（含表格測試展開後的數量）：
+**前端161項／11個spec檔**（含表格測試展開後的數量；此數目是Angular測試，不含E2E）：
 
 | Spec | 項數 | 現有保護重點 |
 | --- | --- | --- |
@@ -239,9 +259,13 @@ Angular TestBed沒有Playwright Page，`testing/purchase-page-driver.ts`使用�
 | `purchase-api.spec.ts` | 14 | 不能辨識的成功回應、非契約錯誤、異價觀察值、GET不同receipt拒絕、15秒逾時不自動重試、無效商品回應 |
 | `purchase-flow.spec.ts` | 26 | 保存後才POST、雙擊一次key、斷線／500／503原意圖保留、首次拒絕與未知結果分開、scope防護、另買先fresh GET、原意圖可用量0仍可恢復 |
 | `purchase-page.spec.ts` | 11 | 真表單確認後才送、確認金額不跟後續讀價變動、超量即時提示且不截量、缺貨停用、切換測試重建表單、group／label、clipboard回饋及大整數顯示 |
-| `app.spec.ts` | 1 | 根入口組合購買頁、讀取商品，不出現CLI示範頁 |
+| `app.spec.ts` | 4 | 原入口、門市首次選用才讀取；切換後保留同一購買頁的editing／confirming／uncertain、表單與原意圖，不讀寫storage或自動POST |
+| `store-picking-types.spec.ts` | 39 | 清單／明細unknown JSON、UUID／時間、正整數、分頁／offset／hasNext、唯一值、受理與有效保留關係 |
+| `store-picking-api.spec.ts` | 12 | GET分頁、回應page／size／ID對應、404與讀取錯誤分開、15秒逾時不重試、不帶購買key／scope |
+| `store-picking-flow.spec.ts` | 10 | 明確啟用、刷新／分頁／選取、較後空頁可返回、取消舊請求與銷毀清理、明細404不抹清單、不輪詢／POST |
+| `store-picking-page.spec.ts` | 6 | 載入／空／錯誤、手動重讀、固定快照與較少保留、404與錯誤文案、分頁、active生命週期與唯讀限制 |
 
-**後端28項／7個整合測試類別**（`backend/src/test/java/com/pxgo/`）：
+**後端33項／8個整合測試類別**（`backend/src/test/java/com/pxgo/`）：
 
 | 類別 | 項數 | 現有保護重點 |
 | --- | --- | --- |
@@ -252,12 +276,13 @@ Angular TestBed沒有Playwright Page，`testing/purchase-page-driver.ts`使用�
 | `ProductListIntegrationTest` | 3 | 可售清單含零庫存、available為book減reserved、原意圖重播不受0限制、非local-dev不載假資料 |
 | `PurchaseConcurrencyIntegrationTest` | 4 | 同買方重疊重播一次保留、不同買方競爭不超賣、鎖定後再判價格與可用量、鎖逾時可沿原key確認 |
 | `PurchaseSubmissionIntegrationTest` | 3 | 受理／全部排除皆保存、真正flush後可回滾、首次／重播／GET及輸入錯誤、買方歸屬、跨重啟結果不變 |
+| `StorePickingIntegrationTest` | 5 | 跨買方、下架／改價後固定快照、混合／全排除、排序與分頁／錯誤、重播不重複、同檔重啟、非local-dev與成功／失敗GET不改資料 |
 
-**永久E2E只有兩條：**確認頁總計160且零POST後明確建立白米2件、真201／available18；以及真201提交後遺失交付、同分頁reload零自動POST、手動原key／scope／body真200／同receipt，available仍18而不是16。單元／整合層較多分支是為了定位細節，E2E只保留高價值的全路徑驗證，兩者互補不是互相取代。
+**永久E2E共三條：**確認頁總計160且零POST後明確建立白米2件、真201／available18；真201提交後遺失交付、同分頁reload零自動POST、手動原key／scope／body真200／同receipt，available仍18而不是16；另驗門市先空清單、真送單後查清單／固定明細、刷新與切回買方後原receipt／原意圖保持、仍只有一次POST與一次保留。實際結果見[待揀驗證](../docs/store-picking-verification.md)，未跑完不能只憑新增spec稱已驗。單元／整合層定位細節，E2E只保留高價值全路徑，兩者互補。
 
 **建置／型別檢查、CI與臨時探針另看：** `tsc`／strictTemplates／Javadoc／bootJar檢查可編譯與可打包，不等於實際業務行為測試。CI只是自動執行已定義的gates，沒被path filters觸發的job不能算通過。此前IDE projectInfo、缺產物重建、四種故障清理與桌面／手機截圖是已記錄的實作驗證；暫時probe已移除，**不是每次CI都重新跑的永久回歸矩陣**。
 
-**目前界線與缺口：**沒有正式登入／權限安全測試（目前固定買方不是登入）、付款、人工揀貨／供應確認、取消／釋放／到期等尚未實作功能。沒有壓力／效能、跨裝置／多分頁競爭或多瀏覽器完整矩陣；少量受控並行測試不等於高負載保證。手機排版與工具登入的既有人工／scratch證據不等於永久E2E；兩個永久案例也沒有逐一驗storage封鎖、所有錯誤畫面、跨後端啟動恢復或主機當機／斷電。測試數不代表分支覆蓋率，未產生並審閱coverage報告就不宣稱完整覆蓋。
+**目前界線與缺口：**沒有正式登入／權限安全測試（固定買方與門市畫面都不是登入）、付款、門市認領／供應回報、取消／釋放／到期等尚未實作功能。待揀只有唯讀清單與明細。沒有壓力／效能、跨裝置／多分頁競爭或多瀏覽器完整矩陣；少量受控並行測試不等於高負載保證。手機排版與工具登入的人工／scratch證據不等於永久E2E；三個永久案例也沒有逐一驗storage封鎖、所有錯誤畫面、跨後端啟動恢復或主機當機／斷電。測試數不代表分支覆蓋率，未產生並審閱coverage報告就不宣稱完整覆蓋。
 
 設計新測試時，從「正常／邊界輸入、舊狀態／錯環境、相依失敗、等待中重按、先提交後斷線、同時競爭、重啟」逐一問：**會不會產生錯誤購買、重複保留或丟掉恢復材料？** 再在能可靠製造該狀態的最小測試層驗行為，不把每一種失敗都硬塞成慢E2E。
 
@@ -269,7 +294,7 @@ Angular TestBed沒有Playwright Page，`testing/purchase-page-driver.ts`使用�
 | 後端src/main或相依 | `gradlew check bootJar javadoc`，影響購買／HTTP再跑integration／E2E |
 | 前端應用／template／CSS | Angular `test`、strict `build`；購買操作另跑一鍵E2E |
 | 單元測試 | 對應Angular或後端測試 |
-| E2E POM／runtime／fixture | `typecheck:e2e`與兩個真E2E，生命週期改動另驗失敗正常清理 |
+| E2E POM／runtime／fixture | `typecheck:e2e`與三個真E2E，生命週期改動另驗失敗正常清理 |
 | 相依／lockfile | `npm ci`與受影響gates；Playwright換版另裝配套Chromium |
 | CI workflow | 定義檢查及exact head的hosted結果，不借舊綠燈 |
 
