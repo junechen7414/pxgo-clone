@@ -1,5 +1,6 @@
 package com.pxgo.controller;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -77,12 +78,10 @@ public class StorePickingController {
             @RequestParam(required = false) String size) {
         Integer pageNumber = unsigned(page, 0);
         Integer pageSize = unsigned(size, 20);
-        if (pageNumber == null || pageSize == null || pageSize < 1 || pageSize > 100
-                || (long) pageNumber * pageSize > Integer.MAX_VALUE) {
+        List<ApiError.FieldError> errors = paginationErrors(pageNumber, pageSize);
+        if (!errors.isEmpty()) {
             return ResponseEntity.badRequest().cacheControl(CacheControl.noStore()).body(new ApiError("INVALID_REQUEST",
-                    "Check page and size: page starts at 0, size is 1 to 100, and the offset must fit an integer.",
-                    List.of(new ApiError.FieldError("page", "INVALID_VALUE", "Check page, size and their offset."),
-                            new ApiError.FieldError("size", "INVALID_VALUE", "Check page, size and their offset."))));
+                    "Check page and size: page starts at 0, size is 1 to 100, and the offset must fit an integer.", errors));
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(picking.list(pageNumber, pageSize));
     }
@@ -115,6 +114,21 @@ public class StorePickingController {
                 .<ResponseEntity<?>>map(value -> ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(value))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).cacheControl(CacheControl.noStore())
                         .body(new ApiError("PICKING_REQUEST_NOT_FOUND", "No pending picking request was found.", null)));
+    }
+
+    private List<ApiError.FieldError> paginationErrors(Integer page, Integer size) {
+        List<ApiError.FieldError> errors = new ArrayList<>();
+        if (page == null) {
+            errors.add(new ApiError.FieldError("page", "INVALID_VALUE", "Page must be an integer from 0 to 2147483647."));
+        }
+        if (size == null || size < 1 || size > 100) {
+            errors.add(new ApiError.FieldError("size", "INVALID_VALUE", "Size must be an integer from 1 to 100."));
+        }
+        if (errors.isEmpty() && (long) page * size > Integer.MAX_VALUE) {
+            errors.add(new ApiError.FieldError("page", "INVALID_VALUE", "The page and size offset exceeds 2147483647."));
+            errors.add(new ApiError.FieldError("size", "INVALID_VALUE", "The page and size offset exceeds 2147483647."));
+        }
+        return errors;
     }
 
     private Integer unsigned(String value, int fallback) {

@@ -39,7 +39,7 @@ src/
 | 資料存取 | `services/purchase-api.ts` | 封裝 HttpClient、辨識回應與技術失敗；不產生 key、不自行重試 |
 | 資料存取 | `services/intent-storage.ts` | 讀寫本分頁原意圖、檢查還原資料；不送單 |
 | 資料模型 | `models/purchase-types.ts` | 前端消費的型別及外部資料辨識函式；不是 JPA entity，也不取代後端規則 |
-| 門市呈現 | `store-picking/pages/store-picking-page.*` | 唯讀清單、分頁、明細與錯誤；active改變只觸發一次GET刷新，不改購買頁 |
+| 門市呈現 | `store-picking/pages/store-picking-page.*` | 唯讀清單、分頁、明細與錯誤；首次／重新啟用各觸發一次刷新，不改購買頁 |
 | 門市查詢流程 | `store-picking/services/store-picking-flow.ts` | 本頁signals、選取與分頁、取消舊請求、清理訂閱；沒有storage或購買命令 |
 | 門市資料存取／模型 | `store-picking-api.ts`／`store-picking-types.ts` | GET、15秒期限、清單／明細辨識、回應page／ID對應；decoder保持純TS供Node真HTTP檢查重用 |
 

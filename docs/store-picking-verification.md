@@ -65,7 +65,16 @@ npm --prefix frontend run typecheck:e2e
 
 ## Hosted CI
 
-本輪新 head 的 Backend／Frontend CI 尚待提交、推送與核對；不得沿用 PR #7 結果。完成後會以實際 head、run 與下載的測試 XML／正常停機日誌更新本節。
+本輪交付於 [PR #8](https://github.com/junechen7414/pxgo-clone/pull/8)，不是 PR #7 的舊綠燈。初版 head `ec5a0aee434aa616a167e747d32d1fc2d696c6f6` 的四個 run 已成功：
+
+| 事件 | Backend | Frontend |
+| --- | --- | --- |
+| push | [48214922936](https://github.com/junechen7414/pxgo-clone/actions/runs/48214922936) | [48214922954](https://github.com/junechen7414/pxgo-clone/actions/runs/48214922954) |
+| PR | [48215008785](https://github.com/junechen7414/pxgo-clone/actions/runs/48215008785) | [48215008783](https://github.com/junechen7414/pxgo-clone/actions/runs/48215008783) |
+
+獨立讀碼複核沒有發現資料寫入或分頁查詢的阻擋問題，但指出 400 分頁錯誤原本同時標記 page／size、可能誤標合法欄位。先以真 HTTP 斷言確認紅燈，再只修欄位定位；**這些初版 CI 不作為修正後 head 的驗收**。每次新提交仍核對最新 head、兩份 workflow 及下載的 XML／啟停日誌；最新 head、run 與報告核對結果集中更新在 PR #8 的 Evidence，不為補 CI 編號反覆改動已驗程式。未完成的 run 不算通過。
+
+修正後本機再次執行 `check bootJar javadoc` 加真 HTTP gate：**1m8s 成功，後端33項全過，6 executed／1 up-to-date，Javadoc 無警告；真 HTTP 通過並正常關閉自有 Spring／Hikari，exit0**。新門市檔案的 tsserver projectInfo／semanticDiagnostics 另核 app／spec／E2E 的正確歸屬且無語意錯誤。
 
 ## 仍未完成
 

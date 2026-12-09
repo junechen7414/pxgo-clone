@@ -130,9 +130,13 @@ class StorePickingIntegrationTest {
             var jdbc = jdbc(context);
             Map<String, List<Map<String, Object>>> before = snapshot(jdbc);
             for (String query : List.of("page=-1", "page=abc", "page=", "page=2147483648", "size=0", "size=101",
-                    "size=abc", "size=", "page=2147483647&size=100")) {
+                    "size=abc", "size=", "page=abc&size=0", "page=2147483647&size=100")) {
                 JsonNode error = body(get(context, client, QUEUE + "?" + query), 400);
                 assertThat(error.path("code").asString()).isEqualTo("INVALID_REQUEST");
+                boolean bothFieldsInvalid = query.contains("&");
+                assertThat(error.path("errors").size()).as(query).isEqualTo(bothFieldsInvalid ? 2 : 1);
+                assertThat(error.path("errors").get(0).path("field").asString())
+                        .as(query).isEqualTo(query.startsWith("size=") ? "size" : "page");
             }
             for (String id : List.of("not-a-uuid", "1-1-1-1-1")) {
                 assertThat(body(get(context, client, QUEUE + "/" + id), 400).path("code").asString()).isEqualTo("INVALID_REQUEST");

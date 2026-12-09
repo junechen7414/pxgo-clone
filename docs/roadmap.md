@@ -21,7 +21,7 @@
 | 已合併此切片 | H2 Console 本輪連線預填 | #52／#53：PR #5 head `0c96097` 的28／47 tests與CI通過；使用者合併為 `f0846bb`，main Backend `47073094756`／Frontend `47073094700` 亦成功。詳見[工具驗證](purchase-submission-verification.md#2026-12-03h2-console-本輪連線預填) |
 | 已合併並收尾 | 固定收尾流程 | PR #6 head `688b0e1` 已由使用者合併為 `fcef8b9`；純文件CI不適用，本機main同步、文件worktree／分支正常退休。小改或純文件可直接main，較大工作走分支／PR |
 | 已合併並收尾 | 前端品質與可重現E2E | PR #7 最終 head `744d7a2` 的91／2 tests及 push／PR CI均已驗；2026-12-08使用者合併為 `c28226a`，main Frontend CI `48049037873` 成功，Backend path filters不適用。browser-e2e工作區／分支正常退休 |
-| 本機已驗，待新head CI與試跑 | 門市唯讀待揀清單與明細 | #64～#67：讀既有有效保留、跨測試買方與固定受理快照，不新增表或供應／庫存寫入。本機後端33／Angular161／Chromium3項全過，JAR／Javadoc／strict build／真HTTP及桌面手機截圖已驗；新head CI另核，見[待揀驗證](store-picking-verification.md) |
+| 本機已驗，PR審查／試跑中 | 門市唯讀待揀清單與明細 | #64～#67：[PR #8](https://github.com/junechen7414/pxgo-clone/pull/8)，讀既有有效保留、跨測試買方與固定受理快照，不新增表或供應／庫存寫入。本機後端33／Angular161／Chromium3項、JAR／Javadoc／strict build／真HTTP及桌面手機已驗；每個新head CI與下載報告核對集中記PR Evidence，見[待揀驗證](store-picking-verification.md) |
 | 待重新評估 | 購買流程架構檢視 | #63：原離線報告基於 `a0fc3a1`，PR #7後程式與測試已有變動；重新核對首次結果可信判斷與選量表單責任，不直接按舊報告重構或宣稱建議已全部完成 |
 
 ## Compact 後從這裡接續
@@ -36,7 +36,7 @@ Angular 功能 `b356253`、CI／規範 `18df911`、前端分類／導讀 `4eb28c
 
 **#52／#53已合併驗證**：[PR #5](https://github.com/junechen7414/pxgo-clone/pull/5) head `0c96097` 的Backend `47070242012`／Frontend `47070242304` 下載XML確認28／47 tests零失敗／錯誤／略過，使用者合併為 `f0846bb1a4f30a8770f17a8b802b40134d68e74c`，main兩份CI亦成功。本機main已同步；完成工作的Git登記／分支依授權收尾，Windows鎖定空目錄明列#48，不強刪。
 
-**PR #7與#58～#62已完成並退休**：最終 `744d7a2` 的 push `47993697207`／PR `47993703245` 皆success，下載XML確認91項Angular／2項Chromium全過；合併為 `c28226a` 後main Frontend亦成功。不要再使用已刪除的browser-e2e路徑。**目前在新 `.claude/worktrees/store-picking-readonly/`／`worktree-store-picking-readonly` 交付#64～#67門市唯讀切片**；本機33／161／3與真HTTP／桌面手機已驗，接續獨立PR及新head CI，不把PR #7舊綠燈當本輪證據。#63報告重新評估獨立保留，#48舊鎖空殼不阻擋、不強制處理。
+**PR #7與#58～#62已完成並退休**：最終 `744d7a2` 的 push `47993697207`／PR `47993703245` 皆success，下載XML確認91項Angular／2項Chromium全過；合併為 `c28226a` 後main Frontend亦成功。不要再使用已刪除的browser-e2e路徑。**目前在新 `.claude/worktrees/store-picking-readonly/`／`worktree-store-picking-readonly` 交付#64～#67門市唯讀切片**；本機33／161／3與真HTTP／桌面手機已驗，PR #8已建立；初版push／PR的兩份CI成功，後續修正仍重新核最新head，精確run及下載報告結果記PR Evidence，不把PR #7或前一個head的綠燈當本輪證據。#63報告重新評估獨立保留，#48舊鎖空殼不阻擋、不強制處理。
 
 指定Swagger key與currency的隔離真瀏覽器／同JVM Console對應已驗；未重現使用者先前現場差異，原因仍未確定，不宣稱已修正該現場問題，詳見 [Angular驗證](angular-verification.md)。
 
