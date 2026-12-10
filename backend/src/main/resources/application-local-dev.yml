@@ -28,7 +28,7 @@ springdoc:
     enabled: true
     supported-submit-methods: [get, post]
     default-models-expand-depth: 0
-  paths-to-match: [/api/purchase-submissions/**, /api/products]
+  paths-to-match: [/api/purchase-submissions/**, /api/products, /api/store/picking-requests/**]
   override-with-generic-response: false
 
 pxgo:

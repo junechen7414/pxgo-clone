@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isApiError, isProductList, isReceipt, receiptMatches } from '../src/app/purchase/models/purchase-types.ts';
+import { isStorePickingList, isStorePickingDetail } from '../src/app/store-picking/models/store-picking-types.ts';
 
 // Real HTTP contract check, without a schema snapshot, generator, browser or extra dependencies.
 // The database and process belong to this run; nothing connects to the user's development app.
@@ -33,7 +34,15 @@ async function freePort() {
 
 function checkConsumedSchema(document) {
   assert.deepEqual(Object.keys(document.paths).sort(),
-    ['/api/products', '/api/purchase-submissions', '/api/purchase-submissions/{id}']);
+    ['/api/products', '/api/purchase-submissions', '/api/purchase-submissions/{id}',
+      '/api/store/picking-requests', '/api/store/picking-requests/{id}']);
+  for (const endpoint of ['/api/store/picking-requests', '/api/store/picking-requests/{id}']) {
+    assert.deepEqual(Object.keys(document.paths[endpoint]), ['get'], 'Store work is read-only');
+    const responses = document.paths[endpoint].get.responses;
+    assert.ok(responses['200'] && responses['400']);
+    if (endpoint.endsWith('{id}')) assert.ok(responses['404']);
+    assert.ok(responses['200'].headers['Cache-Control']);
+  }
   const schemas = document.components.schemas;
   // These are the fields the small handwritten consumer reads, not a second OpenAPI document.
   for (const [name, fields] of Object.entries({
@@ -45,9 +54,14 @@ function checkConsumedSchema(document) {
       'reason', 'acceptedName', 'acceptedUnitPrice', 'observedUnitPrice'],
     ApiError: ['code', 'message', 'errors'],
     InputFieldError: ['field', 'code', 'message'],
+    StorePickingList: ['items', 'page', 'size', 'hasNext'],
+    StorePickingListItem: ['id', 'buyerId', 'submittedAt', 'pendingItemCount'],
+    StorePickingDetail: ['id', 'buyerId', 'submittedAt', 'items'],
+    StorePickingDetailItem: ['productId', 'acceptedName', 'acceptedUnitPrice', 'acceptedQuantity', 'reservedQuantity'],
   })) {
     for (const field of fields) assert.ok(schemas[name]?.properties[field], `${name}.${field}`);
   }
+  assert.ok(schemas.ApiError.properties.code.enum.includes('PICKING_REQUEST_NOT_FOUND'));
   const nullableReason = schemas.PurchaseReceiptItem.properties.reason;
   assert.ok(nullableReason.type.includes('null') && nullableReason.enum.includes(null));
   assert.equal(schemas.PurchaseReceipt.properties.currency, undefined);
@@ -133,6 +147,30 @@ async function main() {
     const get = await fetch(`${base}/api/purchase-submissions/${receipt.id}`, { signal: AbortSignal.timeout(10000) });
     assert.equal(get.status, 200);
     assert.deepEqual(await get.json(), receipt);
+    const pickingResponse = await fetch(`${base}/api/store/picking-requests`, { signal: AbortSignal.timeout(10000) });
+    assert.equal(pickingResponse.status, 200);
+    assert.equal(pickingResponse.headers.get('Cache-Control'), 'no-store');
+    const pickingList = await pickingResponse.json();
+    assert.ok(isStorePickingList(pickingList), 'The store decoder must accept the real pending list');
+    assert.equal(pickingList.items.length, 1, 'Replay must not create another picking request');
+    assert.equal(pickingList.items[0].id, receipt.id);
+    assert.equal(pickingList.items[0].pendingItemCount, 1);
+    const pickingDetailResponse = await fetch(`${base}/api/store/picking-requests/${receipt.id}`,
+      { signal: AbortSignal.timeout(10000) });
+    assert.equal(pickingDetailResponse.status, 200);
+    assert.equal(pickingDetailResponse.headers.get('Cache-Control'), 'no-store');
+    const pickingDetail = await pickingDetailResponse.json();
+    assert.ok(isStorePickingDetail(pickingDetail), 'The store decoder must accept the real pending detail');
+    assert.equal(pickingDetail.id, receipt.id);
+    assert.deepEqual(pickingDetail.items, [{ productId: 101, acceptedName: item.name, acceptedUnitPrice: item.unitPrice,
+      acceptedQuantity: 2, reservedQuantity: 2 }]);
+    const unknownPicking = await fetch(`${base}/api/store/picking-requests/${randomUUID()}`,
+      { signal: AbortSignal.timeout(10000) });
+    assert.equal(unknownPicking.status, 404);
+    assert.equal((await unknownPicking.json()).code, 'PICKING_REQUEST_NOT_FOUND');
+    const afterStoreReads = await (await fetch(`${base}/api/products`, { signal: AbortSignal.timeout(10000) })).json();
+    assert.deepEqual(afterStoreReads, afterReplay, 'Store GETs must not change the catalog or reservation');
+
     const conflict = await post(request, key, randomUUID());
     assert.equal(conflict.status, 409);
     const scopeError = await conflict.json();
@@ -158,7 +196,16 @@ async function main() {
     const replayAtZero = await post(request);
     assert.equal(replayAtZero.status, 200);
     assert.deepEqual(await replayAtZero.json(), receipt);
-    console.log('HTTP integration passed: live OpenAPI, products, 201/200/GET, scope409, exactly-once reservation.');
+    const pendingAtZeroResponse = await fetch(`${base}/api/store/picking-requests`, { signal: AbortSignal.timeout(10000) });
+    assert.equal(pendingAtZeroResponse.status, 200);
+    const pendingAtZero = await pendingAtZeroResponse.json();
+    assert.ok(isStorePickingList(pendingAtZero));
+    assert.equal(pendingAtZero.items.length, 2, 'All-excluded requests stay out; both accepted requests remain at zero available');
+    const excludedPicking = await fetch(`${base}/api/store/picking-requests/${excluded.id}`,
+      { signal: AbortSignal.timeout(10000) });
+    assert.equal(excludedPicking.status, 404);
+    assert.equal((await excludedPicking.json()).code, 'PICKING_REQUEST_NOT_FOUND');
+    console.log('HTTP integration passed: five live OpenAPI paths, store list/detail/404 and read-only stock, products, 201/200/GET, scope409, exactly-once reservation.');
   } finally {
     try {
       if (!launchError && !exited) {

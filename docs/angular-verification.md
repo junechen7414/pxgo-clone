@@ -2,6 +2,10 @@
 
 初次驗證日期：2026-11-30；2026-12-01依使用者試跑回饋續修，2026-12-02追加乾淨 local-dev 與庫存 UX，2026-12-04追加專案內 Chromium E2E。各節是當次證據，不以舊測試或 CI 代替後續增量驗收。這是本機合成資料的最小購買畫面，不是完整訂單、正式安全或部署驗收。操作只維護於 [frontend README](../frontend/README.md)，HTTP 契約仍以後端產生的 OpenAPI 為準。
 
+## 2026-12-09：門市唯讀待揀增量
+
+PR #7 已由使用者合併，本輪於新工作區新增門市唯讀清單／明細與保留買方頁面的導覽。原購買流程與其測試保持不變；本機後端33／Angular161／Chromium3項、真 HTTP、strict build及桌面／手機截圖證據集中在[待揀驗證紀錄](store-picking-verification.md)，新 head CI 亦在該頁核對，不把本頁舊數目當成新切片驗收。
+
 ## 範圍與相依取捨
 
 - 使用者以學習目標選定 Angular；採 Angular22.3.0、TypeScript6.0.3、standalone、signals、typed reactive forms、HttpClient 與 CLI 標準 Vitest／jsdom。沒有 router、全域 store、SSR、Material 或手動 Vite 設定。

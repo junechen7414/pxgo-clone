@@ -1,0 +1,83 @@
+<main>
+  <header>
+    <p class="eyebrow">門市 · 唯讀工作視圖</p>
+    <h1>門市待揀</h1>
+    <p class="notice">僅本機合成資料・所有測試買方・唯讀，沒有正式認證，尚未確認供應。</p>
+    <p class="muted">這裡只查目前仍有有效保留的受理項目，不認領、不回報供應，也不取消或釋放庫存。</p>
+  </header>
+
+  <section class="panel" aria-labelledby="picking-list-title" [attr.aria-busy]="flow.listState().kind === 'loading'">
+    <div class="section-heading">
+      <h2 id="picking-list-title">待揀清單</h2>
+      <button type="button" (click)="flow.refresh()" [disabled]="flow.listState().kind === 'loading'">重新整理待揀清單</button>
+    </div>
+    <p class="muted">按首次送出時間、紀錄 ID 排序；每次查詢是當下快照，不是嚴格 FIFO 或已認領。</p>
+    @let list = flow.listState();
+    @switch (list.kind) {
+      @case ('idle') { <p role="status">選用此畫面後讀取待揀要求。</p> }
+      @case ('loading') { <p role="status">正在讀取待揀清單…</p> }
+      @case ('error') {
+        <p role="alert">無法讀取待揀清單，請重新整理。這不是空清單。</p>
+      }
+      @case ('empty') {
+        <p role="status">{{ flow.page() === 0 ? '目前沒有待揀要求' : '此頁沒有待揀要求' }}</p>
+      }
+      @case ('ready') {
+        <ul class="requests">
+          @for (item of list.list.items; track item.id) {
+            <li [class.selected]="flow.selectedId() === item.id">
+              <div>
+                <code class="request-id">{{ item.id }}</code>
+                <p class="muted">買方 {{ item.buyerId }} · {{ item.submittedAt | date:'yyyy/MM/dd HH:mm:ss' }}</p>
+                <p>{{ item.pendingItemCount }} 種商品仍有有效保留</p>
+              </div>
+              <button type="button" class="secondary" [attr.aria-label]="'查看待揀明細 ' + item.id" (click)="flow.select(item.id)">查看待揀明細</button>
+            </li>
+          }
+        </ul>
+      }
+    }
+    <div class="pagination" aria-label="待揀清單分頁">
+      <button type="button" class="secondary" [disabled]="!flow.canPreviousPage()" (click)="flow.previousPage()">上一頁</button>
+      <span>第 {{ flow.page() + 1 }} 頁 · 每頁最多 {{ flow.size }} 筆</span>
+      <button type="button" class="secondary" [disabled]="!flow.canNextPage()" (click)="flow.nextPage()">下一頁</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="picking-detail-title" [attr.aria-busy]="flow.detailState().kind === 'loading'">
+    <div class="section-heading">
+      <h2 id="picking-detail-title">待揀明細</h2>
+      @if (flow.selectedId()) {
+        <button type="button" class="secondary" [disabled]="flow.detailState().kind === 'loading'" (click)="flow.refreshDetail()">重新讀取待揀明細</button>
+      }
+    </div>
+    @let detail = flow.detailState();
+    @switch (detail.kind) {
+      @case ('none') { <p class="muted">請先從清單選擇一筆要求。</p> }
+      @case ('loading') { <p role="status">正在讀取待揀明細…</p> }
+      @case ('not-found') {
+        <p role="status">目前無此待揀要求</p>
+        <p class="muted">查無有效保留不代表原購買紀錄被刪除或取消；可重新查詢。</p>
+      }
+      @case ('error') {
+        <p role="alert">無法讀取待揀明細，請重新讀取。舊明細不冒充最新結果。</p>
+      }
+      @case ('ready') {
+        <p class="request-id"><code>{{ detail.detail.id }}</code></p>
+        <p class="muted">買方 {{ detail.detail.buyerId }} · 首次送出 {{ detail.detail.submittedAt | date:'yyyy/MM/dd HH:mm:ss' }}</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="待揀商品表格">
+          <table>
+            <caption>受理快照與目前有效保留</caption>
+            <thead><tr><th scope="col">受理商品</th><th scope="col">固定受理單價</th><th scope="col">受理件數</th><th scope="col">有效保留件數</th></tr></thead>
+            <tbody>
+              @for (item of detail.detail.items; track item.productId) {
+                <tr><td>{{ item.acceptedName }}</td><td>NT$ {{ item.acceptedUnitPrice | number:'1.0-0' }}</td><td>{{ item.acceptedQuantity | number:'1.0-0' }}</td><td>{{ item.reservedQuantity | number:'1.0-0' }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="notice">名稱與單價使用首次受理快照；有效保留不保證現場備齊，尚未確認供應。</p>
+      }
+    }
+  </section>
+</main>
