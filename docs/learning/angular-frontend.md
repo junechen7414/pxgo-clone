@@ -303,9 +303,17 @@ private readonly api = inject(StorePickingApi);
 
 所以「root」不是跨使用者的永久全域變數。精確一點的說法是：**目前這次應用的根注入器所提供的共用實例**。若更近的元件另外登記同一依賴，解析結果也可能不同。
 
-### 6.4 元件 providers：由這個頁面實例擁有的提供範圍
+### 6.4 Angular 幫忙組裝 Page 與 Flow；providers 是其中的登記
 
-現在看 [StorePickingPage](../../frontend/src/app/store-picking/pages/store-picking-page.ts) 的另一種登記：
+可以先用你熟悉的「組裝物件」理解：**Angular 把 Page 需要的 Flow 物件接給它**，不是 Page 自己手動建立 Flow，也不是把兩個類別合併或做繼承。
+
+這裡的名稱要先分清楚：
+
+- `StorePickingPage` 是 **Angular 元件**，有自己的 template，顯示資料、接收操作。
+- `StorePickingFlow` 是 **可注入的 service class**，保存頁碼／選取，協調查詢；沒有自己的畫面。
+- `Flow` 是本專案取的名字，不是 Angular 的特殊元件種類。
+
+[StorePickingPage](../../frontend/src/app/store-picking/pages/store-picking-page.ts) 有兩句各做不同的事：
 
 ```ts
 @Component({
@@ -317,20 +325,50 @@ export class StorePickingPage {
 }
 ```
 
-可以按以下次序理解：
+| 程式 | 用直接的話說 |
+| --- | --- |
+| `providers: [StorePickingFlow]` | 在這個元件實例旁，登記「需要 StorePickingFlow 時，用這個 class 建立並管理物件」的規則 |
+| `inject(StorePickingFlow)` | 這個 Page 現在需要那個依賴，請 Angular 查找登記並把物件交給 `flow` 欄位 |
 
-1. Angular 建立一個門市頁實例，先叫它 **P1**。
-2. `providers: [StorePickingFlow]` 讓 P1 這個元件的注入範圍能提供 Flow。
-3. P1 初始化 `flow` 欄位時，取得屬於這個範圍的 Flow，叫它 **F1**。
-4. F1 初始化自己的 `api` 欄位時，需要 `StorePickingApi`。這裡沒有局部 Api provider，所以解析到前面根範圍的 **A1**。
+前一句不是服務已經被呼叫，也不是開始查資料。這種 class 登記可展開為以下等價寫法，只是本專案使用較短的版本：
 
-接下來，P1 按「下一頁」或「重新整理」，呼叫的還是 F1；F1 內的 `currentPage`、`currentId` 是它自己的欄位。F1 發出的多次查詢，仍可共用 A1 的 HTTP 方法。
+```ts
+providers: [
+  { provide: StorePickingFlow, useClass: StorePickingFlow },
+]
+```
 
-**這不是 Spring prototype「每次向容器取得就建立新物件」的對應寫法。** 在同一元件範圍內解析到同一個 class provider，使用的是同一份 F1；不是每次 `inject`、每次點擊或每次 GET 都換一份。
+`provide` 是查找時使用的識別；`useClass` 是這筆登記指定要建立的 class。此例兩者剛好是同一個 class。先把它理解成一筆「要這個依賴 → 用這個 class 提供」的登記，不必再預先學所有自訂 provider。
 
-Flow 類別上的 `@Injectable()` 沒有寫 `providedIn: 'root'`，不是自動登記成 root 服務；本例是元件的 `providers` 明確登記它。Angular 知道如何建立一個 class，與目前哪個範圍登記提供它，也要分開。
+### 「注入範圍」不是整個前端共用的一個大袋子
 
-若日後真的建立另一個門市頁實例，它會有自己的局部提供範圍和 Flow。這說明的是機制，**不是宣稱目前專案已經有兩個門市頁，也不是為假想需求新增功能**。
+Angular 管理依賴的登記處不只一個。先把 **injector** 讀成「有 provider 登記、可以按登記提供物件的管理者」，再看本專案實際登記在哪裡：
+
+| 登記處 | 本專案登記的例子 | 誰會從這裡取得？ |
+| --- | --- | --- |
+| 本次應用的 root 管理者 | `StorePickingApi` 的 root provider | 找不到更近登記、最後解析到這裡的使用者 |
+| 這個門市 Page 旁的局部管理者 | `StorePickingFlow` | 這個 Page；其子孫需要同依賴且沒有更近的覆蓋登記時，也可沿用 |
+| 買方 Page 旁的局部管理者 | `PurchaseFlow` | 買方 Page 及適用的子孫，不是隔壁門市頁自動共享 |
+
+所以你的 **group** 想法可以用來理解「誰共用某一份物件」，但它不是資料夾、使用者角色或任意命名群組；還有**查找方向、覆蓋與生命週期**的規則。
+
+把實際建立的這個門市頁物件叫 **P1**。以下看本專案的預設查找，不考慮進階查找修飾：
+
+1. **門市 Page 要 Flow**：先查元件旁的登記，找到 `StorePickingFlow`，Angular 為這份登記建立並保留 **F1**，交給 Page 的 `flow`。
+2. **F1 要 Api**：查找可用的依賴登記，沒有局部 `StorePickingApi`，往上查，最後找到 root 的登記，使用前面說的 **A1**。
+3. **同一頁再次用 Flow**：仍用 F1。按「下一頁」改的是 F1 的欄位，不是再建立另一個 Flow。
+
+**「元件的注入範圍能提供 Flow」原本應該寫成：Angular 在這個門市元件旁登記並管理一份 Flow，讓這個元件及適用的子孫取得它，而不是全應用都從那裡拿。** 真正建立與交付依賴的是 Angular；不是 Page 類別自帶一個對外提供服務的方法。
+
+查找不是雙向搜尋：子層可以沿適用的父層往上找；root 的服務不能反過來搜尋某個子元件才有的 Flow。買方頁也不會去隔壁門市頁的局部登記處找依賴。
+
+官方區分元件／元素的 `ElementInjector` 與應用環境的 `EnvironmentInjector`；一般查找會先沿元件／元素階層，再查適用的環境注入器，root 是本次應用的環境根層。上面的表格省略中間節點，方便理解本例；不是說它們只有一張完全扁平的 Map，也不是每個 HTML 元素都預先建好一套服務。
+
+**這不是 Spring prototype「每次向容器取得就建立新物件」的對應寫法。** 同一元件提供範圍內，解析到同一個 class provider 會用同一份 F1；不是每次 `inject`、每次點擊或每次 GET 都換一份。
+
+Flow 類別上的 `@Injectable()` 沒有寫 `providedIn: 'root'`，不是自動登記成 root 服務；本例是元件的 `providers` 明確登記它。若只有 class 宣告、卻沒有任何適用 provider，`inject` 不會憑名字自動找到它。
+
+若日後真的建立另一個門市頁實例，它會有自己的局部提供規則和 Flow。這說明的是機制，**不是宣稱目前專案已經有兩個門市頁，也不是為假想需求新增功能**。
 
 ### 6.5 物件何時會換？先看目前真的存在的操作
 
@@ -362,6 +400,14 @@ Flow 類別上的 `@Injectable()` 沒有寫 `providedIn: 'root'`，不是自動�
 **目前只有一個門市頁，而且它被保留，改把 Flow 放 root 不一定立刻出現可見錯誤。** 現在選局部，是讓擁有者與管理範圍更明確，不是拿不存在的多頁衝突來證明「root 錯了」。如果未來確實要求狀態活得比頁面長，就應重新判斷，而不是背「Flow 一定局部、Api 一定 root」。
 
 買方的 `PurchasePage`／`PurchaseFlow` 也是同樣的局部提供關係；`PurchaseApi` 則是 root 提供的查詢／送單操作物件。這是把同一套機制用在另一個頁面，不是出現一套新的 DI 規則。`Flow`、`Api` 是本專案的命名，Angular 不會根據名字自動決定提供範圍。
+
+### 組裝後是否就是更深的 module？
+
+可以把「這個門市功能」視為一個內部有 Page／Flow 分工的 module，但**多一個 service、多一層 DI，不自動增加 depth**。這裡的 module 是有 interface 與 implementation 的一組行為，不是 Angular 的 `NgModule`。
+
+具體收益是 Page 不必自己處理「取消舊請求、分頁、選取、loading／error」的完整協調；它用 Flow 的狀態及 `refresh()`／`select(id)` 等命令。Flow 也不用知道按鈕放哪裡或 CSS 怎麼寫。兩者責任分開、仍然互相合作；如果 Page 最後仍得重寫相同查詢細節，就只是多繞一層，不能因組裝了物件就說更深。
+
+因此：**組裝回答依賴怎麼接上；provider 範圍回答接上哪份、由誰共用及何時清理；depth 回答呼叫者是否因此少理解實作細節。** 三個概念可以一起出現，但不是同一件事。
 
 另外，root 的 `IntentStorage` 物件負責呼叫瀏覽器儲存能力；資料能跨 reload，是因為寫進了 `sessionStorage`，**不是因為這個服務物件活過了 reload**。服務物件範圍與外部儲存壽命也要分開。
 
@@ -868,6 +914,7 @@ expect(result).toEqual({ kind: 'ok', value: pickingList() });
 第 6～8 節的框架語意，於本次修訂對照以下官方文件；本專案的選擇仍以連結的實際程式為準，不把它們擴大成所有 Angular 專案的規定。
 
 - [分層注入器](https://angular.dev/guide/di/hierarchical-dependency-injection)：root／元件 provider、依賴查找、同一範圍的實例及銷毀。
+- [Provider 的定義](https://angular.dev/guide/di/defining-dependency-providers)：class provider 的縮寫、provide／useClass 與依賴識別。
 - [Signals](https://angular.dev/guide/signals)：可寫 signal、唯讀檢視、computed 的延遲計算／快取，以及 untracked。
 - [Effects](https://angular.dev/guide/signals/effect)：依賴追蹤、至少一次執行、排程與副作用適用情境。
 - [元件輸入](https://angular.dev/guide/components/inputs)：input 的預設值、父元件繫結與唯讀輸入 signal。
@@ -880,3 +927,7 @@ expect(result).toEqual({ kind: 'ok', value: pickingList() });
 - [Template 資料綁定](https://angular.dev/guide/templates/binding)
 
 本次沒有啟動應用、重新執行業務測試或全面驗證官方網站；不將既有測試數當作教材的執行結果。
+
+## 與架構評估的關係
+
+[購買流程架構重新評估（離線 HTML）](../architecture/purchase-reassessment.html)討論目前哪些責任仍值得整理、哪些先不抽離。它是架構判斷的證據，不是這份教材的前置考試，也不是開始重構的指示；先理解物件如何合作，再回頭看取捨即可。

@@ -20,6 +20,10 @@
 
 [Angular 前端教材](docs/learning/angular-frontend.md)從畫面與資料接法開始，以 Spring DI／Bean 的概念銜接 Angular 物件範圍，再從 HTTP 訂閱理解結果、signal 與畫面更新。這是可連續閱讀的教材；操作與測試地圖仍見 frontend README，不需要逐節在對話中回覆。
 
+## 架構評估
+
+[購買流程架構重新評估（離線 HTML）](docs/architecture/purchase-reassessment.html)保留舊建議與 `0403ddd` 程式基準的比較、程式證據、測試缺口及暫緩理由。直接用瀏覽器開啟，不需啟動服務；這是評估紀錄，不代表已核准重構或恢復新增業務功能。
+
 ## 開工交接
 
 從 [交接入口](docs/new-requirements-handout/README.md) 開始，依序閱讀產品需求與工程起跑手冊。Module 地圖只在追溯來源設計時查閱。交接是當時的規劃快照；本次經討論精簡的起跑範圍與實測狀態以後端 README／驗證紀錄為準。

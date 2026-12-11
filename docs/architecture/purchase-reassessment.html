@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>購買架構重評估</title>
+<meta name="claude:search" content="購買流程架構建議的重新評估，對照首次受理結果辨識與選量表單責任。先讀結論，再查程式引用、測試缺口與保留理由。這是可離線閱讀的架構報告，不是功能實作計畫。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="對照既有架構建議與目前程式，區分已完成整理、維護候選、暫緩抽離與未驗證情境。">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<style>
+/* A continuous review notebook: decision first, evidence beside each candidate, no invented depth scores. */
+:root {
+  color-scheme: light;
+  padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+  --background: #f5f6f3;
+  --surface: #ffffff;
+  --text: #202a26;
+  --muted: #65716b;
+  --line: #dbe1da;
+  --accent: #23634a;
+  --note: #eaf2eb;
+  --body-font: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
+  --heading-font: "Microsoft JhengHei", "Segoe UI", system-ui, sans-serif;
+  --code-font: "Cascadia Code", Consolas, ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --background: #151b18;
+    --surface: #1d2621;
+    --text: #e6ece7;
+    --muted: #a6b5ac;
+    --line: #3d4c42;
+    --accent: #a4d4b9;
+    --note: #223c2e;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #151b18;
+  --surface: #1d2621;
+  --text: #e6ece7;
+  --muted: #a6b5ac;
+  --line: #3d4c42;
+  --accent: #a4d4b9;
+  --note: #223c2e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--background); color: var(--text); font: 1rem/1.85 var(--body-font); }
+main { max-width: 72rem; margin-inline: auto; padding-block: 2.5rem 4rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 2.5rem; }
+header, section, article, div, li, dd { min-width: 0; }
+h1, h2, h3 { margin: 0; font-family: var(--heading-font); text-wrap: balance; line-height: 1.45; }
+h1 { font-size: clamp(1.8rem, 4.2vw, 2.7rem); letter-spacing: -.025em; }
+h2 { font-size: clamp(1.3rem, 3vw, 1.65rem); }
+h3 { font-size: 1.08rem; }
+p, ul, ol, dl { margin: 0; }
+p, li { overflow-wrap: anywhere; }
+p, .reading { max-width: 78ch; }
+ul, ol { padding-left: 1.4rem; display: grid; gap: .6rem; }
+a { color: var(--accent); text-underline-offset: .2em; overflow-wrap: anywhere; }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+code { font: .86em/1.65 var(--code-font); overflow-wrap: anywhere; }
+.header, .content, article { display: grid; gap: 1.1rem; }
+.eyebrow, .meta, .muted, .caption { color: var(--muted); }
+.eyebrow { font: .75rem/1.7 var(--code-font); letter-spacing: .04em; }
+.meta { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; font-size: .8rem; }
+.jump { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; padding-block: .9rem; border-block: 1px solid var(--line); font-size: .85rem; }
+.decision { border: 1px solid var(--line); background: var(--surface); border-radius: .55rem; padding: clamp(1.1rem, 3vw, 1.8rem); display: grid; gap: 1rem; }
+.notice { background: var(--note); padding: 1rem 1.2rem; border-radius: .35rem; }
+section { display: grid; gap: 1.4rem; scroll-margin-block-start: 1.5rem; }
+section + section { padding-top: 1.8rem; border-top: 1px solid var(--line); }
+.table-scroll { max-width: 100%; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; background: var(--surface); }
+caption { text-align: left; color: var(--muted); padding-bottom: .6rem; font-size: .8rem; }
+th, td { vertical-align: top; text-align: left; padding: .9rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+th { color: var(--accent); font-weight: 650; }
+td:first-child { width: 24%; }
+.status { display: inline-block; color: var(--accent); background: var(--note); border-radius: .2rem; padding: .1rem .4rem; font-size: .78rem; }
+.evidence { border-left: 2px solid var(--line); padding-left: 1rem; display: grid; gap: .7rem; }
+.caption { font-size: .8rem; }
+footer { border-top: 1px solid var(--line); padding-top: 1.3rem; font-size: .8rem; color: var(--muted); display: grid; gap: .5rem; }
+@media (max-width: 620px) {
+  main { padding-block: 1.5rem 2.5rem; gap: 1.8rem; }
+  th, td { padding: .65rem; }
+  .wide-table { min-width: 36rem; }
+}
+@media print {
+  body { font-size: 10pt; }
+  main { max-width: none; }
+  .jump { display: none; }
+  .decision, article, tr { break-inside: avoid; }
+  .table-scroll { overflow: visible; }
+}
+</style>
+</head>
+<body>
+<main>
+<header class="header">
+  <p class="eyebrow">PURCHASE FLOW · ARCHITECTURE REASSESSMENT</p>
+  <h1>購買流程架構重新評估</h1>
+  <div class="meta"><span>評估日期 2026-12-10</span><span>HTML 整理 2026-12-11</span><span>程式基準 <code>0403ddd</code></span><span>原建議基準 <code>a0fc3a1</code></span></div>
+  <p>對照兩項原架構建議，分清哪些整理已完成、哪些仍有維護價值，以及哪些應先保留現況。內容以讀碼與現有測試證據為限，不把改善機會當成已重現錯誤。</p>
+  <p class="notice"><strong>目前不啟動新功能或重構。</strong> 業務功能暫停，先讓學習對照的程式保持穩定；供應回報、認領、取消／釋放與正式認證都不在本次範圍。</p>
+  <nav class="jump" aria-label="報告段落"><a href="#decisions">先讀結論</a><a href="#baseline">基準與界線</a><a href="#receipt">首次結果辨識</a><a href="#form">選量表單</a><a href="#context">已變更的背景</a><a href="#verification">驗證限制</a><a href="#next">後續使用</a></nav>
+</header>
+
+<section id="decisions" aria-labelledby="decisions-title">
+  <h2 id="decisions-title">先讀結論</h2>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="架構建議判定"><table class="wide-table">
+    <caption>建議是否仍成立，與現在是否動手，是兩個決定。</caption>
+    <thead><tr><th scope="col">項目</th><th scope="col">目前判定</th><th scope="col">處理方式</th></tr></thead>
+    <tbody>
+      <tr><td>集中 receipt 完整可信判斷</td><td><span class="status">維護候選</span><br>核心尚未實作，未發現三個正式呼叫點漏檢。</td><td>保留小型、可逆的改善機會；不為消除三處短組合立即改程式。</td></tr>
+      <tr><td>回應處理／原意圖辨識／純呈現</td><td><span class="status">相關整理已完成</span><br>不等於完整採信規則已集中。</td><td>保留 PR #7 的分工，不重做。</td></tr>
+      <tr><td>抽離選量表單同步</td><td><span class="status">暫緩</span><br>責任仍在購買頁，但抽離收益尚不足。</td><td>先保留現況；未來維護前再補組合情境與另買預填政策的證據。</td></tr>
+      <tr><td>瀏覽器 E2E 延後</td><td><span class="status">背景已過時</span><br>現在已有永久 Chromium 工程。</td><td>不再列為待建立。</td></tr>
+      <tr><td>合併門市與買方驗證器</td><td><span class="status">不採用</span><br>門市有效保留與首次受理歷史表達不同事實。</td><td>不為共用而硬合併模型。</td></tr>
+    </tbody>
+  </table></div>
+  <p class="caption">評級依據是呼叫者必須理解多少規則、變更能否集中，以及 interface 是否更容易使用。沒有用檔案長短、抽象數量或虛構分數判定 depth。</p>
+</section>
+
+<section id="baseline" aria-labelledby="baseline-title">
+  <h2 id="baseline-title">評估基準與界線</h2>
+  <ul class="reading">
+    <li>原離線報告名為 <code>architecture-review-20261203-135336-offline.html</code>，內容標示日期 2026-12-03、基準 <code>a0fc3a1</code>。本頁保留對其兩項建議的追蹤，不重建或冒充原始報告。</li>
+    <li>本次讀碼基準為 main <code>0403ddd4f4c13741f176c617e7f78aa65ffe0d59</code>，即 PR #8 合併結果。程式引用相對於 repository 根目錄，行號固定於該提交。</li>
+    <li>Git 差異確認 <code>frontend/src/app/purchase/</code> 與 PR #7 最終 <code>744d7a2</code> 相同。PR #8 加入門市唯讀畫面與根導覽，沒有再改購買 feature 的 implementation；兩個畫面不等於已有兩個購買表單使用者。</li>
+    <li>原評估只讀碼、比對歷史與閱讀測試，未修改應用、測試、套件、migration 或 Git 提交，也未操作 DB。此次只將本機重評估文件整理成專案內離線 HTML，不增加應用行為。</li>
+    <li>業務功能依學習步調暫停。評估不是供應回報、認領、取消／釋放或正式認證的規格，更不自動核准重構。</li>
+  </ul>
+  <p class="notice"><strong>不能把日期當成檔案歷史。</strong> 能確定的是原報告依據的程式已變動；沒有原檔歷史副本或雜湊，不能斷言 HTML 本身從未修改。本頁不覆寫舊結論，也不把歷史報告改日期後當作重新驗證。</p>
+</section>
+
+<section id="receipt" aria-labelledby="receipt-title">
+  <div class="decision"><p class="eyebrow">候選一 · 純計算、沒有 I/O</p><h2 id="receipt-title">首次受理結果的可信判斷</h2><p><strong>核心建議仍未實作，但現在不是必須修正的已知 bug。</strong> 三個正式呼叫點都有必要檢查；可改善的是組合規則的 locality。</p></div>
+  <article>
+    <h3>現在有哪些檢查？</h3>
+    <p><code>isReceipt(value)</code> 驗未知內容是否為可用的首次結果，包括完整受理或整項排除、名稱／單價／觀察值及必要欄位；它也先驗 request 共用欄位及商品唯一性。<code>receiptMatches(receipt, request)</code> 再驗商品、件數及同意價能否對上原要求，不依賴陣列排列。</p>
+    <div class="evidence"><p><a href="../../frontend/src/app/purchase/models/purchase-types.ts"><code>purchase-types.ts:125–148</code></a>：形狀與受理／排除欄位。</p><p><a href="../../frontend/src/app/purchase/models/purchase-types.ts"><code>purchase-types.ts:151–155</code></a>：對照原要求；參數應先是已辨識的 receipt，不直接接受未知 JSON。</p></div>
+    <p>「這是一份合法形狀的結果」和「這是我的這次購買結果」不是同一件事。</p>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="receipt 三個正式組合點"><table class="wide-table"><thead><tr><th scope="col">呼叫點</th><th scope="col">必要組合</th><th scope="col">證據</th></tr></thead><tbody>
+      <tr><td>POST 回應</td><td>辨識 receipt，再比對原要求。</td><td><a href="../../frontend/src/app/purchase/services/purchase-api.ts"><code>purchase-api.ts:30–33</code></a></td></tr>
+      <tr><td>已知紀錄 GET</td><td>辨識 receipt、核對已知 ID、比對原要求。</td><td><a href="../../frontend/src/app/purchase/services/purchase-api.ts"><code>purchase-api.ts:37–39</code></a></td></tr>
+      <tr><td>sessionStorage 還原</td><td>驗儲存外層與原意圖，再辨識 receipt、比對保存的原要求。</td><td><a href="../../frontend/src/app/purchase/services/intent-storage.ts"><code>intent-storage.ts:78–88</code></a></td></tr>
+    </tbody></table></div>
+    <p>讀到的三處都沒有漏掉上述必要組合。現在是規則分散後可能不同步的維護問題，沒有重現錯的結果被採用。儲存還原也沒有獨立於 receipt 之外的已知紀錄 ID，不能要求它憑空補上 GET 的比對；三處不能忽略已知條件差異而硬套同一組參數。</p>
+  </article>
+  <article>
+    <h3>相關整理已完成，核心仍不同</h3>
+    <ul class="reading">
+      <li>PR #7 已將 request／receipt 行辨識拆成具名函式，重用 request 欄位檢查（<code>purchase-types.ts:90–155</code>）。</li>
+      <li><code>isIntent</code> 集中完整原意圖形狀（同檔 <code>:103–108</code>），storage 不必自行重寫 key／context／request／names 的組合。</li>
+      <li><code>PurchaseApi.readResponse</code> 共用解碼呼叫、15 秒期限與失敗轉換（<code>purchase-api.ts:42–55</code>）。</li>
+      <li><a href="../../frontend/src/app/purchase/pages/purchase-presentation.ts"><code>purchase-presentation.ts</code></a> 擁有純文案／金額呈現，不混進送單或恢復。</li>
+    </ul>
+    <p><code>readResponse</code> 仍接收各端點組合的辨識函式。共用 HTTP 機械處理沒有收走「形狀＋原要求＋適用 ID」的完整採信規則，不能因為有 helper 就標核心建議完成。</p>
+  </article>
+  <article>
+    <h3>測試有什麼證據，還缺什麼？</h3>
+    <ul class="reading">
+      <li><a href="../../frontend/src/app/purchase/models/purchase-types.spec.ts"><code>purchase-types.spec.ts:42–73</code></a>：完整受理、固定快照、異價觀察值、未知排除碼、合法重排與不同價格／項目數。</li>
+      <li><a href="../../frontend/src/app/purchase/services/purchase-api.spec.ts"><code>purchase-api.spec.ts:21–79</code></a>：未知碼、錯商品、部分受理、錯受理價、錯 GET ID、非契約錯誤與逾時。</li>
+      <li><a href="../../frontend/src/app/purchase/services/intent-storage.spec.ts"><code>intent-storage.spec.ts:29–78</code></a>：來源／版本／outcome、損毀 JSON、原意圖結構不符及儲存失敗保全。</li>
+      <li><a href="../../frontend/src/app/purchase/services/purchase-flow.spec.ts"><code>purchase-flow.spec.ts:211–223</code></a>：還原已知 receipt、環境不同，不自動送單或查詢原紀錄。</li>
+    </ul>
+    <p class="notice"><strong>缺口：</strong>外層來源／版本與原意圖都合法，保存的 receipt 形狀也合法，卻對不上原要求時，<code>IntentStorage.read()</code> 應回 <code>blocked</code> 且保留資料。現有 storage 測試沒有直接驗這個負向案例；Flow 的有效還原不能代替它。這是缺少測試證據，沒有證明目前實作會接受錯配。</p>
+  </article>
+  <article>
+    <h3>何時才值得集中？</h3>
+    <p>若未來整理，讓一個小 interface 擁有「未知結果能否對應原要求及適用已知 ID」，可以減少呼叫者記住檢查順序的負擔。收益是規則集中，不是增加 class、檔案或參數。</p>
+    <p>目前三個正式組合短且一致，沒有足夠證據要求立即重構。保留為可逆的小型維護候選；先由外部行為測試固定未知資料、重排、錯商品／量／價與已知 ID，再判斷調整是否值得。</p>
+    <p>不建立 validator registry、通用 decoder、Repository、策略或額外 adapter；不把 HTTP 與 storage 當作必須互換的同一介面。未知排除碼仍可安全視為排除，原同意內容不改、不自動 POST 或重試；storage 保留來源／版本／存取失敗，HTTP 保留狀態與期限的責任。</p>
+  </article>
+  <article>
+    <h3>新門市畫面與測試工具不是同一個問題</h3>
+    <p>門市待揀是目前仍有效保留的受理行，可能只有原要求的一部分，另有 <code>reservedQuantity</code>；買方 receipt 是首次結果，必須保留原排除。兩者不能為共用驗證而合成一個模型。</p>
+    <p><a href="../../frontend/src/app/store-picking/services/store-picking-api.ts"><code>store-picking-api.ts:18–36</code></a> 的 page／size／detail ID 比對屬於自己的查詢承諾，不是第四個買方 receipt 呼叫點。</p>
+    <p><a href="../../frontend/integration/run.mjs"><code>integration/run.mjs:133–143</code></a> 與 <a href="../../frontend/e2e/network/purchase-traffic.ts"><code>purchase-traffic.ts:111–121</code></a> 也組合 receipt 與原要求比對，未來變更純函式要盤點它們；這不是新業務需求。<a href="../../frontend/e2e/api/purchase-api.ts"><code>e2e/api/purchase-api.ts:17–23</code></a> 先辨識結果，完整案例再對照預期 receipt，不能只因 helper 沒有原要求參數就說整個 E2E 沒比對。</p>
+  </article>
+</section>
+
+<section id="form" aria-labelledby="form-title">
+  <div class="decision"><p class="eyebrow">候選二 · 同步與畫面生命週期</p><h2 id="form-title">選量表單的狀態歸屬</h2><p><strong>同步責任仍在購買頁，現在暫緩抽離。</strong> 先固定互動政策與可觀察行為，不能只把幾個 helper 搬走就認為已藏起同步知識。</p></div>
+  <article>
+    <h3>哪些責任還在購買頁？</h3>
+    <ul class="reading">
+      <li><a href="../../frontend/src/app/purchase/pages/purchase-page.ts"><code>purchase-page.ts:34–49</code></a>：FormArray／FormGroup、formVersion、displayedProducts、formScope。</li>
+      <li>同檔 <code>:68–79</code>：表單變動通知，editing 時商品集合／scope 改變便重建。</li>
+      <li>同檔 <code>:82–103</code>：選取後啟停件數，依商品與相同 index 的控制項取出選量。</li>
+      <li>同檔 <code>:138–155</code>：重建欄位與目前可用量上限。</li>
+    </ul>
+    <p>純呈現抽離減少了文案／金額的閱讀負擔，但沒有收走同步。核心建議尚未實作，也不能因仍在頁面就直接判定有錯。<a href="../../frontend/src/app/purchase/services/purchase-flow.ts"><code>PurchaseFlow.confirm:111–139</code></a> 仍核狀態、商品、重複項、件數及可用量，再凍結同意內容；表單即時提示與確認入口保護目的不同，不能為去重刪掉其中一道。</p>
+  </article>
+  <article>
+    <h3>replaceForm 現在怎麼處理新舊資料？</h3>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="表單更新行為"><table class="wide-table"><caption>以下由 implementation 讀得；本次沒有在瀏覽器重現。</caption><thead><tr><th scope="col">情況</th><th scope="col">現在的處理</th></tr></thead><tbody>
+      <tr><td>首次載入／scope 字串不同</td><td>不取舊選量；有庫存商品未勾選、件數1，缺貨商品選取／件數停用。</td></tr>
+      <tr><td>同 scope 商品重排</td><td>先按舊商品 ID 建 Map，再按新商品順序建欄位；不是把舊 index 件數直接搬到新 index。</td></tr>
+      <tr><td>同 scope 商品移除</td><td>新清單不存在的商品不再建欄位。</td></tr>
+      <tr><td>可用量降為0</td><td>取消勾選並停用，不沿用件數。</td></tr>
+      <tr><td>仍有庫存，但低於原輸入</td><td>保留輸入、換新 max validator，不默默縮量；提示仍受 dirty／touched／submittedForm 控制。</td></tr>
+    </tbody></table></div>
+    <p>保留超量輸入不等於能送出：<code>review()</code> 先擋無效表單，<code>confirm()</code> 再核最新可用量。但更新後何時提示、移除商品是否通知、另買是否保留勾選，仍要先固定互動政策；移動檔案不會自動產生答案。</p>
+  </article>
+  <article>
+    <h3>目前畫面能走到這些情境嗎？</h3>
+    <ol class="reading">
+      <li><strong>正在 editing 的手動刷新：</strong><a href="../../frontend/src/app/purchase/pages/purchase-page.html"><code>purchase-page.html:36–95</code></a> 沒有讀價／刷新按鈕，錯誤時提示重整網頁。公開方法 <code>loadProducts()</code> 不代表畫面有相同操作。</li>
+      <li><strong>已知結果後另買：</strong><a href="../../frontend/src/app/purchase/services/purchase-flow.ts"><code>startAnother:201–221</code></a> 確實重新 GET、核同 context，再清保存的原意圖並回 editing；同一頁面的 replaceForm 因此會處理新商品清單。同 scope 變動不是完全無法到達的假設。</li>
+    </ol>
+    <p>同一頁完成購買再另買時，舊 formScope／表單仍在，程式嘗試依商品 ID 延續選量；先 reload 還原已知結果，表單尚未在 editing 建立，之後另買則可能從未勾選開始。這是讀路徑推得、未在本輪實跑的差異。文件只承諾返回選擇與不自動 POST，沒有明定一定清空或沿用，不能直接定成資料遺失／重複購買 bug。</p>
+    <p>另有 interface 一致性觀察：頁面用大小寫敏感的 scope 字串判定（<code>purchase-page.ts:75,138–140</code>），Flow 的 context 比較含 buyerId 且忽略 UUID 大小寫（<code>purchase-flow.ts:271–273</code>）。目前固定買方與 scope 不會隨一般請求任意切換，本輪未證明可重現錯誤；若未來開更多切換，先測而不是現在擴功能。</p>
+  </article>
+  <article>
+    <h3>現有測試及仍缺的組合</h3>
+    <ul class="reading">
+      <li><a href="../../frontend/src/app/purchase/pages/purchase-page.spec.ts"><code>purchase-page.spec.ts:31–51</code></a>：真表單到確認／送單，核 ID、件數、同意價。</li>
+      <li>同檔 <code>:77–90</code>：確認後資料更新不重算同意總計；<code>:92–125</code>：初始量的即時超量／缺貨保護。</li>
+      <li>同檔 <code>:127–143</code>：不同 scope 的明確新測試重建未選取表單。</li>
+      <li><a href="../../frontend/src/app/purchase/services/purchase-flow.spec.ts"><code>purchase-flow.spec.ts:226–288</code></a>：另買 fresh GET、等待／重按／失敗／換 scope 保原意圖，不因此 POST。</li>
+      <li><a href="../../frontend/src/app/app.spec.ts"><code>app.spec.ts:61–110</code></a>：門市導覽保留同一購買頁的 editing／confirming／uncertain、表單與儲存。</li>
+    </ul>
+    <p class="notice"><strong>仍缺直接畫面驗證：</strong>同 scope 重排／移除／降低可用量後，欄位、選量與下一次確認內容是否一致；同頁另買與 reload 後另買的預填政策是否一致。既有 max validator／新 scope 測試不能代替這些組合。這是覆蓋與政策缺口，尚未證明表單錯位、危險送單，也沒有本輪已修正證據。</p>
+  </article>
+  <article>
+    <h3>抽離收益目前不足</h3>
+    <p>新的 module 若真正擁有商品／控制項對應、scope 更新、欄位啟停和取值，確可減少頁面要懂的同步知識。但現在只有一個表單使用者，規則集中在同檔；只移走 replaceForm，頁面與 template 仍共同理解 rows／順序／生命週期，新增檔案反而增加學習路徑。</p>
+    <p><strong>目前先維持穩定。</strong> 使用者決定維護、規則增加、出現第二個表單使用者，或具體情境重現錯誤時，再固定行為／預填政策並判斷 interface。不預造全域 store、通用表單管理器或資料來源 adapter。</p>
+  </article>
+</section>
+
+<section id="context" aria-labelledby="context-title">
+  <h2 id="context-title">哪些背景已不再適用？</h2>
+  <ul class="reading">
+    <li><strong>E2E 已存在：</strong>原報告延後瀏覽器工程是歷史背景。現在 <a href="../../frontend/e2e/purchase.spec.ts"><code>purchase.spec.ts</code></a> 保留兩條購買情境，<a href="../../frontend/e2e/store-picking.spec.ts"><code>store-picking.spec.ts</code></a> 增一條跨畫面情境；<a href="../../frontend/package.json"><code>package.json:18–20</code></a> 有獨立型別檢查與建置後測試入口。</li>
+    <li><strong>兩畫面不等於兩個購買表單：</strong><a href="../../frontend/src/app/app.html"><code>app.html:10–16</code></a> 保留原購買頁，app.spec 驗實例／表單／原意圖。這不構成把購買 Flow 全域化的理由。</li>
+    <li><strong>原保留理由沒有被推翻：</strong>Purchasing 交易／鎖序、PurchaseFlow 保存後送單、IntentStorage 失敗保全、本機資料保護。本次沒有新需求或證據推翻它們，也沒有重新完整審計後端或安全，不宣稱沒有任何缺陷。</li>
+  </ul>
+</section>
+
+<section id="verification" aria-labelledby="verification-title">
+  <h2 id="verification-title">執行與驗證限制</h2>
+  <p>原重評估採讀碼、定點搜尋及唯讀 Git 查詢固定證據：</p>
+  <ul class="reading">
+    <li><code>git status --short --branch --untracked-files=all</code>、<code>git rev-parse HEAD</code> 確定基準。</li>
+    <li><code>git diff a0fc3a1 0403ddd -- &lt;相關購買檔案&gt;</code> 比對提出建議後真正改變的責任。</li>
+    <li><code>git diff --exit-code 744d7a2 0403ddd -- frontend/src/app/purchase</code> 為空，確認 PR #8 未再改購買 feature。</li>
+    <li>閱讀正式呼叫點、辨識函式、API／storage／Flow／畫面測試及門市模型用途。</li>
+  </ul>
+  <p><strong>未安裝、build、執行應用測試、瀏覽器或 hosted CI。</strong> 先前里程碑的 33／161／3 等測試數不是本次重評估的執行結果。此次 HTML 僅核對轉入內容、頁面／檔案連結與離線呈現，不因此宣稱重新驗證應用行為。</p>
+  <p class="caption">來源為原本的 <code>pxgo-architecture-reassessment-20261210.md</code>。已移除個人絕對路徑，將只留本機的舊說明更新為專案內正式文件；評估日期、基準、判定、證據與限制均保留。原 MD 不覆寫／刪除；舊 12/03 HTML 在此次整理時已無法於先前位置讀取，因此未複製或重造。</p>
+</section>
+
+<section id="next" aria-labelledby="next-title">
+  <h2 id="next-title">接下來怎麼使用這份結論</h2>
+  <p>提出改善不代表現在必須實作。先維持已合併版本穩定，讓學習對照不要持續移動。未來希望維護或學習式改動，再從一個明確行為開始，先核測試，再決定是否調整 interface。</p>
+  <p>新供應回報、認領、取消等業務功能保持暫停；舊鎖定空目錄不屬於本次範圍，未重試清理。</p>
+  <p><a href="../learning/angular-frontend.md">回到 Angular 前端教材</a> · <a href="../../README.md">專案首頁</a> · <a href="../../GLOSSARY.md">領域詞彙</a></p>
+</section>
+<footer><p>此頁無腳本、無外部字型／CDN、無資料提交。可直接用瀏覽器離線開啟；程式連結以 repository 內相對路徑保存。</p><p>這是依 module／interface／implementation／depth／seam 的觀點重新核對的專案架構文件，不是 HTTP 規格或另開業務功能的授權。</p></footer>
+</main>
+</body>
+</html>
