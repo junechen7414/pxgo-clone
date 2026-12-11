@@ -4,6 +4,8 @@ Angular **22.3.0**、TypeScript **6.0.3**、Angular CLI，接真後端的購買�
 
 **只供本機合成資料；固定買方不是登入，受理不是供應保證。** 沒有取消、釋放、自動到期或完整訂單功能。
 
+要學概念而非只查操作，先讀 [Angular 前端教材](../docs/learning/angular-frontend.md)：第 6 節用 Spring Bean 銜接物件實例與 provider 範圍，第 7 節從 HTTP 訂閱走到結果與畫面，第 8 節再補 input／effect。以下 README 是架構與操作地圖，不取代教材。
+
 ## 架構與閱讀順序
 
 先按 `purchase`／`store-picking` 功能集中，再依責任分類；不是照抄後端 Controller／Service／Repository，也不是 Angular 強制的三層框架。

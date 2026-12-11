@@ -16,6 +16,10 @@
 
 **僅限本機假資料，沒有真正認證，不得直接公開部署或放真實使用者資料。** 門市目前只能讀取，尚無認領、人工供應回報、取消／釋放或自動到期；送單成功不保證供應，也不是可營運 MVP。
 
+## 前端學習
+
+[Angular 前端教材](docs/learning/angular-frontend.md)從畫面與資料接法開始，以 Spring DI／Bean 的概念銜接 Angular 物件範圍，再從 HTTP 訂閱理解結果、signal 與畫面更新。這是可連續閱讀的教材；操作與測試地圖仍見 frontend README，不需要逐節在對話中回覆。
+
 ## 開工交接
 
 從 [交接入口](docs/new-requirements-handout/README.md) 開始，依序閱讀產品需求與工程起跑手冊。Module 地圖只在追溯來源設計時查閱。交接是當時的規劃快照；本次經討論精簡的起跑範圍與實測狀態以後端 README／驗證紀錄為準。
