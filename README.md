@@ -18,7 +18,7 @@
 
 ## 前端學習
 
-目前先從 **plain JavaScript 商品查詢**重新建立可掌握的流程：[起步目錄與啟動方式](frontend-plain/README.md)、[完整分步教材](docs/learning/plain-javascript-products.md)。現階段只有 HTML／CSS 起點與尚未接線的 `app.js`，**查詢功能留給使用者依教材實作**；不直接交付另一套 AI 完成的應用。
+**Plain JavaScript 商品查詢第一站已完成並告一段落**：[執行方式與驗證範圍](frontend-plain/README.md)、[完整分步教材](docs/learning/plain-javascript-products.md)。使用者已試跑正常查詢、複習 document／DOM 原理，再由 AI 補齊已確認的等待與負向行為；18項記憶體 DOM／fetch 檢查通過，不冒稱全情境瀏覽器驗收。保留這個小範圍，不繼續追加功能；教材供對照複習，不要求全部親手默寫。
 
 舊 Angular `frontend/` 與 [Angular 教材](docs/learning/angular-frontend.md)保留作參考，不需先讀懂才能開始新練習。未來若決定建立新版 Angular，再調整目錄名稱；現在不改名、不刪除。新增業務功能繼續暫停。
 
