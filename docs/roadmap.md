@@ -21,8 +21,9 @@
 | 已合併此切片 | H2 Console 本輪連線預填 | #52／#53：PR #5 head `0c96097` 的28／47 tests與CI通過；使用者合併為 `f0846bb`，main Backend `47073094756`／Frontend `47073094700` 亦成功。詳見[工具驗證](purchase-submission-verification.md#2026-12-03h2-console-本輪連線預填) |
 | 已合併並收尾 | 固定收尾流程 | PR #6 head `688b0e1` 已由使用者合併為 `fcef8b9`；純文件CI不適用，本機main同步、文件worktree／分支正常退休。小改或純文件可直接main，較大工作走分支／PR |
 | 已合併並收尾 | 前端品質與可重現E2E | PR #7 最終 head `744d7a2` 的91／2 tests及 push／PR CI均已驗；2026-12-08使用者合併為 `c28226a`，main Frontend CI `48049037873` 成功，Backend path filters不適用。browser-e2e工作區／分支正常退休 |
-| 本機已驗，PR審查／試跑中 | 門市唯讀待揀清單與明細 | #64～#67：[PR #8](https://github.com/junechen7414/pxgo-clone/pull/8)，讀既有有效保留、跨測試買方與固定受理快照，不新增表或供應／庫存寫入。本機後端33／Angular161／Chromium3項、JAR／Javadoc／strict build／真HTTP及桌面手機已驗；每個新head CI與下載報告核對集中記PR Evidence，見[待揀驗證](store-picking-verification.md) |
-| 待重新評估 | 購買流程架構檢視 | #63：原離線報告基於 `a0fc3a1`，PR #7後程式與測試已有變動；重新核對首次結果可信判斷與選量表單責任，不直接按舊報告重構或宣稱建議已全部完成 |
+| 已合併並收尾 | 門市唯讀待揀清單與明細 | #64～#68：使用者已合併[PR #8](https://github.com/junechen7414/pxgo-clone/pull/8)為 `0403ddd` 並刪遠端分支；main Backend `48490942531`／Frontend `48490942592` success，下載核33／161／3項全過。本機main同步，對應worktree／分支已退休；仍只有唯讀待揀，見[驗證](store-picking-verification.md) |
+| 唯讀重評估完成 | 購買流程架構檢視 | #63／#70：[離線HTML](architecture/purchase-reassessment.html)已保存結論與證據；receipt辨識集中仍為小型維護候選、選量表單抽離暫緩，不直接重構 |
+| 起步環境已驗，待自行實作 | Plain JavaScript 商品查詢 | #71共識已確認，#72只準備[起點](../frontend-plain/README.md)與[教材](learning/plain-javascript-products.md)。HTML／CSS加尚未接線的JS；同源供檔與API已隔離驗證，查詢程式由使用者寫，不把環境成功當完成功能或學會 |
 
 ## Compact 後從這裡接續
 
@@ -36,7 +37,9 @@ Angular 功能 `b356253`、CI／規範 `18df911`、前端分類／導讀 `4eb28c
 
 **#52／#53已合併驗證**：[PR #5](https://github.com/junechen7414/pxgo-clone/pull/5) head `0c96097` 的Backend `47070242012`／Frontend `47070242304` 下載XML確認28／47 tests零失敗／錯誤／略過，使用者合併為 `f0846bb1a4f30a8770f17a8b802b40134d68e74c`，main兩份CI亦成功。本機main已同步；完成工作的Git登記／分支依授權收尾，Windows鎖定空目錄明列#48，不強刪。
 
-**PR #7與#58～#62已完成並退休**：最終 `744d7a2` 的 push `47993697207`／PR `47993703245` 皆success，下載XML確認91項Angular／2項Chromium全過；合併為 `c28226a` 後main Frontend亦成功。不要再使用已刪除的browser-e2e路徑。**目前在新 `.claude/worktrees/store-picking-readonly/`／`worktree-store-picking-readonly` 交付#64～#67門市唯讀切片**；本機33／161／3與真HTTP／桌面手機已驗，PR #8已建立；初版push／PR的兩份CI成功，後續修正仍重新核最新head，精確run及下載報告結果記PR Evidence，不把PR #7或前一個head的綠燈當本輪證據。#63報告重新評估獨立保留，#48舊鎖空殼不阻擋、不強制處理。
+**PR #7與#58～#62已完成並退休**：最終 `744d7a2` 的 push `47993697207`／PR `47993703245` 皆success，下載XML確認91項Angular／2項Chromium全過；合併為 `c28226a` 後main Frontend亦成功。**PR #8也已由使用者合併為 `0403ddd` 並完成#68本機收尾**，不要再使用已刪除的browser-e2e／store-picking-readonly路徑。
+
+**目前優先讓使用者跟上學習，不再新增業務功能。** #71重新確認第一站為plainJavaScript商品查詢；#72只準備 `frontend-plain/` 起點、啟動方式與 `docs/learning/` 教材。接著由使用者主寫事件→GET→DOM顯示，助理先解釋並只代寫明確委派的小段；不自動把舊版全部功能搬回。舊 `frontend/` 暫留，若日後建立新版Angular才改legacy名稱，不預先搬移。#63評估已完成且不自動轉實作，#48舊鎖空殼不阻擋、不強制處理。
 
 指定Swagger key與currency的隔離真瀏覽器／同JVM Console對應已驗；未重現使用者先前現場差異，原因仍未確定，不宣稱已修正該現場問題，詳見 [Angular驗證](angular-verification.md)。
 
@@ -48,11 +51,11 @@ PR #2階段的後端商品讀取與scope曾以24測試／Javadoc／JAR、Angular
 
 #43已在PR #2合併後開始：直接將local-dev預設改為每次後端啟動一個新的H2 file，保留舊資料不清除；明確指定URL仍代表沿用該檔。**不新增local-demo、不新增demo布林或其他模式context欄位**。商品只新增必要availableQuantity，缺貨主動標示／停用、數量上限與就地提示；既有scope不同時由使用者明確開始新一輪，不自動POST或換key。Swagger提供一般購買／刻意超量異價等具名範例，保留後端逐項排除的測試入口。本機已實測999999在blur前立即提示、零庫存主動停用、重啟新資料檔／零購買、舊檔6筆要求與42件保留仍在，以及原意圖在可用量0重播。另買先fresh GET核對scope，包含頁面不重整而後端重啟的回歸；只有明確新測試才清舊分頁紀錄，沒有自動POST。測試程序均正常退出0；當時repo可重現E2E尚未完成，後續已由PR #7補齊，不能將歷史狀態當目前待辦。
 
-#41／#52已隨PR #4／#5合併，#54／#55流程文件已隨PR #6合併收尾。PR #7的全前端重構、具名POM／selector順序、IDE與建置入口、重複Arrange整理及測試地圖亦已合併收尾，改／保留理由與證據見[Angular驗證](angular-verification.md#2026-12-08整體前端品質與-e2e-重構)。下一業務切片僅唯讀待揀；供應回報粒度、成功後庫存去向、門市取消／操作者與認領政策另以具體情境決定，不藉此預造Order或通用工作流。不得擅自清未保存內容或強制處理其他程序占用目錄。
+#41／#52已隨PR #4／#5合併，#54／#55流程文件已隨PR #6合併收尾。PR #7的全前端重構、具名POM／selector順序、IDE與建置入口、重複Arrange整理及測試地圖亦已合併收尾，改／保留理由與證據見[Angular驗證](angular-verification.md#2026-12-08整體前端品質與-e2e-重構)。唯讀待揀亦已隨PR #8合併；目前新增業務暫停。供應回報粒度、成功後庫存去向、門市取消／操作者與認領政策另以具體情境決定，不藉此預造Order或通用工作流。不得擅自清未保存內容或強制處理其他程序占用目錄。
 
 ## 不變的界線
 
-- 新任務以PR #7合併提交 `c28226a` 的main為基準，必要 `.env`／IDE設定只留本機ignored；PR #1～#7已合併遠端工作分支均已不存在。Flyway、文件與browser-e2e工作區正常退休；舊 `bootstrap-backend` 及Console內容／Git登記已移除但空殼仍列#48，不反覆重試或強刪／強殺。當前新門市工作區在使用者試跑合併前保留。
+- 本輪學習工作以PR #8合併提交 `0403ddd` 為基準，必要 `.env`／IDE設定只留本機ignored。已合併的Flyway、文件、browser-e2e與store-picking工作區正常退休；舊 `bootstrap-backend` 及Console內容／Git登記已移除但空殼仍列#48，不反覆重試或強刪／強殺。尚未交付／合併的學習工作區保持，不擅自清理使用者練習。
 - 2026-11-30使用者已親自合併 PR #1，並核准 Angular 計畫；本階段新增 API／前端仍需實際測試與人工試跑，不擅自再合併 main 或把本次合併授權當未來無限 git 授權。
 - 尚未提交的內容需保留worktree；持久化資料不納入git。
 - 僅本機合成資料；固定開發買方不是正式認證。不要公開部署或使用真實使用者資料。

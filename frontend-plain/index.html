@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>商品查詢練習</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>商品查詢</h1>
+    <p>學習起點：按鈕尚未接上 JavaScript，現在按下不會查詢。</p>
+
+    <button id="load-products" type="button">載入商品</button>
+    <p id="status-message" role="status">尚未載入商品</p>
+
+    <table id="products-table" hidden>
+      <caption>本次查詢結果</caption>
+      <thead>
+        <tr>
+          <th scope="col">商品名稱</th>
+          <th scope="col">單價</th>
+          <th scope="col">可用量</th>
+        </tr>
+      </thead>
+      <tbody id="product-rows"></tbody>
+    </table>
+  </main>
+</body>
+</html>

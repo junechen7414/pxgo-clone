@@ -1,5 +1,7 @@
 # 讀懂本專案的 Angular 前端
 
+目前的新學習起點是 [plain JavaScript 商品查詢](plain-javascript-products.md)，不必先理解本教材。本文件保留為既有 Angular 版本的閱讀參考，不是新版必須沿用的設計。
+
 這是可以自行連續閱讀的教材，固定維護於 `docs/learning/angular-frontend.md`，與程式一起版控；不是 HTTP 規格或新增功能計畫。閱讀不必逐節回覆，也不要求先回答架構問題。
 
 內容對照功能提交 `0aadfc5`，已合併至 `0403ddd`；2026-12-11 修訂第 6～8 節的概念順序。下文的 `frontend/...`、`docs/...` 都相對於你開啟的 **repository 根目錄**，不依賴特定電腦或 worktree 路徑。行號只是輔助，查找以檔名、類別及方法名為準。
