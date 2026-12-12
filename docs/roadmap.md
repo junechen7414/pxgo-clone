@@ -23,7 +23,8 @@
 | 已合併並收尾 | 前端品質與可重現E2E | PR #7 最終 head `744d7a2` 的91／2 tests及 push／PR CI均已驗；2026-12-08使用者合併為 `c28226a`，main Frontend CI `48049037873` 成功，Backend path filters不適用。browser-e2e工作區／分支正常退休 |
 | 已合併並收尾 | 門市唯讀待揀清單與明細 | #64～#68：使用者已合併[PR #8](https://github.com/junechen7414/pxgo-clone/pull/8)為 `0403ddd` 並刪遠端分支；main Backend `48490942531`／Frontend `48490942592` success，下載核33／161／3項全過。本機main同步，對應worktree／分支已退休；仍只有唯讀待揀，見[驗證](store-picking-verification.md) |
 | 唯讀重評估完成 | 購買流程架構檢視 | #63／#70：[離線HTML](architecture/purchase-reassessment.html)已保存結論與證據；receipt辨識集中仍為小型維護候選、選量表單抽離暫緩，不直接重構 |
-| 第一站完成並告一段落 | Plain JavaScript 商品查詢 | #71～#75：[執行方式與驗證界線](../frontend-plain/README.md)、[教材](learning/plain-javascript-products.md)。正常查詢由使用者試跑，理解DOM原理後由AI補齊既定等待／負向行為；18項記憶體DOM／fetch檢查通過，非完整瀏覽器驗收。不加新功能、不要求全手寫，後續方向另行確認 |
+| 第一站完成並告一段落 | Plain JavaScript 商品查詢 | #71～#75：[執行方式與驗證界線](../frontend-plain/README.md)、[教材](learning/plain-javascript-products.md)。正常查詢由使用者試跑，理解DOM原理後由AI補齊既定等待／負向行為；18項記憶體DOM／fetch檢查通過，非完整瀏覽器驗收。不加新功能、不要求全手寫 |
+| 起步教材已準備，環境未建立 | Angular 最小商品查詢 | #76：[完整起步文件](learning/angular-products.md)對照同等查詢範圍，先用fetch，只引入component／signal／template。舊frontend仍保留，新版改名／生成／安裝／編譯／啟動尚未執行；文件不是新環境已驗證或完整實作的證據 |
 
 ## Compact 後從這裡接續
 
@@ -39,7 +40,7 @@ Angular 功能 `b356253`、CI／規範 `18df911`、前端分類／導讀 `4eb28c
 
 **PR #7與#58～#62已完成並退休**：最終 `744d7a2` 的 push `47993697207`／PR `47993703245` 皆success，下載XML確認91項Angular／2項Chromium全過；合併為 `c28226a` 後main Frontend亦成功。**PR #8也已由使用者合併為 `0403ddd` 並完成#68本機收尾**，不要再使用已刪除的browser-e2e／store-picking-readonly路徑。
 
-**目前優先讓使用者跟上學習，不再新增業務功能。** `frontend-plain/` 商品查詢第一站已告一段落：使用者正常試跑、複習事件／fetch／DOM，再由AI補齊已確認的實作細節與負向行為；不以全手寫驗收，也不自動搬回舊功能或擴充plainJS。教材保留作複習，原理與範圍先達成共識，實作可用AI協助。舊 `frontend/` 暫留；若日後決定建立新版Angular，再討論同等最小查詢範圍與legacy命名，不在收尾時直接實作。#63評估已完成且不自動轉實作，#48舊鎖空殼不阻擋、不強制處理。
+**目前優先讓使用者跟上學習，不再新增業務功能。** `frontend-plain/` 商品查詢第一站已告一段落：使用者正常試跑、複習事件／fetch／DOM，再由AI補齊已確認的實作細節與負向行為；不以全手寫驗收，也不自動搬回舊功能或擴充plainJS。教材保留作複習，原理與範圍先達成共識，實作可用AI協助。舊 `frontend/` 暫留；#76已補Angular同等最小查詢的起步文件與未執行的環境準備步驟。真正開始新版時再安全改legacy名稱並生成空白專案，不拿舊版指令或CI冒充新起點，也不由教材自動開始實作。#63評估已完成且不自動轉實作，#48舊鎖空殼不阻擋、不強制處理。
 
 指定Swagger key與currency的隔離真瀏覽器／同JVM Console對應已驗；未重現使用者先前現場差異，原因仍未確定，不宣稱已修正該現場問題，詳見 [Angular驗證](angular-verification.md)。
 

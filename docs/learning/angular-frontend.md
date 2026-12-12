@@ -1,6 +1,6 @@
 # 讀懂本專案的 Angular 前端
 
-目前的新學習起點是 [plain JavaScript 商品查詢](plain-javascript-products.md)，不必先理解本教材。本文件保留為既有 Angular 版本的閱讀參考，不是新版必須沿用的設計。
+[Plain JavaScript 商品查詢](plain-javascript-products.md)第一站已完成；第二站的入口是 [Angular 最小商品查詢起步教材](angular-products.md)。不必先理解本文件才能開始。本文件保留為既有購買／門市 Angular 的閱讀參考，不是新版必須沿用的設計，也不取代空白專案的起步說明。
 
 這是可以自行連續閱讀的教材，固定維護於 `docs/learning/angular-frontend.md`，與程式一起版控；不是 HTTP 規格或新增功能計畫。閱讀不必逐節回覆，也不要求先回答架構問題。
 

@@ -20,7 +20,9 @@
 
 **Plain JavaScript 商品查詢第一站已完成並告一段落**：[執行方式與驗證範圍](frontend-plain/README.md)、[完整分步教材](docs/learning/plain-javascript-products.md)。使用者已試跑正常查詢、複習 document／DOM 原理，再由 AI 補齊已確認的等待與負向行為；18項記憶體 DOM／fetch 檢查通過，不冒稱全情境瀏覽器驗收。保留這個小範圍，不繼續追加功能；教材供對照複習，不要求全部親手默寫。
 
-舊 Angular `frontend/` 與 [Angular 教材](docs/learning/angular-frontend.md)保留作參考，不需先讀懂才能開始新練習。未來若決定建立新版 Angular，再調整目錄名稱；現在不改名、不刪除。新增業務功能繼續暫停。
+**第二站先讀 [Angular 最小商品查詢起步教材](docs/learning/angular-products.md)**：包含空白專案準備、檔案地圖、事件／signal／template 與 plain JS 的逐段對照，以及相同查詢範圍的連線與驗收。先保留 `fetch`，不一開始就加入 Flow、DI 階層或恢復機制。
+
+目前 `frontend/` 仍是舊 Angular，[舊版閱讀教材](docs/learning/angular-frontend.md)另留作參考。新版目錄改名、生成、安裝與啟動**尚未執行**；不要把原本 `frontend/` 的啟動指令當成新骨架。新增業務功能繼續暫停。
 
 ## 架構評估
 
