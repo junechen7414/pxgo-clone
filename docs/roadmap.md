@@ -24,7 +24,7 @@
 | 已合併並收尾 | 門市唯讀待揀清單與明細 | #64～#68：使用者已合併[PR #8](https://github.com/junechen7414/pxgo-clone/pull/8)為 `0403ddd` 並刪遠端分支；main Backend `48490942531`／Frontend `48490942592` success，下載核33／161／3項全過。本機main同步，對應worktree／分支已退休；仍只有唯讀待揀，見[驗證](store-picking-verification.md) |
 | 唯讀重評估完成 | 購買流程架構檢視 | #63／#70：[離線HTML](architecture/purchase-reassessment.html)已保存結論與證據；receipt辨識集中仍為小型維護候選、選量表單抽離暫緩，不直接重構 |
 | 第一站完成並告一段落 | Plain JavaScript 商品查詢 | #71～#75：[執行方式與驗證界線](../frontend-plain/README.md)、[教材](learning/plain-javascript-products.md)。正常查詢由使用者試跑，理解DOM原理後由AI補齊既定等待／負向行為；18項記憶體DOM／fetch檢查通過，非完整瀏覽器驗收。不加新功能、不要求全手寫 |
-| 起步環境已驗，查詢尚未接線 | Angular 最小商品查詢 | #76／#77：[新起點](../frontend/README.md)已生成、安裝並通過 strict build；自有埠／DB實跑 CLI serve 與代理 GET，獨立 Chromium 確認初始畫面、無自動查詢並正常關閉。舊應用／測試／lockfile 保存在 frontend-legacy，161項 Angular、舊 build、真 HTTP、3項 Chromium 通過；不新增 formatter／linter。從[教材](learning/angular-products.md)第3節開始，尚未實作查詢，無 hosted CI |
+| Fetch 查詢基準已驗，HttpClient 待比較 | Angular 最小商品查詢 | #76～#78：[新版](../frontend/README.md#建置與測試的界線)的 click／fetch／資料辨識／signal／template 已通過 strict build 與25項暫存瀏覽器檢查；補回遺漏的 message 提示綁定，不加新功能或套件。[教材第10節](learning/angular-products.md#10-現在可以比較-httpclient-了)已準備 HttpClient 最小替換，應用尚未套用。使用者已要求發布學習分支；遠端與 CI 核對精確 head，不合併 main |
 
 ## Compact 後從這裡接續
 
@@ -40,7 +40,7 @@ Angular 功能 `b356253`、CI／規範 `18df911`、前端分類／導讀 `4eb28c
 
 **PR #7與#58～#62已完成並退休**：最終 `744d7a2` 的 push `47993697207`／PR `47993703245` 皆success，下載XML確認91項Angular／2項Chromium全過；合併為 `c28226a` 後main Frontend亦成功。**PR #8也已由使用者合併為 `0403ddd` 並完成#68本機收尾**，不要再使用已刪除的browser-e2e／store-picking-readonly路徑。
 
-**目前優先讓使用者跟上學習，不再新增業務功能。** `frontend-plain/` 商品查詢第一站已告一段落：使用者正常試跑、複習事件／fetch／DOM，再由AI補齊已確認的實作細節與負向行為；不以全手寫驗收，也不自動搬回舊功能或擴充plainJS。教材保留作複習，原理與範圍先達成共識，實作可用AI協助。#76已補 Angular 同等最小查詢的教材；依使用者授權，#77已將舊版移至 `frontend-legacy/`，生成與安裝新 `frontend/`，接好 start／proxy，並完成 strict build 與自有埠／DB／瀏覽器的實跑驗證。新 App 只有初始提示與未接線按鈕，不拿舊案例當新版驗收，也不因設定環境就直接做完查詢。#63評估已完成且不自動轉實作，#48舊鎖空殼不阻擋、不強制處理。
+**目前優先讓使用者跟上學習，不再新增業務功能。** `frontend-plain/` 商品查詢第一站已告一段落：使用者正常試跑、複習事件／fetch／DOM，再由AI補齊已確認的實作細節與負向行為；不以全手寫驗收，也不自動搬回舊功能或擴充plainJS。教材保留作複習，原理與範圍先達成共識，實作可用AI協助。#76已補 Angular 同等最小查詢的教材；依使用者授權，#77已將舊版移至 `frontend-legacy/`，生成與安裝新 `frontend/`，接好 start／proxy，並完成 strict build 與自有埠／DB／瀏覽器的實跑驗證。之後使用者已接上最小 fetch 查詢；#78核對並補齊提示區，保存可比較的 fetch 基準及準備發布遠端學習分支。不拿舊案例當新版驗收，也不因查詢完成恢復新增業務功能。#63評估已完成且不自動轉實作，#48舊鎖空殼不阻擋、不強制處理。
 
 指定Swagger key與currency的隔離真瀏覽器／同JVM Console對應已驗；未重現使用者先前現場差異，原因仍未確定，不宣稱已修正該現場問題，詳見 [Angular驗證](angular-verification.md)。
 

@@ -1,6 +1,26 @@
 <main>
-  <h1>Angular 商品查詢起點</h1>
-  <p>新環境已建立。這顆按鈕尚未接線，商品查詢留待依教材逐步加入。</p>
-  <button type="button">載入商品</button>
+  <h1>Angular 商品查詢</h1>
+  <button type="button" [disabled]="loading()" (click)="loadProducts()">載入商品</button>
   <p role="status">{{ message() }}</p>
+  @if (products().length > 0) {
+  <table>
+    <caption>本次查詢結果</caption>
+    <thead>
+      <tr>
+        <th scope="col">商品名稱</th>
+        <th scope="col">單價</th>
+        <th scope="col">可用量</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (product of products(); track product.productId) {
+      <tr>
+        <td>{{ product.name }}</td>
+        <td>NT$ {{ product.unitPrice }}</td>
+        <td>{{ product.availableQuantity }} 件</td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  }
 </main>

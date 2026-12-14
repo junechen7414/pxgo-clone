@@ -4,19 +4,19 @@
 
 可以連續閱讀，不必每節在對話中回覆。理解原理後使用 AI 寫實作細節沒有問題；目標是讀得懂、能指出各段責任，不是閉卷默寫。
 
-## 0. 先分清楚：環境已準備，查詢還沒接線
+## 0. 目前進度：Angular 的 fetch 商品查詢
 
-**新的 `frontend/` 已建立並安裝相依，舊版已保存在 `frontend-legacy/`。不要再執行改名或 `ng new`。** 新起點目前只有標題、一顆未接線的按鈕與「尚未載入商品」提示；不是舊購買／門市畫面，也還沒實作商品查詢。
+**新的 `frontend/` 已接上手動商品查詢，舊版保存在 `frontend-legacy/`。不要再執行改名或 `ng new`。** 目前是按鈕 → 原生 fetch → 必要資料辨識 → signal → template；開頁不自動讀取，按一次才顯示商品或空清單／錯誤。下一個可比較的小步驟是 HttpClient，不是搬回舊購買／門市功能。
 
-| 現在的目錄／文件 | 是什麼 | 這一站怎麼使用 |
-| --- | --- | --- |
-| `frontend-plain/` | 已完成的純 JS 商品查詢 | 保持不動，拿來對照 |
-| `frontend/` | 新的最小 Angular 起點 | 接著編輯這裡的 App 與 template |
-| `frontend-legacy/` | 原購買、恢復、門市 Angular | 應用、測試與 lockfile 保留，不搬回新畫面 |
-| 本文件 | 最小 Angular 的啟動方式與概念對照 | 環境啟動後從第 3 節開始 |
-| [舊版 Angular 教材](angular-frontend.md) | 解釋舊版 Page／Flow／DI／恢復 | 先不需要讀完 |
+| 現在的目錄／文件                        | 是什麼                            | 這一站怎麼使用                           |
+| --------------------------------------- | --------------------------------- | ---------------------------------------- |
+| `frontend-plain/`                     | 已完成的純 JS 商品查詢            | 保持不動，拿來對照                       |
+| `frontend/`                           | 新的最小 Angular 起點             | 接著編輯這裡的 App 與 template           |
+| `frontend-legacy/`                    | 原購買、恢復、門市 Angular        | 應用、測試與 lockfile 保留，不搬回新畫面 |
+| 本文件                                  | 最小 Angular 的啟動方式與概念對照 | 環境啟動後從第 3 節開始                  |
+| [舊版 Angular 教材](angular-frontend.md) | 解釋舊版 Page／Flow／DI／恢復     | 先不需要讀完                             |
 
-**「準備新骨架」和「做完商品查詢」分開。** 第 2、8 節說明現在的環境與啟動方式；第 3～7 節是接下來的實作對照，尚未整段寫入新 App。實際驗證界線見第 12 節。
+第 2、8 節說明環境與啟動方式；第 3～7 節保留從小例子到目前 fetch 版本的對照，不要求重做。第 10 節是尚未套用的 HttpClient 替換說明，實際驗證界線見第 12 節。
 
 ## 1. 這次仍只做同一件事
 
@@ -36,13 +36,13 @@
 
 這樣先比較的是：
 
-| 已理解的 plain JS | Angular 版本要理解的替代方式 |
-| --- | --- |
-| 取得元素後 `addEventListener` | template 的 `(click)` |
-| 普通變數加上明確 DOM 修改 | component 裡的 signal，加 template 綁定 |
-| `.disabled`、`.hidden`、`.textContent` | `[disabled]`、`@if`、`{{ ... }}` |
-| `createElement`／`appendChild` | `@for` 依資料產生列 |
-| 原生 fetch／await／try-catch | 暫時維持相同機制 |
+| 已理解的 plain JS                            | Angular 版本要理解的替代方式            |
+| -------------------------------------------- | --------------------------------------- |
+| 取得元素後 `addEventListener`              | template 的 `(click)`                 |
+| 普通變數加上明確 DOM 修改                    | component 裡的 signal，加 template 綁定 |
+| `.disabled`、`.hidden`、`.textContent` | `[disabled]`、`@if`、`{{ ... }}`  |
+| `createElement`／`appendChild`           | `@for` 依資料產生列                   |
+| 原生 fetch／await／try-catch                 | 暫時維持相同機制                        |
 
 **這不是要求同時學 Flow、service、DI 層級、RxJS、computed 或 effect。** 待畫面更新方式能對照後，再單獨比較 HttpClient；不把換 HTTP 操作也偷偷放進第一步。
 
@@ -80,8 +80,8 @@ frontend/
     ├── styles.css                   全域樣式
     └── app/
         ├── app.config.ts            應用層的框架預設設定
-        ├── app.ts                   目前只有初始 message signal
-        ├── app.html                 標題、未接線按鈕與提示
+        ├── app.ts                   fetch 查詢、三個 signal 與必要資料辨識
+        ├── app.html                 點擊／停用綁定、狀態提示與商品表格
         └── app.css                  這個元件的樣式
 ```
 
@@ -95,7 +95,7 @@ frontend/
 npm --prefix frontend start
 ```
 
-瀏覽器開 **http://127.0.0.1:4200/**，應看到「Angular 商品查詢起點」與「尚未載入商品」。**現在按鈕還沒接線，點擊不發請求，也不改提示。** 接著從第 3 節比較事件與畫面更新。
+瀏覽器開 **http://127.0.0.1:4200/**，應看到商品查詢與「尚未載入商品」。**按「載入商品」才 GET，等待時顯示載入中、停用按鈕並清掉舊資料。** 第 3～7 節可對照這條流程。
 
 這個命令會持續占用終端；不要同時再啟動占用4200的 legacy。若看到購買／門市畫面，代表連到舊服務，先確認來源，不強殺其他程序。後端啟動與已接好的代理見第 8 節；正常停止自己啟動的服務用該終端的 Ctrl+C。
 
@@ -103,7 +103,7 @@ npm --prefix frontend start
 
 plain JS 的 `app.js` 放了變數與函式。Angular 這裡先用一個 class 組織它們，再告訴框架哪份 HTML 是它的 template。
 
-目前 `app.ts` 已有初始 `message`，但還沒有事件方法。下面是**下一個小步驟**的對照範例：加入 `markClicked()`，並在 template 接上 click；不是說目前按鈕已經完成這件事。
+下面保留「只改提示、不發 HTTP」的小例子，方便分開看事件與畫面更新。**目前 App 已進到第 6 節的 `loadProducts()`，不用為了閱讀把它退回 `markClicked()`。**
 
 ```ts
 import { Component, signal } from '@angular/core';
@@ -292,7 +292,7 @@ async loadProducts(): Promise<void> {
 
 ## 7. 用 template 取代手動 DOM 更新
 
-這份 template 對應上面的 App 欄位與方法；`app.html` 已存在，但目前仍是初始提示，**下面的查詢表格尚未加入應用**：
+這份 template 對應上面的 App 欄位與方法；**目前 `app.html` 已使用相同的點擊、停用、提示與表格綁定**：
 
 ```html
 <h1>Angular 商品查詢</h1>
@@ -320,14 +320,14 @@ async loadProducts(): Promise<void> {
 
 ### 7.1 每個寫法只做一個工作
 
-| 寫法 | 對照第一站 |
-| --- | --- |
-| `(click)="loadProducts()"` | click listener 呼叫查詢 |
-| `[disabled]="loading()"` | 設按鈕的 disabled 屬性 |
-| `{{ message() }}` | 把提示值呈現成文字 |
-| `@if (products().length > 0)` | 有資料才建立表格內容；不用手動 hidden 切換 |
-| `@for (...)` | 每筆商品建立一列，不自己 appendChild |
-| `track product.productId` | 用穩定識別關聯資料與表格列，不把名稱或順序當身分 |
+| 寫法                            | 對照第一站                                       |
+| ------------------------------- | ------------------------------------------------ |
+| `(click)="loadProducts()"`    | click listener 呼叫查詢                          |
+| `[disabled]="loading()"`      | 設按鈕的 disabled 屬性                           |
+| `{{ message() }}`             | 把提示值呈現成文字                               |
+| `@if (products().length > 0)` | 有資料才建立表格內容；不用手動 hidden 切換       |
+| `@for (...)`                  | 每筆商品建立一列，不自己 appendChild             |
+| `track product.productId`     | 用穩定識別關聯資料與表格列，不把名稱或順序當身分 |
 
 `track` 不是商品排序，也不查資料。後端已提供 id，這裡用它，不用 `$index` 當每次重查後都不變的身分；也不用因此新增選取功能。
 
@@ -347,9 +347,9 @@ template 的文字插值會把商品名稱作為文字呈現。不要改用 `[in
 
 這次的開發方式是兩個終端：
 
-| 程式 | 位址 | 工作 |
-| --- | --- | --- |
-| 既有後端 local-dev | `http://127.0.0.1:8081` | 商品 API 與合成 DB |
+| 程式                  | 位址                      | 工作                                 |
+| --------------------- | ------------------------- | ------------------------------------ |
+| 既有後端 local-dev    | `http://127.0.0.1:8081` | 商品 API 與合成 DB                   |
 | 新 Angular 開發伺服器 | `http://127.0.0.1:4200` | 編譯／提供網頁，把 `/api` 轉給後端 |
 
 ### 8.1 後端啟動
@@ -422,21 +422,61 @@ npm --prefix frontend run build
 
 可以由 AI 寫實作，你負責核對這四條與既定行為。**不需要自己重打一遍才算學過，也不因看懂這一頁就宣稱掌握全部 Angular。**
 
-## 10. HttpClient 何時再換？
+## 10. 現在可以比較 HttpClient 了
 
-等事件、資料與 template 的接法能對照後，再把第6節的 fetch 換成 HttpClient，是另一個可明確比較的小改動：
+目前已有事件、資料辨識、signal 與 template 的完整小流程，可以只更換 HTTP 呼叫方式。**Angular 這裡叫 `HttpClient`，不是 Spring 後端的 `RestClient`。** 目前 App 仍保留 fetch；以下是下一步的最小差異，不代表已套用。
 
-- 它回 cold Observable，訂閱後才發請求，不是原生 fetch 的呼叫時即開始。
-- JSON 回應處理與 HTTP 錯誤路徑不同，但不會因 TypeScript 泛型就自動驗證資料。
-- 那時才說明 `provideHttpClient`／`inject(HttpClient)` 在此需要做什麼，不先引入自訂 service 範圍。
+### 10.1 保留 async／await，只換取得 JSON 的三行
 
-這是可選的後續比較，**不是本文件已開始的新需求或已實作步驟**。也不趁這時加原意圖、儲存或門市頁。
+元件新增需要的 import：
+
+```ts
+import { Component, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+```
+
+在 App class 內取得 Angular 管理的 HTTP client：
+
+```ts
+private readonly http = inject(HttpClient);
+```
+
+原本 try 區塊的：
+
+```ts
+const response = await fetch('/api/products');
+if (!response.ok) throw new Error(`HTTP ${response.status}`);
+const data: unknown = await response.json();
+```
+
+可換成：
+
+```ts
+const data: unknown = await firstValueFrom(this.http.get<unknown>('/api/products'));
+```
+
+**後面的 `readProducts(data)`、signal 更新與 catch／finally 都保留，HTML 也不用換。** 不另建 service、Flow、interceptor 或新的狀態流程。`@angular/common` 與 RxJS 已是現有相依，不需安裝新套件。
+
+### 10.2 訂閱發生在哪裡？
+
+- `http.get<unknown>(...)` 回傳 cold Observable，本身不等於已發請求。
+- `firstValueFrom(...)` 會訂閱它，取得第一個值後解除訂閱，並把結果轉成可 await 的 Promise；失敗則 reject，進原本 catch。
+- 所以不是同時寫 `subscribe()` 再呼叫 `firstValueFrom()`；那會成為兩次獨立訂閱，可能送兩個 GET。
+- HttpClient 預設處理 JSON，非成功 HTTP 與 JSON 解析失敗走錯誤路徑，不再手動檢查 `response.ok`／呼叫 `response.json()`。
+- `<unknown>` 仍不驗證回應欄位，`readProducts` 不能省略；Angular 內部預設使用 fetch 傳輸，也不代表它的呼叫介面與原生 fetch 相同。
+
+### 10.3 `provideHttpClient` 與 `inject` 不要混成一件事
+
+`inject(HttpClient)` 是取得要使用的 client；`provideHttpClient(...)` 是配置 Angular 如何提供它。**本專案的 Angular 22.3.0 已預設提供 root HttpClient**，這次不為了照舊教材額外加 provider；未來真的需要自訂 HTTP 配置時才用 `provideHttpClient(...)`。它們都不會自己發商品 GET。
+
+替換後沿用第9節的相同情境驗證；這一步的學習重點是 Observable／訂閱與錯誤處理的差異，不是增加選量、儲存、恢復或門市功能。
 
 ## 11. 為什麼舊版 CI／文件不能當作新版驗收？
 
 原應用、Angular 測試、HTTP runner 與 E2E scripts 已隨目錄保留在 `frontend-legacy/`。workflow 已調整為**新 frontend 的 strict build**，再加上 **legacy 原有的單元測試、build、真 HTTP 與 Chromium gates**；沒有刪舊案例或 skip gate。
 
-新版目前沒有 test target，也沒有商品查詢案例，不用空的 `npm test` 冒充驗證。legacy 測試通過只能說搬移後舊能力仍可用，不能替代新 App 的驗收。這部分不必先讀懂才能學 click；本輪沒有 push，hosted CI 也尚未執行。
+新版目前沒有永久 test target，不用空的 `npm test` 冒充驗證。legacy 測試通過只能說搬移後舊能力仍可用，不能替代新 App 的驗收；本機查詢檢查與 hosted CI 也分開記錄，見下一節。
 
 ## 12. 環境驗證與尚未做的事
 
@@ -451,9 +491,13 @@ npm --prefix frontend run build
 - 自有開發伺服器正常關閉；自有 JVM 經 PID／datasource 核對後正常 Spring／Hikari shutdown、exit0。環境探測只有 GET，該 DB 最後為零購買要求、零保留，沒有碰日常 DB 或使用者服務。
 - legacy 的161項 Angular 測試、strict build、真 HTTP 契約／重播與3項 Chromium 案例皆通過；這些只證明搬移後舊能力仍可用，不是新版查詢測試。
 
-安裝正常退出，但 npm 對4個原生間接相依顯示 install-scripts 允許清單提示，沒有自動批准；legacy 另有既有 `dts-resolver` 棄用提示，未為此升級。上述 build／實跑在這個狀態下成功。沒有 push，也沒有執行 hosted CI。
+安裝正常退出，但 npm 對4個原生間接相依顯示 install-scripts 允許清單提示，沒有自動批准；legacy 另有既有 `dts-resolver` 棄用提示，未為此升級。上述 build／實跑在這個狀態下成功。以上是環境準備當時的證據，不是後續查詢驗收。
 
-**尚未做：新版的點擊方法、商品讀取／辨識與表格、查詢成功／空／錯誤情境驗收。** 第3～7節的查詢範例還沒加入應用。現在可以從第3節開始，不必再準備目錄，也不需要先讀懂舊版架構。
+### Fetch 實作進度
+
+目前 `app.ts` 已有 `loadProducts()`、三個 signal、`readProducts`／`isProduct`，`app.html` 已接點擊、停用及商品表格。進度核對發現提示區漏綁 `message()`：資料雖然會更新，但載入／空資料／錯誤不能只留在 class。補回 `<p role="status">{{ message() }}</p>` 後，才算讓既定狀態都能被看見。
+
+這輪先保存 fetch 版本，供第10節的 HttpClient 替換比較；不加新業務功能、相依或永久測試框架。查詢版本的驗證結果記錄於 [frontend README](../../frontend/README.md#建置與測試的界線)，發布／CI 狀態另見 [roadmap](../roadmap.md)。
 
 ## 官方參考
 

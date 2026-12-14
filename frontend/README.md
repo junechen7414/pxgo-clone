@@ -1,8 +1,10 @@
-# 新 Angular 商品查詢起點
+# Angular 最小商品查詢
 
 這是重新建立的最小 Angular 學習環境；原本的購買／門市 Angular 完整保存在 [frontend-legacy/](../frontend-legacy/README.md)，plain JS 完成品在 [frontend-plain/](../frontend-plain/README.md)。現在不需要再搬目錄或執行 `ng new`。
 
-目前只顯示「Angular 商品查詢起點」及「尚未載入商品」。**載入按鈕尚未接線，沒有 fetch、商品清單、送單或自動查詢。** 接著讀 [Angular 商品查詢教材](../docs/learning/angular-products.md) 第 3 節，先加入按鈕事件，再對照 signal／template；不是先讀懂舊版 Flow 才能開始。
+目前已接上 **按鈕 → 原生 fetch → 資料辨識 → signal → template**：手動 GET 商品、顯示名稱／整數單價／可用量，並區分載入中、成功、空清單與失敗。開頁與 reload 不自動查詢，不做送單或儲存。
+
+[Angular 商品查詢教材](../docs/learning/angular-products.md) 第 3～7 節可對照目前程式；第 10 節是下一步 HttpClient 的最小替換說明，**目前應用仍保留 fetch，作為比較基準**，不先引入自訂 service 或舊版 Flow。
 
 ## 現在看哪些檔案？
 
@@ -16,8 +18,8 @@ frontend/
     ├── index.html                   放置 app-root
     ├── styles.css                   全域基本樣式
     └── app/
-        ├── app.ts                   根元件，目前只有 message signal
-        ├── app.html                 標題、尚未接線按鈕與提示
+        ├── app.ts                   查詢方法、三個 signal 與必要資料辨識
+        ├── app.html                 點擊／停用綁定、狀態提示與商品表格
         ├── app.css                  本頁排版
         └── app.config.ts            CLI 的全域錯誤監聽設定
 ```
@@ -59,7 +61,7 @@ npm --prefix frontend ci --no-fund --no-audit
 npm --prefix frontend start
 ```
 
-開 **http://127.0.0.1:4200/**。應看到「Angular 商品查詢起點」，不是完整購買／門市畫面。按鈕目前沒有動作是預期狀態，實作步驟在教材。
+開 **http://127.0.0.1:4200/**。應看到商品查詢與「尚未載入商品」，不是完整購買／門市畫面。按「載入商品」才發一次 GET；等待時停用按鈕並清掉舊表格，完成後恢復。
 
 - 改 App／template／CSS 並儲存，CLI 會重新編譯，不需重建後端。
 - 網站在4200；`/api/products` 先到4200，再由 CLI 代理到8081。已接好 proxy，不需改 CORS 或在 JS 寫死後端主機。
@@ -75,8 +77,12 @@ npm --prefix frontend run build
 
 這會以 strict TypeScript／template 編譯新起點並退出，產物在 `frontend/dist/pxgo-frontend/browser/`，**不是啟動網站或完成商品查詢驗收**。不要用它取代 `npm start`。
 
-新起點沒有配置 test target 或業務測試案例，不提供空的 `npm test` 冒充驗證。舊版的161項 Angular、真 HTTP 與3項 Chromium 仍在 legacy，參見 [legacy 操作說明](../frontend-legacy/README.md)。CI 同時建置新起點並保留舊版全部 gates；沒有因為換目錄而刪測試或 skip。
+新版沒有配置永久 test target，不提供空的 `npm test` 冒充驗證。舊版的161項 Angular、真 HTTP 與3項 Chromium 仍在 legacy，參見 [legacy 操作說明](../frontend-legacy/README.md)。CI 同時建置新版並保留舊版全部 gates；沒有因為換目錄而刪測試或 skip。
+
+本次 fetch 版本已通過 strict build，以及25項暫存 Chromium 檢查：初始零 GET、點擊一次真 GET、等待時停用／清舊結果、再次查詢不累加、空清單、必要欄位與重複 ID 拒絕、HTTP503／網路／JSON 失敗、失敗後可手動恢復、reload 不自動查詢，以及零可用量與商品名純文字呈現。桌面／手機截圖已檢視。
+
+正常查詢經真 CLI proxy 連到自有 Spring Boot／暫存 H2；負向回應只攔截該獨立 browser context，沒有改 DB 或日常服務。自有 serve 與 JVM 均正常關閉，Spring／Hikari shutdown、exit0，DB 最後零購買要求、零保留。第一次檢查曾因缺少提示區而失敗，補回 template 的 `message()` 綁定後通過；不是忽略失敗或刪斷言。這些是本機暫存檢查，不是已加入 repo 的永久新版 E2E，也不能冒稱 hosted CI 已驗完整新版行為。
 
 ## 這輪不加入什麼？
 
-只準備空白起點、相依、路徑與本機連線。沒有實作商品查詢、選量、送單、門市切換、儲存／恢復、跨分頁同步、輪詢、重試或自訂逾時。業務功能仍暫停，這個環境不是可營運版本，不得公開部署或放真實資料。
+只做已確認的手動商品 GET。沒有選量、送單、門市切換、儲存／恢復、跨分頁同步、輪詢、重試或自訂逾時。業務功能仍暫停，這個環境不是可營運版本，不得公開部署或放真實資料。
