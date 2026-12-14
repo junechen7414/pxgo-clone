@@ -24,7 +24,15 @@
 | 已合併並收尾 | 門市唯讀待揀清單與明細 | #64～#68：使用者已合併[PR #8](https://github.com/junechen7414/pxgo-clone/pull/8)為 `0403ddd` 並刪遠端分支；main Backend `48490942531`／Frontend `48490942592` success，下載核33／161／3項全過。本機main同步，對應worktree／分支已退休；仍只有唯讀待揀，見[驗證](store-picking-verification.md) |
 | 唯讀重評估完成 | 購買流程架構檢視 | #63／#70：[離線HTML](architecture/purchase-reassessment.html)已保存結論與證據；receipt辨識集中仍為小型維護候選、選量表單抽離暫緩，不直接重構 |
 | 第一站完成並告一段落 | Plain JavaScript 商品查詢 | #71～#75：[執行方式與驗證界線](../frontend-plain/README.md)、[教材](learning/plain-javascript-products.md)。正常查詢由使用者試跑，理解DOM原理後由AI補齊既定等待／負向行為；18項記憶體DOM／fetch檢查通過，非完整瀏覽器驗收。不加新功能、不要求全手寫 |
-| Fetch 查詢基準已驗，HttpClient 待比較 | Angular 最小商品查詢 | #76～#78：[新版](../frontend/README.md#建置與測試的界線)的 click／fetch／資料辨識／signal／template 已通過 strict build 與25項暫存瀏覽器檢查；補回遺漏的 message 提示綁定，不加新功能或套件。[教材第10節](learning/angular-products.md#10-現在可以比較-httpclient-了)已準備 HttpClient 最小替換，應用尚未套用。使用者已要求發布學習分支；遠端與 CI 核對精確 head，不合併 main |
+| Fetch 查詢基準已驗並發布，HttpClient 待比較 | Angular 最小商品查詢 | #76～#78：[新版](../frontend/README.md#建置與測試的界線)的 click／fetch／資料辨識／signal／template 已通過 strict build 與25項暫存瀏覽器檢查；補回遺漏的 message 提示綁定，不加新功能或套件。[教材第10節](learning/angular-products.md#10-現在可以比較-httpclient-了)已準備 HttpClient 最小替換，應用尚未套用。學習分支已發布，程式 head `629da4b` 的兩份 CI 及下載報告已核對，未建立 PR／合併 main |
+
+## 2026-12-14：學習分支發布與進度
+
+- 已推送 `worktree-frontend-learning-guide` 並設定 upstream；目前未建立 PR、不合併 main、不退休仍在學習的 worktree。正式程式驗證 head 為 `629da4ba9294d49d2c84492a24f606250bb1d9bf`。
+- 該 head 的 [Backend CI 49260252583](https://github.com/junechen7414/pxgo-clone/actions/runs/49260252583) 與 [Frontend CI 49260252640](https://github.com/junechen7414/pxgo-clone/actions/runs/49260252640) 皆 success；下載 XML 確認後端8 suites／33 tests、legacy Angular161、Chromium3，零失敗／錯誤／略過。新舊 strict build、真 HTTP、E2E 型別檢查及報告上傳均成功；3個 browser case 的自有 JVM 均有正常 exit0 紀錄，HTTP 與 browser 日誌都有 Spring／Hikari shutdown，報告不含 DB／環境檔／helper 產物。
+- 新版商品查詢行為以本機25項獨立 Chromium 檢查為證，**不把 CI 的 legacy161／3算成新版案例**。正常 GET 經真 CLI proxy／暫存後端；負向回應只攔截該 browser context，桌面／手機截圖已檢視，沒有新增永久測試框架。
+- 下一步可只比較 fetch 與 HttpClient：保留資料辨識、signals、template、catch／finally，不新增 service、Flow、interceptor 或業務功能。這輪沒有替換 App 的 HTTP client。
+- 本節是完成 CI 後的文件紀錄；後續 docs-only 提交不在 workflow path filters 時，不將 `629da4b` 的結果冒稱為文件提交另跑過的 CI。
 
 ## Compact 後從這裡接續
 
