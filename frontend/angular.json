@@ -7,9 +7,8 @@
   },
   "newProjectRoot": "projects",
   "projects": {
-    "frontend": {
+    "pxgo-frontend": {
       "projectType": "application",
-      "schematics": {},
       "root": "",
       "sourceRoot": "src",
       "prefix": "app",
@@ -54,19 +53,13 @@
           },
           "configurations": {
             "production": {
-              "buildTarget": "frontend:build:production"
+              "buildTarget": "pxgo-frontend:build:production"
             },
             "development": {
-              "buildTarget": "frontend:build:development"
+              "buildTarget": "pxgo-frontend:build:development"
             }
           },
           "defaultConfiguration": "development"
-        },
-        "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "reporters": ["default", ["junit", { "outputFile": "test-results/unit.xml" }]]
-          }
         }
       }
     }

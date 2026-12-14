@@ -102,6 +102,7 @@ footer { border-top: 1px solid var(--line); padding-top: 1.3rem; font-size: .8re
   <h1>購買流程架構重新評估</h1>
   <div class="meta"><span>評估日期 2026-12-10</span><span>HTML 整理 2026-12-11</span><span>程式基準 <code>0403ddd</code></span><span>原建議基準 <code>a0fc3a1</code></span></div>
   <p>對照兩項原架構建議，分清哪些整理已完成、哪些仍有維護價值，以及哪些應先保留現況。內容以讀碼與現有測試證據為限，不把改善機會當成已重現錯誤。</p>
+  <p class="caption">2026-12-14 路徑更新：本頁評估的舊前端已保存在 <code>frontend-legacy/</code>，程式連結改指該目錄。內文的 <code>frontend/</code> 路徑與行號仍表示原提交的位置；評估基準及結論不變。</p>
   <p class="notice"><strong>目前不啟動新功能或重構。</strong> 業務功能暫停，先讓學習對照的程式保持穩定；供應回報、認領、取消／釋放與正式認證都不在本次範圍。</p>
   <nav class="jump" aria-label="報告段落"><a href="#decisions">先讀結論</a><a href="#baseline">基準與界線</a><a href="#receipt">首次結果辨識</a><a href="#form">選量表單</a><a href="#context">已變更的背景</a><a href="#verification">驗證限制</a><a href="#next">後續使用</a></nav>
 </header>
@@ -139,12 +140,12 @@ footer { border-top: 1px solid var(--line); padding-top: 1.3rem; font-size: .8re
   <article>
     <h3>現在有哪些檢查？</h3>
     <p><code>isReceipt(value)</code> 驗未知內容是否為可用的首次結果，包括完整受理或整項排除、名稱／單價／觀察值及必要欄位；它也先驗 request 共用欄位及商品唯一性。<code>receiptMatches(receipt, request)</code> 再驗商品、件數及同意價能否對上原要求，不依賴陣列排列。</p>
-    <div class="evidence"><p><a href="../../frontend/src/app/purchase/models/purchase-types.ts"><code>purchase-types.ts:125–148</code></a>：形狀與受理／排除欄位。</p><p><a href="../../frontend/src/app/purchase/models/purchase-types.ts"><code>purchase-types.ts:151–155</code></a>：對照原要求；參數應先是已辨識的 receipt，不直接接受未知 JSON。</p></div>
+    <div class="evidence"><p><a href="../../frontend-legacy/src/app/purchase/models/purchase-types.ts"><code>purchase-types.ts:125–148</code></a>：形狀與受理／排除欄位。</p><p><a href="../../frontend-legacy/src/app/purchase/models/purchase-types.ts"><code>purchase-types.ts:151–155</code></a>：對照原要求；參數應先是已辨識的 receipt，不直接接受未知 JSON。</p></div>
     <p>「這是一份合法形狀的結果」和「這是我的這次購買結果」不是同一件事。</p>
     <div class="table-scroll" tabindex="0" role="region" aria-label="receipt 三個正式組合點"><table class="wide-table"><thead><tr><th scope="col">呼叫點</th><th scope="col">必要組合</th><th scope="col">證據</th></tr></thead><tbody>
-      <tr><td>POST 回應</td><td>辨識 receipt，再比對原要求。</td><td><a href="../../frontend/src/app/purchase/services/purchase-api.ts"><code>purchase-api.ts:30–33</code></a></td></tr>
-      <tr><td>已知紀錄 GET</td><td>辨識 receipt、核對已知 ID、比對原要求。</td><td><a href="../../frontend/src/app/purchase/services/purchase-api.ts"><code>purchase-api.ts:37–39</code></a></td></tr>
-      <tr><td>sessionStorage 還原</td><td>驗儲存外層與原意圖，再辨識 receipt、比對保存的原要求。</td><td><a href="../../frontend/src/app/purchase/services/intent-storage.ts"><code>intent-storage.ts:78–88</code></a></td></tr>
+      <tr><td>POST 回應</td><td>辨識 receipt，再比對原要求。</td><td><a href="../../frontend-legacy/src/app/purchase/services/purchase-api.ts"><code>purchase-api.ts:30–33</code></a></td></tr>
+      <tr><td>已知紀錄 GET</td><td>辨識 receipt、核對已知 ID、比對原要求。</td><td><a href="../../frontend-legacy/src/app/purchase/services/purchase-api.ts"><code>purchase-api.ts:37–39</code></a></td></tr>
+      <tr><td>sessionStorage 還原</td><td>驗儲存外層與原意圖，再辨識 receipt、比對保存的原要求。</td><td><a href="../../frontend-legacy/src/app/purchase/services/intent-storage.ts"><code>intent-storage.ts:78–88</code></a></td></tr>
     </tbody></table></div>
     <p>讀到的三處都沒有漏掉上述必要組合。現在是規則分散後可能不同步的維護問題，沒有重現錯的結果被採用。儲存還原也沒有獨立於 receipt 之外的已知紀錄 ID，不能要求它憑空補上 GET 的比對；三處不能忽略已知條件差異而硬套同一組參數。</p>
   </article>
@@ -154,17 +155,17 @@ footer { border-top: 1px solid var(--line); padding-top: 1.3rem; font-size: .8re
       <li>PR #7 已將 request／receipt 行辨識拆成具名函式，重用 request 欄位檢查（<code>purchase-types.ts:90–155</code>）。</li>
       <li><code>isIntent</code> 集中完整原意圖形狀（同檔 <code>:103–108</code>），storage 不必自行重寫 key／context／request／names 的組合。</li>
       <li><code>PurchaseApi.readResponse</code> 共用解碼呼叫、15 秒期限與失敗轉換（<code>purchase-api.ts:42–55</code>）。</li>
-      <li><a href="../../frontend/src/app/purchase/pages/purchase-presentation.ts"><code>purchase-presentation.ts</code></a> 擁有純文案／金額呈現，不混進送單或恢復。</li>
+      <li><a href="../../frontend-legacy/src/app/purchase/pages/purchase-presentation.ts"><code>purchase-presentation.ts</code></a> 擁有純文案／金額呈現，不混進送單或恢復。</li>
     </ul>
     <p><code>readResponse</code> 仍接收各端點組合的辨識函式。共用 HTTP 機械處理沒有收走「形狀＋原要求＋適用 ID」的完整採信規則，不能因為有 helper 就標核心建議完成。</p>
   </article>
   <article>
     <h3>測試有什麼證據，還缺什麼？</h3>
     <ul class="reading">
-      <li><a href="../../frontend/src/app/purchase/models/purchase-types.spec.ts"><code>purchase-types.spec.ts:42–73</code></a>：完整受理、固定快照、異價觀察值、未知排除碼、合法重排與不同價格／項目數。</li>
-      <li><a href="../../frontend/src/app/purchase/services/purchase-api.spec.ts"><code>purchase-api.spec.ts:21–79</code></a>：未知碼、錯商品、部分受理、錯受理價、錯 GET ID、非契約錯誤與逾時。</li>
-      <li><a href="../../frontend/src/app/purchase/services/intent-storage.spec.ts"><code>intent-storage.spec.ts:29–78</code></a>：來源／版本／outcome、損毀 JSON、原意圖結構不符及儲存失敗保全。</li>
-      <li><a href="../../frontend/src/app/purchase/services/purchase-flow.spec.ts"><code>purchase-flow.spec.ts:211–223</code></a>：還原已知 receipt、環境不同，不自動送單或查詢原紀錄。</li>
+      <li><a href="../../frontend-legacy/src/app/purchase/models/purchase-types.spec.ts"><code>purchase-types.spec.ts:42–73</code></a>：完整受理、固定快照、異價觀察值、未知排除碼、合法重排與不同價格／項目數。</li>
+      <li><a href="../../frontend-legacy/src/app/purchase/services/purchase-api.spec.ts"><code>purchase-api.spec.ts:21–79</code></a>：未知碼、錯商品、部分受理、錯受理價、錯 GET ID、非契約錯誤與逾時。</li>
+      <li><a href="../../frontend-legacy/src/app/purchase/services/intent-storage.spec.ts"><code>intent-storage.spec.ts:29–78</code></a>：來源／版本／outcome、損毀 JSON、原意圖結構不符及儲存失敗保全。</li>
+      <li><a href="../../frontend-legacy/src/app/purchase/services/purchase-flow.spec.ts"><code>purchase-flow.spec.ts:211–223</code></a>：還原已知 receipt、環境不同，不自動送單或查詢原紀錄。</li>
     </ul>
     <p class="notice"><strong>缺口：</strong>外層來源／版本與原意圖都合法，保存的 receipt 形狀也合法，卻對不上原要求時，<code>IntentStorage.read()</code> 應回 <code>blocked</code> 且保留資料。現有 storage 測試沒有直接驗這個負向案例；Flow 的有效還原不能代替它。這是缺少測試證據，沒有證明目前實作會接受錯配。</p>
   </article>
@@ -177,8 +178,8 @@ footer { border-top: 1px solid var(--line); padding-top: 1.3rem; font-size: .8re
   <article>
     <h3>新門市畫面與測試工具不是同一個問題</h3>
     <p>門市待揀是目前仍有效保留的受理行，可能只有原要求的一部分，另有 <code>reservedQuantity</code>；買方 receipt 是首次結果，必須保留原排除。兩者不能為共用驗證而合成一個模型。</p>
-    <p><a href="../../frontend/src/app/store-picking/services/store-picking-api.ts"><code>store-picking-api.ts:18–36</code></a> 的 page／size／detail ID 比對屬於自己的查詢承諾，不是第四個買方 receipt 呼叫點。</p>
-    <p><a href="../../frontend/integration/run.mjs"><code>integration/run.mjs:133–143</code></a> 與 <a href="../../frontend/e2e/network/purchase-traffic.ts"><code>purchase-traffic.ts:111–121</code></a> 也組合 receipt 與原要求比對，未來變更純函式要盤點它們；這不是新業務需求。<a href="../../frontend/e2e/api/purchase-api.ts"><code>e2e/api/purchase-api.ts:17–23</code></a> 先辨識結果，完整案例再對照預期 receipt，不能只因 helper 沒有原要求參數就說整個 E2E 沒比對。</p>
+    <p><a href="../../frontend-legacy/src/app/store-picking/services/store-picking-api.ts"><code>store-picking-api.ts:18–36</code></a> 的 page／size／detail ID 比對屬於自己的查詢承諾，不是第四個買方 receipt 呼叫點。</p>
+    <p><a href="../../frontend-legacy/integration/run.mjs"><code>integration/run.mjs:133–143</code></a> 與 <a href="../../frontend-legacy/e2e/network/purchase-traffic.ts"><code>purchase-traffic.ts:111–121</code></a> 也組合 receipt 與原要求比對，未來變更純函式要盤點它們；這不是新業務需求。<a href="../../frontend-legacy/e2e/api/purchase-api.ts"><code>e2e/api/purchase-api.ts:17–23</code></a> 先辨識結果，完整案例再對照預期 receipt，不能只因 helper 沒有原要求參數就說整個 E2E 沒比對。</p>
   </article>
 </section>
 
@@ -187,12 +188,12 @@ footer { border-top: 1px solid var(--line); padding-top: 1.3rem; font-size: .8re
   <article>
     <h3>哪些責任還在購買頁？</h3>
     <ul class="reading">
-      <li><a href="../../frontend/src/app/purchase/pages/purchase-page.ts"><code>purchase-page.ts:34–49</code></a>：FormArray／FormGroup、formVersion、displayedProducts、formScope。</li>
+      <li><a href="../../frontend-legacy/src/app/purchase/pages/purchase-page.ts"><code>purchase-page.ts:34–49</code></a>：FormArray／FormGroup、formVersion、displayedProducts、formScope。</li>
       <li>同檔 <code>:68–79</code>：表單變動通知，editing 時商品集合／scope 改變便重建。</li>
       <li>同檔 <code>:82–103</code>：選取後啟停件數，依商品與相同 index 的控制項取出選量。</li>
       <li>同檔 <code>:138–155</code>：重建欄位與目前可用量上限。</li>
     </ul>
-    <p>純呈現抽離減少了文案／金額的閱讀負擔，但沒有收走同步。核心建議尚未實作，也不能因仍在頁面就直接判定有錯。<a href="../../frontend/src/app/purchase/services/purchase-flow.ts"><code>PurchaseFlow.confirm:111–139</code></a> 仍核狀態、商品、重複項、件數及可用量，再凍結同意內容；表單即時提示與確認入口保護目的不同，不能為去重刪掉其中一道。</p>
+    <p>純呈現抽離減少了文案／金額的閱讀負擔，但沒有收走同步。核心建議尚未實作，也不能因仍在頁面就直接判定有錯。<a href="../../frontend-legacy/src/app/purchase/services/purchase-flow.ts"><code>PurchaseFlow.confirm:111–139</code></a> 仍核狀態、商品、重複項、件數及可用量，再凍結同意內容；表單即時提示與確認入口保護目的不同，不能為去重刪掉其中一道。</p>
   </article>
   <article>
     <h3>replaceForm 現在怎麼處理新舊資料？</h3>
@@ -208,8 +209,8 @@ footer { border-top: 1px solid var(--line); padding-top: 1.3rem; font-size: .8re
   <article>
     <h3>目前畫面能走到這些情境嗎？</h3>
     <ol class="reading">
-      <li><strong>正在 editing 的手動刷新：</strong><a href="../../frontend/src/app/purchase/pages/purchase-page.html"><code>purchase-page.html:36–95</code></a> 沒有讀價／刷新按鈕，錯誤時提示重整網頁。公開方法 <code>loadProducts()</code> 不代表畫面有相同操作。</li>
-      <li><strong>已知結果後另買：</strong><a href="../../frontend/src/app/purchase/services/purchase-flow.ts"><code>startAnother:201–221</code></a> 確實重新 GET、核同 context，再清保存的原意圖並回 editing；同一頁面的 replaceForm 因此會處理新商品清單。同 scope 變動不是完全無法到達的假設。</li>
+      <li><strong>正在 editing 的手動刷新：</strong><a href="../../frontend-legacy/src/app/purchase/pages/purchase-page.html"><code>purchase-page.html:36–95</code></a> 沒有讀價／刷新按鈕，錯誤時提示重整網頁。公開方法 <code>loadProducts()</code> 不代表畫面有相同操作。</li>
+      <li><strong>已知結果後另買：</strong><a href="../../frontend-legacy/src/app/purchase/services/purchase-flow.ts"><code>startAnother:201–221</code></a> 確實重新 GET、核同 context，再清保存的原意圖並回 editing；同一頁面的 replaceForm 因此會處理新商品清單。同 scope 變動不是完全無法到達的假設。</li>
     </ol>
     <p>同一頁完成購買再另買時，舊 formScope／表單仍在，程式嘗試依商品 ID 延續選量；先 reload 還原已知結果，表單尚未在 editing 建立，之後另買則可能從未勾選開始。這是讀路徑推得、未在本輪實跑的差異。文件只承諾返回選擇與不自動 POST，沒有明定一定清空或沿用，不能直接定成資料遺失／重複購買 bug。</p>
     <p>另有 interface 一致性觀察：頁面用大小寫敏感的 scope 字串判定（<code>purchase-page.ts:75,138–140</code>），Flow 的 context 比較含 buyerId 且忽略 UUID 大小寫（<code>purchase-flow.ts:271–273</code>）。目前固定買方與 scope 不會隨一般請求任意切換，本輪未證明可重現錯誤；若未來開更多切換，先測而不是現在擴功能。</p>
@@ -217,11 +218,11 @@ footer { border-top: 1px solid var(--line); padding-top: 1.3rem; font-size: .8re
   <article>
     <h3>現有測試及仍缺的組合</h3>
     <ul class="reading">
-      <li><a href="../../frontend/src/app/purchase/pages/purchase-page.spec.ts"><code>purchase-page.spec.ts:31–51</code></a>：真表單到確認／送單，核 ID、件數、同意價。</li>
+      <li><a href="../../frontend-legacy/src/app/purchase/pages/purchase-page.spec.ts"><code>purchase-page.spec.ts:31–51</code></a>：真表單到確認／送單，核 ID、件數、同意價。</li>
       <li>同檔 <code>:77–90</code>：確認後資料更新不重算同意總計；<code>:92–125</code>：初始量的即時超量／缺貨保護。</li>
       <li>同檔 <code>:127–143</code>：不同 scope 的明確新測試重建未選取表單。</li>
-      <li><a href="../../frontend/src/app/purchase/services/purchase-flow.spec.ts"><code>purchase-flow.spec.ts:226–288</code></a>：另買 fresh GET、等待／重按／失敗／換 scope 保原意圖，不因此 POST。</li>
-      <li><a href="../../frontend/src/app/app.spec.ts"><code>app.spec.ts:61–110</code></a>：門市導覽保留同一購買頁的 editing／confirming／uncertain、表單與儲存。</li>
+      <li><a href="../../frontend-legacy/src/app/purchase/services/purchase-flow.spec.ts"><code>purchase-flow.spec.ts:226–288</code></a>：另買 fresh GET、等待／重按／失敗／換 scope 保原意圖，不因此 POST。</li>
+      <li><a href="../../frontend-legacy/src/app/app.spec.ts"><code>app.spec.ts:61–110</code></a>：門市導覽保留同一購買頁的 editing／confirming／uncertain、表單與儲存。</li>
     </ul>
     <p class="notice"><strong>仍缺直接畫面驗證：</strong>同 scope 重排／移除／降低可用量後，欄位、選量與下一次確認內容是否一致；同頁另買與 reload 後另買的預填政策是否一致。既有 max validator／新 scope 測試不能代替這些組合。這是覆蓋與政策缺口，尚未證明表單錯位、危險送單，也沒有本輪已修正證據。</p>
   </article>
@@ -235,8 +236,8 @@ footer { border-top: 1px solid var(--line); padding-top: 1.3rem; font-size: .8re
 <section id="context" aria-labelledby="context-title">
   <h2 id="context-title">哪些背景已不再適用？</h2>
   <ul class="reading">
-    <li><strong>E2E 已存在：</strong>原報告延後瀏覽器工程是歷史背景。現在 <a href="../../frontend/e2e/purchase.spec.ts"><code>purchase.spec.ts</code></a> 保留兩條購買情境，<a href="../../frontend/e2e/store-picking.spec.ts"><code>store-picking.spec.ts</code></a> 增一條跨畫面情境；<a href="../../frontend/package.json"><code>package.json:18–20</code></a> 有獨立型別檢查與建置後測試入口。</li>
-    <li><strong>兩畫面不等於兩個購買表單：</strong><a href="../../frontend/src/app/app.html"><code>app.html:10–16</code></a> 保留原購買頁，app.spec 驗實例／表單／原意圖。這不構成把購買 Flow 全域化的理由。</li>
+    <li><strong>E2E 已存在：</strong>原報告延後瀏覽器工程是歷史背景。現在 <a href="../../frontend-legacy/e2e/purchase.spec.ts"><code>purchase.spec.ts</code></a> 保留兩條購買情境，<a href="../../frontend-legacy/e2e/store-picking.spec.ts"><code>store-picking.spec.ts</code></a> 增一條跨畫面情境；<a href="../../frontend-legacy/package.json"><code>package.json:18–20</code></a> 有獨立型別檢查與建置後測試入口。</li>
+    <li><strong>兩畫面不等於兩個購買表單：</strong><a href="../../frontend-legacy/src/app/app.html"><code>app.html:10–16</code></a> 保留原購買頁，app.spec 驗實例／表單／原意圖。這不構成把購買 Flow 全域化的理由。</li>
     <li><strong>原保留理由沒有被推翻：</strong>Purchasing 交易／鎖序、PurchaseFlow 保存後送單、IntentStorage 失敗保全、本機資料保護。本次沒有新需求或證據推翻它們，也沒有重新完整審計後端或安全，不宣稱沒有任何缺陷。</li>
   </ul>
 </section>

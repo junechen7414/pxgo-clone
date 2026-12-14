@@ -4,7 +4,7 @@
 
 這是可以自行連續閱讀的教材，固定維護於 `docs/learning/angular-frontend.md`，與程式一起版控；不是 HTTP 規格或新增功能計畫。閱讀不必逐節回覆，也不要求先回答架構問題。
 
-內容對照功能提交 `0aadfc5`，已合併至 `0403ddd`；2026-12-11 修訂第 6～8 節的概念順序。下文的 `frontend/...`、`docs/...` 都相對於你開啟的 **repository 根目錄**，不依賴特定電腦或 worktree 路徑。行號只是輔助，查找以檔名、類別及方法名為準。
+內容對照功能提交 `0aadfc5`，已合併至 `0403ddd`；2026-12-11 修訂第 6～8 節的概念順序。2026-12-14 舊程式已移至 **`frontend-legacy/`**，以下檔案連結與路徑已對應新位置，內容仍是舊版閱讀參考。所有路徑相對於 **repository 根目錄**，不依賴特定電腦或 worktree。行號只是輔助，查找以檔名、類別及方法名為準。
 
 本教材從畫面與資料的連接開始，不假設已懂 Angular。如果你已知道 Java 物件、Spring DI／Bean，以及 HttpClient Observable「訂閱才送出、每次訂閱獨立送出」的行為，第 6～8 節會直接接上這些理解，而不是重新背名詞。
 
@@ -14,7 +14,7 @@
 
 | 文件／段落 | 用途 | 閱讀方式 |
 | --- | --- | --- |
-| [frontend README](../../frontend/README.md) 的「架構與閱讀順序」 | 查檔案工作與程式分工 | 當地圖，不當課程 |
+| [frontend README](../../frontend-legacy/README.md) 的「架構與閱讀順序」 | 查檔案工作與程式分工 | 當地圖，不當課程 |
 | 同文件的「DI 與訂閱的責任」 | 查專案規則 | 讀完本教材第 6～8 節後回查 |
 | 同文件的「第一次啟動」 | 啟動前後端 | 操作手冊，不解釋每行程式 |
 | 同文件的測試名詞與測試地圖 | 區分真實元件與替身 | 理解一條流程後再讀 |
@@ -68,13 +68,13 @@
 
 本專案的根元件叫 `App`，分成：
 
-- `frontend/src/app/app.ts`：資料和操作方法。
-- `frontend/src/app/app.html`：如何顯示、有哪些按鈕。
-- `frontend/src/app/app.css`：外觀。
+- `frontend-legacy/src/app/app.ts`：資料和操作方法。
+- `frontend-legacy/src/app/app.html`：如何顯示、有哪些按鈕。
+- `frontend-legacy/src/app/app.css`：外觀。
 
 「根」的意思是其他畫面由它往下組合，不是作業系統root權限。
 
-程式開啟的關係是：`frontend/src/main.ts`呼叫`bootstrapApplication(App, appConfig)`啟動Angular；`frontend/src/index.html`中的`<app-root>`則對應`App`的`selector: 'app-root'`。這不是資料庫紀錄，也不是後端controller。
+程式開啟的關係是：`frontend-legacy/src/main.ts`呼叫`bootstrapApplication(App, appConfig)`啟動Angular；`frontend-legacy/src/index.html`中的`<app-root>`則對應`App`的`selector: 'app-root'`。這不是資料庫紀錄，也不是後端controller。
 
 `@Component({...})`是提供給Angular的設定，例如：這塊畫面的名稱、HTML/CSS檔在哪裡、會用到哪些其他元件。現在不用背完整設定。
 
@@ -103,7 +103,7 @@ count.update(old => old + 1);  // 根據舊值改成新值：4
 
 ### 對照本專案
 
-`frontend/src/app/app.ts:14`：
+`frontend-legacy/src/app/app.ts:14`：
 
 ```ts
 readonly view = signal<'buyer' | 'store'>('buyer');
@@ -135,7 +135,7 @@ showBuyer(): void { this.view.set('buyer'); }
 
 ## 4. 點擊怎麼連到畫面？讀懂三種template寫法
 
-`frontend/src/app/app.html`有：
+`frontend-legacy/src/app/app.html`有：
 
 ```html
 <button (click)="showStore()">門市待揀</button>
@@ -170,7 +170,7 @@ showBuyer(): void { this.view.set('buyer'); }
 
 ### 合起來看真實的按鈕流程
 
-`frontend/src/app/app.ts:20`：
+`frontend-legacy/src/app/app.ts:20`：
 
 ```ts
 showStore(): void {
@@ -265,7 +265,7 @@ Angular 的 `StorePickingApi` 也是物件，不是 URL，也不是每次呼叫�
 
 本專案有兩段不同責任的程式。
 
-[StorePickingApi](../../frontend/src/app/store-picking/services/store-picking-api.ts) 宣告：
+[StorePickingApi](../../frontend-legacy/src/app/store-picking/services/store-picking-api.ts) 宣告：
 
 ```ts
 @Injectable({ providedIn: 'root' })
@@ -275,7 +275,7 @@ export class StorePickingApi {
 }
 ```
 
-[StorePickingFlow](../../frontend/src/app/store-picking/services/store-picking-flow.ts) 使用它：
+[StorePickingFlow](../../frontend-legacy/src/app/store-picking/services/store-picking-flow.ts) 使用它：
 
 ```ts
 private readonly api = inject(StorePickingApi);
@@ -315,7 +315,7 @@ private readonly api = inject(StorePickingApi);
 - `StorePickingFlow` 是 **可注入的 service class**，保存頁碼／選取，協調查詢；沒有自己的畫面。
 - `Flow` 是本專案取的名字，不是 Angular 的特殊元件種類。
 
-[StorePickingPage](../../frontend/src/app/store-picking/pages/store-picking-page.ts) 有兩句各做不同的事：
+[StorePickingPage](../../frontend-legacy/src/app/store-picking/pages/store-picking-page.ts) 有兩句各做不同的事：
 
 ```ts
 @Component({
@@ -445,7 +445,7 @@ response$.subscribe(result => console.log('第二次', result));
 
 ### 7.1 為什麼 API 回傳 Observable，不直接回清單？
 
-[StorePickingApi.list](../../frontend/src/app/store-picking/services/store-picking-api.ts) 的回傳型別是：
+[StorePickingApi.list](../../frontend-legacy/src/app/store-picking/services/store-picking-api.ts) 的回傳型別是：
 
 ```ts
 Observable<PickingResult<StorePickingList>>
@@ -461,7 +461,7 @@ Observable<PickingResult<StorePickingList>>
 
 ### 7.2 先看真正的訂閱者：Flow
 
-[StorePickingFlow.loadList](../../frontend/src/app/store-picking/services/store-picking-flow.ts) 的實作是：
+[StorePickingFlow.loadList](../../frontend-legacy/src/app/store-picking/services/store-picking-flow.ts) 的實作是：
 
 ```ts
 private loadList(): void {
@@ -519,7 +519,7 @@ readonly listState = this.currentList.asReadonly();
 - 頁面透過 `listState()` 讀到同一份 signal 的目前值。
 - `asReadonly()` 不提供 `.set()` 給頁面用；它不是拍一份永遠停在 idle 的副本，也不會深度凍結裡面的物件。
 
-[門市 template](../../frontend/src/app/store-picking/pages/store-picking-page.html) 的相關寫法是：
+[門市 template](../../frontend-legacy/src/app/store-picking/pages/store-picking-page.html) 的相關寫法是：
 
 ```html
 @let list = flow.listState();
@@ -611,7 +611,7 @@ Api 的 `.pipe(...)` 接上這些處理：
 
 ### 8.1 input：App 把一個值傳給門市元件
 
-在 [app.html](../../frontend/src/app/app.html) 中：
+在 [app.html](../../frontend-legacy/src/app/app.html) 中：
 
 ```html
 <app-store-picking-page [active]="view() === 'store'" />
@@ -623,7 +623,7 @@ Api 的 `.pipe(...)` 接上這些處理：
 - App 的 `view()` 是 `'buyer'`，右邊得到 `false`。
 - 子元件只拿到布林值，不是自動拿到 App 的 `view` signal 本身，也不是拿到登入角色。
 
-子元件 [StorePickingPage](../../frontend/src/app/store-picking/pages/store-picking-page.ts) 的接收端：
+子元件 [StorePickingPage](../../frontend-legacy/src/app/store-picking/pages/store-picking-page.ts) 的接收端：
 
 ```ts
 readonly active = input(true);
@@ -714,7 +714,7 @@ Angular 追蹤的是 effect 執行期間**同步讀到的 signal**，不只看 e
 
 ### 8.7 前端、代理與後端各在哪裡？
 
-開發時瀏覽器連到4200；`frontend/proxy.conf.json`把`/api/**`轉到8081的後端。前端沒有直接連H2。
+開發時瀏覽器連到4200；`frontend-legacy/proxy.conf.json`把`/api/**`轉到8081的後端。前端沒有直接連H2。
 
 production build只是產生靜態檔，沒有自帶這個開發代理。E2E由自己的測試服務提供靜態檔及代理，再連自己啟動的後端；不借用你的日常4200／8081服務。Bean 或 Angular 服務物件也不會跨這條網路邊界變成同一個物件。
 
@@ -724,7 +724,7 @@ production build只是產生靜態檔，沒有自帶這個開發代理。E2E由�
 
 輸入框不只要顯示值，還要記住輸入、檢查是否合法、是否停用。本專案使用Angular的**Reactive Forms**管理這些事。
 
-`frontend/src/app/purchase/pages/purchase-page.ts`中的關係：
+`frontend-legacy/src/app/purchase/pages/purchase-page.ts`中的關係：
 
 | 名稱            | 這個專案的用途                 |
 | --------------- | ------------------------------ |

@@ -1,6 +1,6 @@
 # 門市唯讀待揀驗證
 
-2026-12-09；本輪基準為 PR #7 已合併的 `c28226a`，在獨立 `store-picking-readonly` 工作區實作。此頁記錄執行證據與限制，不是 HTTP 規格；唯一當前契約仍是執行中產生的 OpenAPI。操作見 [backend](../backend/README.md#門市唯讀待揀)／[frontend README](../frontend/README.md#門市待揀只讀不是登入)。
+2026-12-09；本輪基準為 PR #7 已合併的 `c28226a`，在獨立 `store-picking-readonly` 工作區實作。此頁記錄執行證據與限制，不是 HTTP 規格；唯一當前契約仍是執行中產生的 OpenAPI。操作見 [backend](../backend/README.md#門市唯讀待揀)／[legacy frontend README](../frontend-legacy/README.md#門市待揀只讀不是登入)。
 
 ## 範圍與資料保護
 

@@ -1,24 +1,11 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { PurchasePage } from './purchase/pages/purchase-page';
-import { StorePickingPage } from './store-picking/pages/store-picking-page';
+import { Component, signal } from '@angular/core';
 
-/** Local view navigation, not a role switch; keep the buyer page and its intent alive while viewing store work. */
+/** 商品查詢的 Angular 學習起點；目前只呈現初始狀態，不自動發請求。 */
 @Component({
   selector: 'app-root',
-  imports: [PurchasePage, StorePickingPage],
   templateUrl: './app.html',
   styleUrl: './app.css',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
-  readonly view = signal<'buyer' | 'store'>('buyer');
-  readonly storeOpened = signal(false);
-
-  showBuyer(): void { this.view.set('buyer'); }
-
-  /** Construct the store page lazily once, then retain both pages when switching. No purchasing command is run. */
-  showStore(): void {
-    this.storeOpened.set(true);
-    this.view.set('store');
-  }
+  readonly message = signal('尚未載入商品');
 }

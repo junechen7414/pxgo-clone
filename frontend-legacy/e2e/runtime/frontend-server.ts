@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { within } from './cleanup';
 
-// This file lives in frontend/e2e/runtime: `../..` is the frontend project that holds the production build.
+// This file lives in frontend-legacy/e2e/runtime: `../..` holds the legacy production build.
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const distribution = path.join(frontend, 'dist', 'frontend', 'browser');
 
@@ -68,7 +68,7 @@ function serveStatic(request: IncomingMessage, response: ServerResponse, target:
 
 /**
  * A same-origin HTTP server owned by one browser test: it serves the Angular production build from
- * `frontend/dist/frontend/browser` and forwards `/api/` requests to the owned backend, so no development server is
+ * `frontend-legacy/dist/frontend/browser` and forwards `/api/` requests to the owned backend, so no development server is
  * involved. It is a test harness, not an application server: static answers are GET/HEAD only with
  * `Cache-Control: no-store`, unknown paths are 404 (there is no single-page-app fallback), and `/api/` requests get one
  * upstream attempt with a 10s inactivity limit, no retries, and the backend's status and headers untouched.
@@ -114,7 +114,7 @@ export class FrontendServer {
   /** Checks that the production build exists, then listens on 127.0.0.1 port 0 within 10s. Call once. */
   async start(): Promise<void> {
     assert.ok(fs.existsSync(path.join(distribution, 'index.html')),
-      'Build Angular first: npm --prefix frontend run build');
+      'Build Angular first: npm --prefix frontend-legacy run build');
     await within(new Promise<void>((resolve, reject) => {
       this.server.once('error', reject);
       this.server.listen(0, '127.0.0.1', resolve);

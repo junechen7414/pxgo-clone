@@ -15,7 +15,7 @@ frontend-plain/
 └── app.js        # 事件、GET、必要欄位辨識及 DOM 更新
 ```
 
-- 舊 Angular 仍在 `frontend/`，不搬移、不匯入它的程式，也不用先安裝其相依。
+- 舊 Angular 已保存在 `frontend-legacy/`，新的 Angular 起點位於 [frontend/](../frontend/README.md)。plain JS 本身保持不動，不匯入 Angular 程式，也不用先安裝其相依。
 - 這版是與使用者確認範圍後完成的小型查詢；理解原理後可由 AI 協助實作細節，不以全手寫或默寫驗收。
 - 只在本機 `local-dev` 合成資料上練習；固定買方不是登入，現在沒有供應保證。
 

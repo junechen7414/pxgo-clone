@@ -4,26 +4,19 @@
 
 可以連續閱讀，不必每節在對話中回覆。理解原理後使用 AI 寫實作細節沒有問題；目標是讀得懂、能指出各段責任，不是閉卷默寫。
 
-## 0. 先分清楚：什麼已經存在，什麼還沒建立
+## 0. 先分清楚：環境已準備，查詢還沒接線
 
-**本輪只新增教材，沒有改名、生成新專案、安裝套件或改寫應用。** 目前的 `frontend/` 仍然是舊 Angular；在那裡執行原本的 `npm start`，啟動的仍是舊購買／門市畫面，不是本教材的新起點。
+**新的 `frontend/` 已建立並安裝相依，舊版已保存在 `frontend-legacy/`。不要再執行改名或 `ng new`。** 新起點目前只有標題、一顆未接線的按鈕與「尚未載入商品」提示；不是舊購買／門市畫面，也還沒實作商品查詢。
 
 | 現在的目錄／文件 | 是什麼 | 這一站怎麼使用 |
 | --- | --- | --- |
 | `frontend-plain/` | 已完成的純 JS 商品查詢 | 保持不動，拿來對照 |
-| `frontend/` | 已有購買、恢復、門市的舊 Angular | 不把它當空白，不直接覆寫 |
-| 本文件 | 最小 Angular 的環境步驟與概念對照 | 從這裡開始 |
+| `frontend/` | 新的最小 Angular 起點 | 接著編輯這裡的 App 與 template |
+| `frontend-legacy/` | 原購買、恢復、門市 Angular | 應用、測試與 lockfile 保留，不搬回新畫面 |
+| 本文件 | 最小 Angular 的啟動方式與概念對照 | 環境啟動後從第 3 節開始 |
 | [舊版 Angular 教材](angular-frontend.md) | 解釋舊版 Page／Flow／DI／恢復 | 先不需要讀完 |
 
-實際準備新 Angular 環境時，才依已討論的方向調整為：
-
-```text
-frontend-legacy/   原本那份 Angular，保留參考
-frontend/          新建立的最小 Angular
-frontend-plain/    第一站完成品，保留參考
-```
-
-**「準備新骨架」和「做完商品查詢」分開。** 第 2 節列出環境準備步驟，但這份文件不代表那些操作已經執行或驗證成功；不需要自己摸索搬目錄，也可以明確請 AI 只準備空白骨架與啟動方式。
+**「準備新骨架」和「做完商品查詢」分開。** 第 2、8 節說明現在的環境與啟動方式；第 3～7 節是接下來的實作對照，尚未整段寫入新 App。實際驗證界線見第 12 節。
 
 ## 1. 這次仍只做同一件事
 
@@ -53,137 +46,64 @@ frontend-plain/    第一站完成品，保留參考
 
 **這不是要求同時學 Flow、service、DI 層級、RxJS、computed 或 effect。** 待畫面更新方式能對照後，再單獨比較 HttpClient；不把換 HTTP 操作也偷偷放進第一步。
 
-## 2. 空白 Angular 環境要怎麼開始？
+## 2. 環境已備妥，現在怎麼開始？
 
-這一節是**尚未執行的環境準備流程**。目前直接跑舊 `frontend/` 的指令仍會啟動舊版。不要把下面的改名／生成指令當成閱讀教材就必須立刻執行的功課。
+### 2.1 在這份學習工作區根目錄開終端
 
-### 2.1 先找對工作區，保留未保存內容
+目前工作區根目錄應同時有 `backend/`、`frontend/`、`frontend-legacy/`、`frontend-plain/` 與本文件。下方命令都在這裡執行，不必進入前端子目錄，也不要回到尚未包含本次修改的舊 main 目錄。
 
-在包含新版教材與 `frontend-plain/` 的工作區根目錄開終端；不是只看視窗名稱，也不要在 `frontend/` 裡執行整份流程。
+目前沿用 Node **24.22.3**、npm **11.19.1**、Angular／CLI **22.3.0** 與 TypeScript **6.0.3**，沒有順便升級。新專案是 standalone、strict、純瀏覽器、CSS；沒有 Router、SSR、Forms、HttpClient、自訂 service 或 Flow。
 
-以下 PowerShell 只檢查，不改檔：
+這次也沒有採用 formatter／linter。CLI 預設生成的 `.prettierrc`、未使用的測試設定與 IDE 範本不保留，不因生成器提供就加入工具鏈。
 
-```powershell
-Get-Location
-git status --short --branch --untracked-files=all
-Test-Path .\frontend-plain\app.js
-Test-Path .\frontend\angular.json
-Test-Path .\frontend-legacy
-node --version
-npm --version
-```
+### 2.2 相依已安裝，不必再生成或搬目錄
 
-準備改名之前，應知道哪些是自己的未提交修改，以及是否有 IDE、開發服務或其他工作階段正在使用 `frontend/`。有未保存內容、目錄已存在或 Windows 占用，先停下處理，不用 `--force`、`git reset`、`git clean` 或強殺解決。
-
-目前專案使用 Node **24.22.3**、npm **11.19.1**、Angular CLI **22.3.0**；教材先沿用這條已選的版本線，不順便升級工具。仍須在真正生成時核對該 CLI 的輸出和新相依清單，不能把固定 CLI 版本當成所有遞移相依都已固定。
-
-### 2.2 先讓原版有清楚位置，再生成新目錄
-
-下面只是已討論命名方向的操作範本。**只有確認正確工作區、內容已保存、相關程序已正常離開後，才執行。** 若要由 AI 準備環境，可交由 AI 逐項核對，不需要自己猜哪些檔案要刪。
+新舊專案各用自己的 `package.json`、`package-lock.json` 與 `node_modules`。**目前這份工作區已安裝相依，可直接啟動。** 之後重新 clone 或建立另一份工作區時，才用新專案的鎖檔重建：
 
 ```powershell
-& {
-    $ErrorActionPreference = 'Stop'
-    if (-not (Test-Path -LiteralPath '.\backend\gradlew.bat' -PathType Leaf) -or
-        -not (Test-Path -LiteralPath '.\frontend-plain\app.js' -PathType Leaf)) {
-        throw '請先到同時包含 backend 與 frontend-plain 的工作區根目錄。'
-    }
-    if (-not (Test-Path -LiteralPath '.\frontend\angular.json' -PathType Leaf)) {
-        throw '目前 frontend 不是預期的舊 Angular；不要猜測或覆寫。'
-    }
-    if (Test-Path -LiteralPath '.\frontend-legacy') {
-        throw 'frontend-legacy 已存在，先確認內容，不要覆寫。'
-    }
-    $changes = @(git status --porcelain --untracked-files=all)
-    if ($LASTEXITCODE -ne 0 -or $changes.Count -gt 0) {
-        throw '有未保存的 Git 差異；先比較與保存，不自動 reset 或 stash。'
-    }
-    Move-Item -LiteralPath '.\frontend' -Destination '.\frontend-legacy'
-}
+npm --prefix frontend ci --no-fund --no-audit
 ```
 
-接著才是空白專案生成。這會下載並執行固定版本 CLI，所以不是無網路、無執行成本的純文字操作：
+第一次建立新專案時使用 `npm install` 產生自己的 lockfile；之後才用 `npm ci`，不要混用 legacy 的鎖檔或複製它的 `node_modules`。這次沒有新增 UI kit、狀態庫或新版自動測試工具。
 
-```powershell
-& {
-    $ErrorActionPreference = 'Stop'
-    if (-not (Test-Path -LiteralPath '.\backend\gradlew.bat' -PathType Leaf) -or
-        -not (Test-Path -LiteralPath '.\frontend-legacy\angular.json' -PathType Leaf) -or
-        (Test-Path -LiteralPath '.\frontend')) {
-        throw '請先確認正確工作區、舊版已安全改名，而且新的 frontend 尚不存在。'
-    }
-    npm exec --yes --package="@angular/cli@22.3.0" -- ng new pxgo-frontend --directory=frontend --standalone --strict --routing=false --ssr=false --style=css --file-name-style-guide=2025 --package-manager=npm --skip-git --skip-install --skip-tests --interactive=false
-    if ($LASTEXITCODE -ne 0) {
-        throw '空白專案生成失敗，先查看輸出，不自動重跑或覆寫。'
-    }
-}
-```
-
-這個指令的目的與限制：
-
-- `--directory=frontend`：輸出到新的 `frontend/`，前提是舊目錄已安全改名，不對現有專案強制生成。
-- `--standalone`：使用獨立元件，不新增 NgModule 學習路徑。
-- `--strict`：保留型別／template 檢查，不靠放寬檢查讓範例過關。
-- `--routing=false`、`--ssr=false`：這次沒有多頁路由或伺服器端渲染需求。
-- `--style=css`：使用已有基礎的 CSS。
-- `--file-name-style-guide=2025`：採 `app.ts` 這類檔名；若 CLI 產出不同，先核對版本，不憑記憶更名。
-- `--skip-git`：沿用外層 repo，不建立巢狀 Git。
-- `--skip-install`：先生成、檢查檔案與 `package.json`，不順便裝完所有相依。
-- `--skip-tests`：先不產生測試案例檔；**不是已通過測試，也不代表可以刪掉舊版測試。** CLI 仍可能產生標準測試 target／相依，準備環境時按實際輸出說明，不再另搭測試框架。
-
-如果改名成功、生成失敗，**先停止，不要自動覆蓋、重跑或把目錄亂搬回去**。原版仍在 legacy，可以檢查失敗原因；不要把這一步變成不可回復的大搬家。
-
-### 2.3 第一次安裝與後續安裝不同
-
-生成後先查看 `frontend/package.json`，確認框架版本、scripts 與實際新增相依，不混用 legacy 的 `node_modules` 或鎖檔。
-
-- 新專案第一次還沒有 lockfile，使用 `npm install --prefix frontend` 建立相依與鎖檔。
-- 已有新專案自己的 `package-lock.json` 後，重新取得工作區時用 `npm ci --prefix frontend` 重建。
-- `npm ci` 不是用來憑空產生第一次的鎖檔；也不要把舊版 lockfile 蓋到不同的新 manifest 上。
-- 這次不安裝 UI kit、狀態庫、型別產生器或新的瀏覽器測試工具。
-
-本輪尚未執行這些安裝；真正準備時才記錄具體版本與結果。
-
-### 2.4 最小檔案地圖：先只看這些
-
-下面是採上述風格後要核對的地圖，不是宣稱新檔已存在：
+### 2.3 最小檔案地圖：先只看這些
 
 ```text
 frontend/
 ├── package.json / package-lock.json   scripts、相依及其可重建版本
 ├── angular.json                      建置、開發伺服器與 proxy 設定
-├── proxy.conf.json                   本機 /api 轉送規則，需要明確接入
-├── tsconfig*.json                    TypeScript 與 template 的檢查設定
+├── proxy.conf.json                   已接入 serve 的本機 /api 轉送規則
+├── tsconfig.json / tsconfig.app.json  TypeScript 與 template 檢查設定
 └── src/
     ├── index.html                   放 <app-root> 的 HTML 入口
     ├── main.ts                      啟動 Angular，交出根元件
     ├── styles.css                   全域樣式
     └── app/
-        ├── app.config.ts            應用層設定，先保留 CLI 必要預設
-        ├── app.ts                   一個 App class、狀態與操作
-        ├── app.html                 按鈕、提示與表格 template
+        ├── app.config.ts            應用層的框架預設設定
+        ├── app.ts                   目前只有初始 message signal
+        ├── app.html                 標題、未接線按鈕與提示
         └── app.css                  這個元件的樣式
 ```
 
-第一個畫面不用 `purchase/`、`store-picking/`、`services/`、Flow 或 Repository。生成的 CLI 示範內容先簡化成一個標題與按鈕，**不是複製舊 App 再刪掉看不懂的片段**。
+第一個畫面不用 `purchase/`、`store-picking/`、`services/`、Flow 或 Repository。CLI 示範內容已簡化，不是把舊 App 搬回來再刪片段。
 
-### 2.5 先能開空白 Angular，再接後端
+### 2.4 啟動新畫面
 
-新專案生成／安裝成功後，先看它自己的 `package.json`。使用標準 CLI target 時，可從 repo 根目錄執行：
+從工作區根目錄執行：
 
 ```powershell
-npm --prefix frontend run ng -- serve --host 127.0.0.1 --port 4200
+npm --prefix frontend start
 ```
 
-這會持續占用該終端並提供開發網站；只用一次，不要同時跑同埠的舊 Angular。瀏覽器開 `http://127.0.0.1:4200/`；若仍看到完整購買／門市畫面，就是啟動了舊版或連錯程序，先核對 cwd／來源，不繼續往上加程式。
+瀏覽器開 **http://127.0.0.1:4200/**，應看到「Angular 商品查詢起點」與「尚未載入商品」。**現在按鈕還沒接線，點擊不發請求，也不改提示。** 接著從第 3 節比較事件與畫面更新。
 
-這條指令**現在不能拿去舊 frontend 執行並宣稱新骨架已完成**。新環境要以實際標題、檔案與終端日誌驗證。
+這個命令會持續占用終端；不要同時再啟動占用4200的 legacy。若看到購買／門市畫面，代表連到舊服務，先確認來源，不強殺其他程序。後端啟動與已接好的代理見第 8 節；正常停止自己啟動的服務用該終端的 Ctrl+C。
 
 ## 3. component 不必先想成一整套架構
 
 plain JS 的 `app.js` 放了變數與函式。Angular 這裡先用一個 class 組織它們，再告訴框架哪份 HTML 是它的 template。
 
-以下是空白元件的示意，`app.ts` 不是目前已建立的新版成品：
+目前 `app.ts` 已有初始 `message`，但還沒有事件方法。下面是**下一個小步驟**的對照範例：加入 `markClicked()`，並在 template 接上 click；不是說目前按鈕已經完成這件事。
 
 ```ts
 import { Component, signal } from '@angular/core';
@@ -215,7 +135,7 @@ export class App {
 
 - `import` 引入此檔要用的功能，不是呼叫後端或取得資料。
 - `@Component` 是 Angular 的元件設定，不是 Spring 的同名註記。`selector` 讓 `<app-root>` 對上這個元件；`templateUrl`／`styleUrl` 指向同目錄檔案。
-- `standalone` 表示這個元件不需要被宣告在 NgModule；目前不用再學一套模組設定。
+- `standalone` 表示這個元件不需要被宣告在 NgModule。Angular 22 預設即為 standalone，因此實際起點省略 `standalone: true` 也相同；目前不用再學一套模組設定。
 - `App` 是元件的 class。Angular 建立實例，你不用為了顯示這個頁面手動 `new App()`。
 - `markClicked()` 是方法。template 的 click 呼叫它，不需要先 `getElementById` 或 `addEventListener`。
 - template 裡直接讀 `message()`；class 的方法裡用 `this.message` 存取欄位。
@@ -372,7 +292,7 @@ async loadProducts(): Promise<void> {
 
 ## 7. 用 template 取代手動 DOM 更新
 
-這份 template 對應上面的 App 欄位與方法，範例不是目前已存在的新專案檔案：
+這份 template 對應上面的 App 欄位與方法；`app.html` 已存在，但目前仍是初始提示，**下面的查詢表格尚未加入應用**：
 
 ```html
 <h1>Angular 商品查詢</h1>
@@ -454,18 +374,18 @@ template 的文字插值會把商品名稱作為文字呈現。不要改用 `[in
 }
 ```
 
-新專案的 `angular.json` 中，找到它自己的 project → architect → serve → options，設定：
+新專案的 `angular.json` → projects → pxgo-frontend → architect → serve → options **已設定**：
 
 ```json
 "proxyConfig": "proxy.conf.json"
 ```
 
-這行是要加入 options 物件的屬性，**不是把整個 angular.json 換成一行 JSON**。如果目前 CLI 產生的結構不同，依實際 schema 核對；不要把 legacy 的整份設定覆蓋到新 workspace。
+它是 options 物件的一個屬性，**不是整份 angular.json**。目前已接好，不用再手動加入，也不要拿 legacy 的整份設定覆蓋新專案。
 
-重新啟動新 Angular 開發伺服器：
+啟動新 Angular 開發伺服器：
 
 ```powershell
-npm --prefix frontend run ng -- serve --host 127.0.0.1 --port 4200
+npm --prefix frontend start
 ```
 
 在瀏覽器開 **4200**，不是 8081。JS 仍寫 `/api/products`，瀏覽器發向 4200 同源路徑，再由 CLI proxy 轉給 8081；Network 看見4200不表示沒去後端。
@@ -478,7 +398,7 @@ proxy 是開發伺服器工作，不會把瀏覽器 API 變成後端，也不會
 npm --prefix frontend run build
 ```
 
-在新 package.json 有此標準 script 的前提下，它只產生建置檔並退出，不啟動網站、不部署正式環境，也不會替你驗完商品查詢。新專案的 strict build 必須在真正建立後執行，不能拿舊版的成功結果替代。
+這個 script 已存在，只產生 `frontend/dist/pxgo-frontend/browser/` 並退出，不啟動網站、不部署正式環境，也不會替你驗完商品查詢。新專案的 strict build 與 legacy 的測試是不同證據。
 
 ## 9. 用同一組情境比較，而不是看畫面變漂亮就算完成
 
@@ -514,17 +434,26 @@ npm --prefix frontend run build
 
 ## 11. 為什麼舊版 CI／文件不能當作新版驗收？
 
-舊 workflow、HTTP runner 與 E2E scripts 目前指向 `frontend/` 的舊功能。改名、生成新專案之後，這些入口需要逐一決定如何保留或調整；不能假設它們自動跟著改，也不能拿舊綠燈稱新畫面已驗。
+原應用、Angular 測試、HTTP runner 與 E2E scripts 已隨目錄保留在 `frontend-legacy/`。workflow 已調整為**新 frontend 的 strict build**，再加上 **legacy 原有的單元測試、build、真 HTTP 與 Chromium gates**；沒有刪舊案例或 skip gate。
 
-這部分是環境／交付準備的責任，不要求為了第一個 click 就理解整套 CI。**本輪未修改 workflow，也未執行任何上述改名或生成；準備新骨架時要一起核對入口，在此之前不推送／合併。** 不把刪測試、skip gate 當作處理不相符的方式。
+新版目前沒有 test target，也沒有商品查詢案例，不用空的 `npm test` 冒充驗證。legacy 測試通過只能說搬移後舊能力仍可用，不能替代新 App 的驗收。這部分不必先讀懂才能學 click；本輪沒有 push，hosted CI 也尚未執行。
 
-## 12. 本文件已準備與尚未做的事
+## 12. 環境驗證與尚未做的事
 
-已準備：同等商品查詢範圍、目錄準備步驟、最小 component／template 地圖、必要 TypeScript、保留 fetch 的對照例子、CLI／proxy／後端連線說明與驗收方法。
+2026-12-14 已完成目錄調整、固定版本 CLI 生成、新舊相依各自安裝、初始畫面、start 與 proxy 設定；沒有採用 formatter／linter 或新增版測試工具鏈。
 
-尚未做：目錄改名、新 CLI 生成、相依安裝、實際編譯、啟動新伺服器、真商品查詢或新瀏覽器驗收。上面的樣例沒有寫進應用檔案；不能因為教材存在，就說新版 Angular 已完成。
+已實際檢查：
 
-下一個具體工作若要開始，先準備並驗證**空白 Angular 起點**，確認4200顯示新標題且接到既有8081 API，再接第3～7節的畫面與方法。不直接搬回舊架構，也不需要以「先讀完舊教材」作為開始條件。
+- 新版 `npm --prefix frontend run build` 通過 strict TypeScript／template 編譯。
+- 真正啟動設定中的 Angular CLI `serve` target（以 Architect API 執行同一個 builder，便於正常關閉），使用臨時代理設定與隨機 loopback 埠，不占使用者的4200／8081。
+- 獨立 Chromium context 顯示正確標題與初始提示；開頁、未接線按鈕、reload 都沒有 API 請求。桌面／手機截圖已檢視，沒有頁面或 Console 錯誤。
+- 另外明確發一次同源 `GET /api/products`，經 CLI proxy 取得自有 Spring Boot／暫存 H2 的真商品 JSON；不是把這次環境探測寫成 App 的自動查詢。
+- 自有開發伺服器正常關閉；自有 JVM 經 PID／datasource 核對後正常 Spring／Hikari shutdown、exit0。環境探測只有 GET，該 DB 最後為零購買要求、零保留，沒有碰日常 DB 或使用者服務。
+- legacy 的161項 Angular 測試、strict build、真 HTTP 契約／重播與3項 Chromium 案例皆通過；這些只證明搬移後舊能力仍可用，不是新版查詢測試。
+
+安裝正常退出，但 npm 對4個原生間接相依顯示 install-scripts 允許清單提示，沒有自動批准；legacy 另有既有 `dts-resolver` 棄用提示，未為此升級。上述 build／實跑在這個狀態下成功。沒有 push，也沒有執行 hosted CI。
+
+**尚未做：新版的點擊方法、商品讀取／辨識與表格、查詢成功／空／錯誤情境驗收。** 第3～7節的查詢範例還沒加入應用。現在可以從第3節開始，不必再準備目錄，也不需要先讀懂舊版架構。
 
 ## 官方參考
 
@@ -538,4 +467,4 @@ npm --prefix frontend run build
 - [HTTP 請求](https://angular.dev/guide/http/making-requests)
 - [CLI 開發代理](https://angular.dev/tools/cli/serve#proxying-to-a-backend-server)
 
-這些支援框架語意，不代表本專案尚未執行的新生成／安裝／啟動指令已通過。本次只檢查文件、範例的內部一致性與既有檔案引用，不宣稱新 Angular 已編譯或行為已驗證。
+這些用來核對框架語意；本機實際完成與未驗範圍以上一節為準，不把官方文件或 legacy 綠燈當成新版商品查詢已完成的證據。
