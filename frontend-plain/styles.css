@@ -1,0 +1,38 @@
+body {
+  margin: 0;
+  background: #fff;
+  color: #222;
+  font-family: system-ui, sans-serif;
+  line-height: 1.7;
+}
+
+main {
+  max-width: 48rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+button {
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+caption, th, td {
+  padding: 0.5rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+th, td {
+  border-bottom: 1px solid #ddd;
+}

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { finishCleanup } from './cleanup';
 
-// This file lives in frontend/e2e/runtime: `../..` is the frontend project and its parent the repository root.
+// This file lives in frontend-legacy/e2e/runtime: `../..` is the legacy project; its parent is the repo root.
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const root = path.dirname(frontend);
 const jar = path.join(root, 'backend', 'build', 'libs', 'pxgo-backend-0.0.1-SNAPSHOT.jar');
@@ -102,7 +102,7 @@ export class OwnedBackend {
    * `finally` still calls `close()`.
    */
   async start(): Promise<void> {
-    assert.ok(fs.existsSync(jar), `Build the backend first: npm --prefix frontend run build:backend (missing ${jar})`);
+    assert.ok(fs.existsSync(jar), `Build the backend first: npm --prefix frontend-legacy run build:backend (missing ${jar})`);
     execFileSync('javac', ['--add-modules', 'jdk.attach', '-d', this.directory, stopBackendSource],
       { timeout: JAVAC_TIMEOUT_MS, stdio: 'pipe', windowsHide: true });
     this.launch();

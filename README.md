@@ -8,7 +8,7 @@
 
 目前實作第一個業務切片：**送單受理與帳面保留**。明確啟用 `local-dev` 才載入隔離假資料與固定測試買方，支援逐項全量受理或排除、不可變首次結果、同意圖重播及買方歸屬查詢。[啟動後用 Swagger UI 測試、H2 Console 看資料](backend/README.md#用瀏覽器試跑)。產生的 OpenAPI 是唯一當前 HTTP 契約；實測範圍見 [送單驗證紀錄](docs/purchase-submission-verification.md)，用語見 [領域詞彙](GLOSSARY.md)，後續工作見 [roadmap](docs/roadmap.md)。
 
-[Angular 最小前端](frontend/README.md) 提供商品現價與可用量、缺貨標示、件數上限／即時就地提示、確認小計與首次逐項結果，以及同分頁的原意圖手動恢復；開發與測試採 Angular CLI，沒有全域 store／SSR。前後端各自啟動，操作集中在前端 README；驗證與未完成範圍見 [Angular 驗證紀錄](docs/angular-verification.md)。
+[舊版 Angular 前端](frontend-legacy/README.md) 保留商品現價與可用量、缺貨標示、件數上限／即時就地提示、確認小計與首次逐項結果，以及同分頁的原意圖手動恢復；開發與測試採 Angular CLI，沒有全域 store／SSR。它不是新的學習起點；歷史驗證與未完成範圍見 [Angular 驗證紀錄](docs/angular-verification.md)。
 
 `local-dev` 預設每次後端啟動使用新的合成資料檔，舊檔保留、不清庫；要驗同檔跨啟動則明確指定 datasource URL。啟動日誌列出本次 H2 Console 連線URL，避免沿用舊檔誤判結果。
 
@@ -16,11 +16,23 @@
 
 **僅限本機假資料，沒有真正認證，不得直接公開部署或放真實使用者資料。** 門市目前只能讀取，尚無認領、人工供應回報、取消／釋放或自動到期；送單成功不保證供應，也不是可營運 MVP。
 
+## 前端學習
+
+**Plain JavaScript 商品查詢第一站已完成並告一段落**：[執行方式與驗證範圍](frontend-plain/README.md)、[完整分步教材](docs/learning/plain-javascript-products.md)。使用者已試跑正常查詢、複習 document／DOM 原理，再由 AI 補齊已確認的等待與負向行為；18項記憶體 DOM／fetch 檢查通過，不冒稱全情境瀏覽器驗收。保留這個小範圍，不繼續追加功能；教材供對照複習，不要求全部親手默寫。
+
+**第二站的 [Angular 最小商品查詢](frontend/README.md) 已接上 HttpClient、signal 與 template**：`frontend/` 手動載入商品並呈現表格，區分載入／空清單／失敗；舊版完整保存在 `frontend-legacy/`。在工作區根目錄執行 `npm --prefix frontend start`，開 `http://127.0.0.1:4200/`；後端與代理說明見新版 README，不必再搬目錄或執行 `ng new`。
+
+[Angular 商品查詢教材](docs/learning/angular-products.md) 第 3～7 節保留 fetch 起步對照，第 10 節說明目前已採用的 HttpClient／firstValueFrom／await；資料辨識與畫面流程不變，沒有加入 Flow、額外 DI 階層或恢復機制。fetch 基準保存在 `629da4b`，[舊版閱讀教材](docs/learning/angular-frontend.md)另留作參考。新增業務功能繼續暫停。
+
+## 架構評估
+
+[購買流程架構重新評估（離線 HTML）](docs/architecture/purchase-reassessment.html)保留舊建議與 `0403ddd` 程式基準的比較、程式證據、測試缺口及暫緩理由。直接用瀏覽器開啟，不需啟動服務；這是評估紀錄，不代表已核准重構或恢復新增業務功能。
+
 ## 開工交接
 
 從 [交接入口](docs/new-requirements-handout/README.md) 開始，依序閱讀產品需求與工程起跑手冊。Module 地圖只在追溯來源設計時查閱。交接是當時的規劃快照；本次經討論精簡的起跑範圍與實測狀態以後端 README／驗證紀錄為準。
 
-[最小 Chromium E2E](frontend/README.md#可重現的-chromium-e2e)使用專案鎖定的 Playwright、真後端與每案例獨立 H2 file，驗明確送單、回應遺失後的原意圖恢復，以及門市唯讀查詢／切回買方不重複保留；與 Angular 單元測試、真 HTTP gate 分開。實際通過範圍以驗證紀錄與精確 head 的 CI 為準，不代表多瀏覽器或完整產品驗收。來源 Playwright 專案及舊案例不搬入，也未加入監控容器。
+[舊版最小 Chromium E2E](frontend-legacy/README.md#可重現的-chromium-e2e)使用專案鎖定的 Playwright、真後端與每案例獨立 H2 file，驗明確送單、回應遺失後的原意圖恢復，以及門市唯讀查詢／切回買方不重複保留；與 Angular 單元測試、真 HTTP gate 分開。實際通過範圍以驗證紀錄與精確 head 的 CI 為準，不代表多瀏覽器或完整產品驗收。來源 Playwright 專案及舊案例不搬入，也未加入監控容器。
 
 ## 開發流程
 

@@ -55,7 +55,9 @@ Node24是action本身的執行環境，不改應用Java25。Hosted Ubuntu管理r
 
 ## Angular 增量 CI
 
-frontend workflow 由前端、後端及自身相關變更觸發，使用 `.node-version` 的相容Node、鎖檔安裝、Angular CLI測試／strict production build，再以真後端與獨立H2 file驗契約及送單重播。這個HTTP gate保持獨立；新增的Chromium E2E在它之後執行，不借用個人電腦的Edge／driver，也不以HTTP檢查冒充browser測試。
+**2026-12-14 目錄調整：** `frontend/` 是新的最小學習起點，`frontend-legacy/` 保留購買／門市應用及全部測試。workflow 已加入新起點的鎖檔安裝與 strict build，再對 legacy 執行原有 Angular 測試、strict build、真 HTTP 與 Chromium gates；兩個 lockfile 都納入 npm cache key。新版沒有 test target，不用空測試代替驗證，也不因改名刪舊案例。這次尚未 push，以下歷史 hosted 結果不是新 workflow 的成功證據。
+
+frontend workflow 由新舊前端、後端及自身相關變更觸發，使用 `.node-version` 的相容 Node。legacy 的 HTTP gate 以真後端與獨立 H2 file 驗契約及送單重播；Chromium E2E 在它之後執行，不借用個人電腦的 Edge／driver，也不以 HTTP 檢查冒充 browser 測試。
 
 - setup-node `7.1.0` 由官方 release／tag 核對後固定完整 SHA；只負責 Node 與 npm package cache，不快取 node_modules 或 Angular build。
 - Gradle 仍只有 setup-gradle basic 管 User Home；setup-java不另開cache，無額外actions/cache重管相同目錄。

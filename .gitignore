@@ -17,6 +17,11 @@ node_modules/
 /frontend/coverage/
 /frontend/playwright-report/
 /frontend/test-results/
+/frontend-legacy/.angular/
+/frontend-legacy/dist/
+/frontend-legacy/coverage/
+/frontend-legacy/playwright-report/
+/frontend-legacy/test-results/
 
 # H2 local database files (normal data lives outside the repository)
 *.mv.db

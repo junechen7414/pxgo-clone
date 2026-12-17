@@ -4,12 +4,14 @@ on:
   push:
     paths:
       - 'frontend/**'
+      - 'frontend-legacy/**'
       - 'backend/**'
       - '.github/workflows/frontend-ci.yml'
       - '.gitattributes'
   pull_request:
     paths:
       - 'frontend/**'
+      - 'frontend-legacy/**'
       - 'backend/**'
       - '.github/workflows/frontend-ci.yml'
       - '.gitattributes'
@@ -32,7 +34,9 @@ jobs:
         with:
           node-version-file: frontend/.node-version
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: |
+            frontend/package-lock.json
+            frontend-legacy/package-lock.json
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -42,25 +46,29 @@ jobs:
           cache-provider: basic
       - name: Install locked frontend dependencies
         run: npm ci --prefix frontend --no-fund --no-audit
-      - name: Test Angular with CLI runner
-        run: npm test --prefix frontend
-      - name: Build Angular with strict templates
+      - name: Build new Angular learning starter with strict templates
         run: npm run build --prefix frontend
+      - name: Install locked legacy frontend dependencies
+        run: npm ci --prefix frontend-legacy --no-fund --no-audit
+      - name: Test legacy Angular with CLI runner
+        run: npm test --prefix frontend-legacy
+      - name: Build legacy Angular with strict templates
+        run: npm run build --prefix frontend-legacy
       - name: Build real backend for HTTP integration
         working-directory: backend
         run: bash ./gradlew bootJar --no-daemon --console=plain
       - name: Verify live contract and purchase replay
-        run: npm run test:integration --prefix frontend
+        run: npm run test:integration --prefix frontend-legacy
       - name: Install Chromium for browser E2E
-        working-directory: frontend
+        working-directory: frontend-legacy
         run: npx --no-install playwright install --with-deps chromium
       - name: Verify purchase flows in Chromium against built applications
-        run: npm run test:e2e:run --prefix frontend
+        run: npm run test:e2e:run --prefix frontend-legacy
       - name: Upload diagnostic results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-test-results
-          path: frontend/test-results/
+          path: frontend-legacy/test-results/
           if-no-files-found: warn
           retention-days: 14
