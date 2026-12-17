@@ -2,9 +2,9 @@
 
 這是重新建立的最小 Angular 學習環境；原本的購買／門市 Angular 完整保存在 [frontend-legacy/](../frontend-legacy/README.md)，plain JS 完成品在 [frontend-plain/](../frontend-plain/README.md)。現在不需要再搬目錄或執行 `ng new`。
 
-目前已接上 **按鈕 → 原生 fetch → 資料辨識 → signal → template**：手動 GET 商品、顯示名稱／整數單價／可用量，並區分載入中、成功、空清單與失敗。開頁與 reload 不自動查詢，不做送單或儲存。
+目前已接上 **按鈕 → HttpClient → 資料辨識 → signal → template**：手動 GET 商品、顯示名稱／整數單價／可用量，並區分載入中、成功、空清單與失敗。`firstValueFrom` 訂閱 HttpClient 的 Observable 並轉成 Promise，`await` 等待結果後沿用原本的辨識與收尾。開頁與 reload 不自動查詢，不做送單或儲存。
 
-[Angular 商品查詢教材](../docs/learning/angular-products.md) 第 3～7 節可對照目前程式；第 10 節是下一步 HttpClient 的最小替換說明，**目前應用仍保留 fetch，作為比較基準**，不先引入自訂 service 或舊版 Flow。
+[Angular 商品查詢教材](../docs/learning/angular-products.md) 第 3～7 節保留最初 fetch 版本的學習順序，第 10 節對照已完成的 HttpClient 替換。**fetch 基準保存在提交 `629da4b`，目前應用已使用 HttpClient**；沒有加入自訂 service 或舊版 Flow。
 
 ## 現在看哪些檔案？
 
@@ -24,7 +24,7 @@ frontend/
         └── app.config.ts            CLI 的全域錯誤監聽設定
 ```
 
-standalone、strict TypeScript／strictTemplates、CSS；沒有 Router、SSR、Forms、自訂 service／Flow、HttpClient、effect 或狀態庫，也沒有 formatter／linter。未使用的 CLI 測試設定與 IDE 範本不保留。第一個查詢對照先沿用原生 fetch，不一次更換所有機制。
+standalone、strict TypeScript／strictTemplates、CSS 與 HttpClient；沒有 Router、SSR、Forms、自訂 service／Flow、effect 或狀態庫，也沒有 formatter／linter。未使用的 CLI 測試設定與 IDE 範本不保留。HttpClient 與 RxJS 使用現有相依，不為替換新增套件，資料辨識及畫面流程保持不變。
 
 ## 啟動：在這份工作區的 repo 根目錄
 
@@ -79,9 +79,17 @@ npm --prefix frontend run build
 
 新版沒有配置永久 test target，不提供空的 `npm test` 冒充驗證。舊版的161項 Angular、真 HTTP 與3項 Chromium 仍在 legacy，參見 [legacy 操作說明](../frontend-legacy/README.md)。CI 同時建置新版並保留舊版全部 gates；沒有因為換目錄而刪測試或 skip。
 
-本次 fetch 版本已通過 strict build，以及25項暫存 Chromium 檢查：初始零 GET、點擊一次真 GET、等待時停用／清舊結果、再次查詢不累加、空清單、必要欄位與重複 ID 拒絕、HTTP503／網路／JSON 失敗、失敗後可手動恢復、reload 不自動查詢，以及零可用量與商品名純文字呈現。桌面／手機截圖已檢視。
+先前 fetch 基準（`629da4b`）通過 strict build，以及25項暫存 Chromium 檢查：初始零 GET、點擊一次真 GET、等待時停用／清舊結果、再次查詢不累加、空清單、必要欄位與重複 ID 拒絕、HTTP503／網路／JSON 失敗、失敗後可手動恢復、reload 不自動查詢，以及零可用量與商品名純文字呈現。桌面／手機截圖已檢視。
 
 正常查詢經真 CLI proxy 連到自有 Spring Boot／暫存 H2；負向回應只攔截該獨立 browser context，沒有改 DB 或日常服務。自有 serve 與 JVM 均正常關閉，Spring／Hikari shutdown、exit0，DB 最後零購買要求、零保留。第一次檢查曾因缺少提示區而失敗，補回 template 的 `message()` 綁定後通過；不是忽略失敗或刪斷言。這些是本機暫存檢查，不是已加入 repo 的永久新版 E2E，也不能冒稱 hosted CI 已驗完整新版行為。
+
+### 2026-12-17：HttpClient 對照收尾
+
+使用者已試跑正常查詢；目前 HttpClient／firstValueFrom／await 版本另行通過 strict production build，以及與 fetch 基準相同的25項暫存 Chromium 檢查，桌面／手機截圖已檢視。沒有沿用 fetch 的舊結果充當這次驗收。
+
+正常 GET 經真 Angular CLI proxy 連到自有 Spring Boot／暫存 H2，負向回應只攔截獨立 browser context。確認一次點擊只有一次 GET、等待時清舊結果／停用、空清單、格式錯誤、HTTP／網路／JSON 失敗、手動恢復與 reload 初始狀態均保留。自有 serve 正常關閉，JVM 經 PID／datasource 核對後正常 Spring／Hikari shutdown、exit0，DB 最後零購買／零保留；未動使用者服務或日常資料。
+
+這一站到此收尾：元件保存狀態與方法、template 綁定事件與 DOM 呈現、HttpClient 的訂閱透過 firstValueFrom 轉成 Promise，再以 await 接續；資料辨識與 catch／finally 不變。沒有新增套件、service、Flow 或永久測試工程，後續學習不由這次收尾自動開始。
 
 ## 這輪不加入什麼？
 

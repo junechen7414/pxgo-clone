@@ -1,4 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
 /** 只在按鈕觸發時讀取商品；signal 保存本頁的載入狀態與本次結果。 */
 @Component({
@@ -10,6 +12,7 @@ export class App {
   readonly message = signal('尚未載入商品');
   readonly products = signal<Product[]>([]);
   readonly loading = signal(false);
+  private readonly http = inject(HttpClient);
 
   /** 手動查詢一次；開始清舊資料，結束恢復按鈕，不自動重試。 */
   async loadProducts(): Promise<void> {
@@ -18,9 +21,7 @@ export class App {
     this.message.set('載入中…');
 
     try {
-      const response = await fetch('/api/products');
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data: unknown = await response.json();
+      const data: unknown = await firstValueFrom(this.http.get('/api/products'));
       const products = readProducts(data);
       this.products.set(products);
       this.message.set(products.length === 0

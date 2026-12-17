@@ -4,9 +4,9 @@
 
 可以連續閱讀，不必每節在對話中回覆。理解原理後使用 AI 寫實作細節沒有問題；目標是讀得懂、能指出各段責任，不是閉卷默寫。
 
-## 0. 目前進度：Angular 的 fetch 商品查詢
+## 0. 目前進度：已換成 HttpClient 的最小查詢
 
-**新的 `frontend/` 已接上手動商品查詢，舊版保存在 `frontend-legacy/`。不要再執行改名或 `ng new`。** 目前是按鈕 → 原生 fetch → 必要資料辨識 → signal → template；開頁不自動讀取，按一次才顯示商品或空清單／錯誤。下一個可比較的小步驟是 HttpClient，不是搬回舊購買／門市功能。
+**新的 `frontend/` 已接上手動商品查詢，舊版保存在 `frontend-legacy/`。不要再執行改名或 `ng new`。** 目前是按鈕 → HttpClient／firstValueFrom／await → 必要資料辨識 → signal → template；開頁不自動讀取，按一次才顯示商品或空清單／錯誤。最初 fetch 版本保存在 `629da4b`，這一站沒有搬回舊購買／門市功能。
 
 | 現在的目錄／文件                        | 是什麼                            | 這一站怎麼使用                           |
 | --------------------------------------- | --------------------------------- | ---------------------------------------- |
@@ -16,7 +16,7 @@
 | 本文件                                  | 最小 Angular 的啟動方式與概念對照 | 環境啟動後從第 3 節開始                  |
 | [舊版 Angular 教材](angular-frontend.md) | 解釋舊版 Page／Flow／DI／恢復     | 先不需要讀完                             |
 
-第 2、8 節說明環境與啟動方式；第 3～7 節保留從小例子到目前 fetch 版本的對照，不要求重做。第 10 節是尚未套用的 HttpClient 替換說明，實際驗證界線見第 12 節。
+第 2、8 節說明環境與啟動方式；第 3～7 節保留從小例子到最初 fetch 版本的對照，不要求重做。第 10 節說明目前已套用的 HttpClient 替換，實際驗證界線見第 12 節。
 
 ## 1. 這次仍只做同一件事
 
@@ -32,7 +32,7 @@
 
 ### 一次只換主要的理解對象
 
-**第一個 Angular 對照先保留原生 `fetch`。** Angular 可以呼叫瀏覽器 API，不是用了 Angular 就必須立刻改 HttpClient。
+**第一個 Angular 對照曾先保留原生 `fetch`，再單獨換成第10節的 HttpClient。** Angular 可以呼叫瀏覽器 API，不是用了 Angular 就必須同時更換所有機制。
 
 這樣先比較的是：
 
@@ -52,7 +52,7 @@
 
 目前工作區根目錄應同時有 `backend/`、`frontend/`、`frontend-legacy/`、`frontend-plain/` 與本文件。下方命令都在這裡執行，不必進入前端子目錄，也不要回到尚未包含本次修改的舊 main 目錄。
 
-目前沿用 Node **24.22.3**、npm **11.19.1**、Angular／CLI **22.3.0** 與 TypeScript **6.0.3**，沒有順便升級。新專案是 standalone、strict、純瀏覽器、CSS；沒有 Router、SSR、Forms、HttpClient、自訂 service 或 Flow。
+目前沿用 Node **24.22.3**、npm **11.19.1**、Angular／CLI **22.3.0** 與 TypeScript **6.0.3**，沒有順便升級。新專案是 standalone、strict、純瀏覽器、CSS，商品 GET 使用 HttpClient；沒有 Router、SSR、Forms、自訂 service 或 Flow。
 
 這次也沒有採用 formatter／linter。CLI 預設生成的 `.prettierrc`、未使用的測試設定與 IDE 範本不保留，不因生成器提供就加入工具鏈。
 
@@ -80,7 +80,7 @@ frontend/
     ├── styles.css                   全域樣式
     └── app/
         ├── app.config.ts            應用層的框架預設設定
-        ├── app.ts                   fetch 查詢、三個 signal 與必要資料辨識
+        ├── app.ts                   HttpClient 查詢、三個 signal 與必要資料辨識
         ├── app.html                 點擊／停用綁定、狀態提示與商品表格
         └── app.css                  這個元件的樣式
 ```
@@ -424,7 +424,7 @@ npm --prefix frontend run build
 
 ## 10. 現在可以比較 HttpClient 了
 
-目前已有事件、資料辨識、signal 與 template 的完整小流程，可以只更換 HTTP 呼叫方式。**Angular 這裡叫 `HttpClient`，不是 Spring 後端的 `RestClient`。** 目前 App 仍保留 fetch；以下是下一步的最小差異，不代表已套用。
+目前已保留事件、資料辨識、signal 與 template，只把 HTTP 呼叫換成 HttpClient。**Angular 這裡叫 `HttpClient`，不是 Spring 後端的 `RestClient`。** 以下對照已完成的替換，不必重新做一遍；fetch 基準仍可從 `629da4b` 查閱。
 
 ### 10.1 保留 async／await，只換取得 JSON 的三行
 
@@ -450,21 +450,29 @@ if (!response.ok) throw new Error(`HTTP ${response.status}`);
 const data: unknown = await response.json();
 ```
 
-可換成：
+目前已換成：
 
 ```ts
-const data: unknown = await firstValueFrom(this.http.get<unknown>('/api/products'));
+const data: unknown = await firstValueFrom(this.http.get('/api/products'));
 ```
+
+也可以在 `get` 上明寫 `<unknown>`；目前將回傳結果指定為 `unknown` 再交給辨識函式，同樣沒有把網路資料直接當作可信的 Product。
 
 **後面的 `readProducts(data)`、signal 更新與 catch／finally 都保留，HTML 也不用換。** 不另建 service、Flow、interceptor 或新的狀態流程。`@angular/common` 與 RxJS 已是現有相依，不需安裝新套件。
 
 ### 10.2 訂閱發生在哪裡？
+
+不是訂閱後端 API，而是訂閱瀏覽器內的 Observable，讓這次普通 GET 開始執行；沒有因此加入輪詢或持續推播。查找這個工具的順序是：IDE 看 `get()` 回傳 Observable → Angular HTTP 文件說明訂閱才發送 → 要保留 await 時，再找 RxJS 的 Observable 轉 Promise 方法，不需要憑空想到函式名稱。
 
 - `http.get<unknown>(...)` 回傳 cold Observable，本身不等於已發請求。
 - `firstValueFrom(...)` 會訂閱它，取得第一個值後解除訂閱，並把結果轉成可 await 的 Promise；失敗則 reject，進原本 catch。
 - 所以不是同時寫 `subscribe()` 再呼叫 `firstValueFrom()`；那會成為兩次獨立訂閱，可能送兩個 GET。
 - HttpClient 預設處理 JSON，非成功 HTTP 與 JSON 解析失敗走錯誤路徑，不再手動檢查 `response.ok`／呼叫 `response.json()`。
 - `<unknown>` 仍不驗證回應欄位，`readProducts` 不能省略；Angular 內部預設使用 fetch 傳輸，也不代表它的呼叫介面與原生 fetch 相同。
+
+直接 `await http.get(...)` 不會替 Observable 訂閱，取得的仍不是商品 JSON；接著 `readProducts` 會拒絕。相反地，`firstValueFrom(...)` 即使沒有 await 也會開始請求，只是回傳的 Promise 需要用 `.then/.catch` 或交給呼叫端處理。`await` 暫停的是目前 async 方法的後半段，不是整個瀏覽器；沒有 await 的普通方法也可以直接回傳 Promise。
+
+`subscribe()` 則在 `next`／`error` callback 接續，不會讓 HTTP 同步等待。這次用 `firstValueFrom + await` 是為了保留既有 `try/catch/finally`；若改成 subscribe 卻保留外層 finally，它不會等 HTTP 才恢復按鈕。兩者都能使用，但不是只替換一個函式名稱。
 
 ### 10.3 `provideHttpClient` 與 `inject` 不要混成一件事
 
@@ -493,11 +501,11 @@ const data: unknown = await firstValueFrom(this.http.get<unknown>('/api/products
 
 安裝正常退出，但 npm 對4個原生間接相依顯示 install-scripts 允許清單提示，沒有自動批准；legacy 另有既有 `dts-resolver` 棄用提示，未為此升級。上述 build／實跑在這個狀態下成功。以上是環境準備當時的證據，不是後續查詢驗收。
 
-### Fetch 實作進度
+### 商品查詢實作進度
 
-目前 `app.ts` 已有 `loadProducts()`、三個 signal、`readProducts`／`isProduct`，`app.html` 已接點擊、停用及商品表格。進度核對發現提示區漏綁 `message()`：資料雖然會更新，但載入／空資料／錯誤不能只留在 class。補回 `<p role="status">{{ message() }}</p>` 後，才算讓既定狀態都能被看見。
+`629da4b` 保存最初 fetch 基準：`loadProducts()`、三個 signal、`readProducts`／`isProduct`，以及點擊、停用、狀態提示與商品表格。當時補回了遺漏的 `<p role="status">{{ message() }}</p>`，讓載入／空資料／錯誤不只留在 class。
 
-這輪先保存 fetch 版本，供第10節的 HttpClient 替換比較；不加新業務功能、相依或永久測試框架。查詢版本的驗證結果記錄於 [frontend README](../../frontend/README.md#建置與測試的界線)，發布／CI 狀態另見 [roadmap](../roadmap.md)。
+目前已改成第10節的 HttpClient／firstValueFrom／await，其餘辨識與畫面流程不變，使用者已試跑正常查詢並確認這一站可收尾。不加新業務功能、相依或永久測試框架；測試是後續學習與開發流程的一部分，但不因旁問在這裡切換成工具建置課程。查詢版本的實際驗證結果記錄於 [frontend README](../../frontend/README.md#建置與測試的界線)，發布／CI 狀態另見 [roadmap](../roadmap.md)。
 
 ## 官方參考
 
