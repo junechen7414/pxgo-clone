@@ -121,7 +121,7 @@ git diff --cached --stat
 - 不push main／master、不force-push、不amend、不跳過hooks、不代merge；保留使用者的Git操作決定。
 - 進入使用者確認的里程碑收尾後，主動銜接PR、最新head CI、使用者合併、合併後main核驗、本機同步與安全退休，依 [工作區收尾流程](../worktree-cleanup.md)。有人類關卡就明說還需要哪一個動作，不把push-only或PR ready當成全部完成。
 - **現在是教材／學習階段，尚未進入第三站收尾**，保留目前worktree與教材，不提前合main或清理。
-- 早期 `bootstrap-backend`／`h2-console-prefill` 空目錄的歷史鎖定待辦與本輪不同，不是這次接手阻塞；不要連帶重試刪除或誤報全部解決。
+- 2026-12-18已唯讀核對早期 `bootstrap-backend`／`h2-console-prefill` 兩個目錄均不存在，相關歷史清理任務已結案。交接時本 session 沒有 pending／in_progress 待辦；第三站尚未實作是後續學習接續點，不代表功能已完成，也不自動新增或執行任務。
 
 ## 7. 給新代理的起始訊息
 

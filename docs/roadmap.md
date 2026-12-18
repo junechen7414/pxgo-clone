@@ -8,6 +8,7 @@
 - #80～#82已完成：本機 main 同步、學習分支與 `frontend-learning-guide` 工作區已退休；最後空目錄由使用者刪除並核對不存在。不再沿用已刪工作區，下方發布／HttpClient小節是當時的歷史紀錄，不是待處理 PR 或清理。
 - 下一站「每列數量輸入＋一個 computed 試算小計」範圍已確認，先交 [完整教材](learning/angular-quantity-subtotal.md)，使用新的 `angular-quantity-learning` worktree。**目前只新增教材與入口，App 尚未實作數量／小計**；不加送單、儲存／恢復、門市或測試工具鏈，不代表整個新里程碑已完成。
 - 換代理／新 session 接續時，先讀 [前端學習 handout](learning/frontend-learning-handout.md)。教材提交 `b7ec5dd` 與後續 handout 文件提交僅在本機學習分支；交接文件不依賴本 session 記憶，不代表已授權遠端發布或直接實作。
+- 使用者指出早期清理待辦已不成立；2026-12-18唯讀核對 `bootstrap-backend`／`h2-console-prefill` 兩目錄均不存在，Git無對應工作區或分支，#48與其原本阻塞的#47均已結案。本 session 任務清單沒有未完成事項；第三站實作保留為使用者日後要求時的學習接續點。
 
 | 狀態 | 階段 | 完成條件／下一步 |
 | --- | --- | --- |
@@ -60,11 +61,11 @@ Angular 功能 `b356253`、CI／規範 `18df911`、前端分類／導讀 `4eb28c
 
 **#41／#49 Flyway維護已合併**：[PR #4](https://github.com/junechen7414/pxgo-clone/pull/4) head `24af58a` 的Backend `47057088672`／Frontend `47057088716` 皆success，下載XML確認26／47 tests零失敗／錯誤／略過。使用者於2026-12-03合併為 `c8a93becda059fe222e3e8d90265a349abe35ffb`；合併後main Backend `47062336873`／Frontend `47062336867` 亦success。依使用者要求，已核對並清理PR #1至#4的已合併遠端工作分支，保留main；本機工作區另行盤點，不等於可強刪占用中的目錄。
 
-**#52／#53已合併驗證**：[PR #5](https://github.com/junechen7414/pxgo-clone/pull/5) head `0c96097` 的Backend `47070242012`／Frontend `47070242304` 下載XML確認28／47 tests零失敗／錯誤／略過，使用者合併為 `f0846bb1a4f30a8770f17a8b802b40134d68e74c`，main兩份CI亦成功。本機main已同步；完成工作的Git登記／分支依授權收尾，Windows鎖定空目錄明列#48，不強刪。
+**#52／#53已合併驗證**：[PR #5](https://github.com/junechen7414/pxgo-clone/pull/5) head `0c96097` 的Backend `47070242012`／Frontend `47070242304` 下載XML確認28／47 tests零失敗／錯誤／略過，使用者合併為 `f0846bb1a4f30a8770f17a8b802b40134d68e74c`，main兩份CI亦成功。本機main已同步，完成工作的Git登記／分支依授權收尾；當時的Windows鎖定空目錄後續已核對不存在，#47／#48於2026-12-18結案。
 
 **PR #7與#58～#62已完成並退休**：最終 `744d7a2` 的 push `47993697207`／PR `47993703245` 皆success，下載XML確認91項Angular／2項Chromium全過；合併為 `c28226a` 後main Frontend亦成功。**PR #8也已由使用者合併為 `0403ddd` 並完成#68本機收尾**，不要再使用已刪除的browser-e2e／store-picking-readonly路徑。
 
-**目前優先讓使用者跟上學習，不再新增業務功能。** `frontend-plain/` 商品查詢第一站已告一段落：使用者正常試跑、複習事件／fetch／DOM，再由AI補齊已確認的實作細節與負向行為；不以全手寫驗收，也不自動搬回舊功能或擴充plainJS。教材保留作複習，原理與範圍先達成共識，實作可用AI協助。#76已補 Angular 同等最小查詢的教材；依使用者授權，#77已將舊版移至 `frontend-legacy/`，生成與安裝新 `frontend/`，接好 start／proxy，並完成 strict build 與自有埠／DB／瀏覽器的實跑驗證。之後使用者已接上最小 fetch 查詢；#78核對並補齊提示區，保存比較基準並發布遠端學習分支；#79再收尾已由使用者替換的 HttpClient／firstValueFrom／await版本，獨立驗證相同行為。不拿舊案例當新版驗收，也不因查詢完成恢復新增業務功能。#63評估已完成且不自動轉實作，#48舊鎖空殼不阻擋、不強制處理。
+**目前優先讓使用者跟上學習，不再新增業務功能。** `frontend-plain/` 商品查詢第一站已告一段落：使用者正常試跑、複習事件／fetch／DOM，再由AI補齊已確認的實作細節與負向行為；不以全手寫驗收，也不自動搬回舊功能或擴充plainJS。教材保留作複習，原理與範圍先達成共識，實作可用AI協助。#76已補 Angular 同等最小查詢的教材；依使用者授權，#77已將舊版移至 `frontend-legacy/`，生成與安裝新 `frontend/`，接好 start／proxy，並完成 strict build 與自有埠／DB／瀏覽器的實跑驗證。之後使用者已接上最小 fetch 查詢；#78核對並補齊提示區，保存比較基準並發布遠端學習分支；#79再收尾已由使用者替換的 HttpClient／firstValueFrom／await版本，獨立驗證相同行為。不拿舊案例當新版驗收，也不因查詢完成恢復新增業務功能。#63評估已完成且不自動轉實作；早期空殼已於2026-12-18核對不存在，#47／#48均已結案。
 
 指定Swagger key與currency的隔離真瀏覽器／同JVM Console對應已驗；未重現使用者先前現場差異，原因仍未確定，不宣稱已修正該現場問題，詳見 [Angular驗證](angular-verification.md)。
 
@@ -80,7 +81,7 @@ PR #2階段的後端商品讀取與scope曾以24測試／Javadoc／JAR、Angular
 
 ## 不變的界線
 
-- 商品查詢學習從PR #8合併提交 `0403ddd` 起步，現已隨PR #9合併為 `a308a87` 並退休原學習工作區；新數量教材工作以 `a308a87` 為基準，另建專用worktree。必要 `.env`／IDE設定只留本機ignored，不複製秘密或個人工具設定。已合併的Flyway、文件、browser-e2e與store-picking工作區正常退休；舊 `bootstrap-backend` 及Console內容／Git登記已移除但空殼仍列#48，不反覆重試或強刪／強殺。尚未交付／合併的新學習工作區保持，不擅自清理使用者練習。
+- 商品查詢學習從PR #8合併提交 `0403ddd` 起步，現已隨PR #9合併為 `a308a87` 並退休原學習工作區；新數量教材工作以 `a308a87` 為基準，另建專用worktree。必要 `.env`／IDE設定只留本機ignored，不複製秘密或個人工具設定。已合併的Flyway、文件、browser-e2e與store-picking工作區正常退休；舊 `bootstrap-backend`／`h2-console-prefill` 連同最後空目錄亦已核對不存在，歷史#47／#48結案。尚未交付／合併的新學習工作區保持，不擅自清理使用者練習。
 - 2026-11-30使用者已親自合併 PR #1，並核准 Angular 計畫；本階段新增 API／前端仍需實際測試與人工試跑，不擅自再合併 main 或把本次合併授權當未來無限 git 授權。
 - 尚未提交的內容需保留worktree；持久化資料不納入git。
 - 僅本機合成資料；固定開發買方不是正式認證。不要公開部署或使用真實使用者資料。
