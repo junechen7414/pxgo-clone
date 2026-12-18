@@ -6,8 +6,8 @@
 
 - 商品查詢學習已隨 [PR #9](https://github.com/junechen7414/pxgo-clone/pull/9) 合併為 `a308a879ea232c01e1f457652b054de0b0fd2e9c`。前一輪已核對合併後 main 的 Backend CI `50027715913`／Frontend CI `50027715819` 皆 success，下載確認後端33／legacy Angular161／Chromium3項零失敗、錯誤及略過；新版行為仍以其獨立25項本機檢查為證，不把 legacy 案例算入新版。
 - #80～#82已完成：本機 main 同步、學習分支與 `frontend-learning-guide` 工作區已退休；最後空目錄由使用者刪除並核對不存在。不再沿用已刪工作區，下方發布／HttpClient小節是當時的歷史紀錄，不是待處理 PR 或清理。
-- 下一站「每列數量輸入＋一個 computed 試算小計」範圍已確認，先交 [完整教材](learning/angular-quantity-subtotal.md)，使用新的 `angular-quantity-learning` worktree。**目前只新增教材與入口，App 尚未實作數量／小計**；不加送單、儲存／恢復、門市或測試工具鏈，不代表整個新里程碑已完成。
-- 換代理／新 session 接續時，先讀 [前端學習 handout](learning/frontend-learning-handout.md)。教材提交 `b7ec5dd` 與後續 handout 文件提交僅在本機學習分支；交接文件不依賴本 session 記憶，不代表已授權遠端發布或直接實作。
+- 下一站「每列數量輸入＋一個 computed 試算小計」範圍已確認，先交 [完整教材](learning/angular-quantity-subtotal.md)。原學習工作區被 session 刪除流程部分移除後，已從保留分支在 `.claude/worktrees/angular-quantity-learning-restored/` 恢復追蹤檔案；舊殘留目錄未碰，新工作區未重裝相依或複製本機設定。**目前只有教材與交接文件，App 尚未實作數量／小計**；不加送單、儲存／恢復、門市或測試工具鏈，不代表整個新里程碑已完成。
+- 換代理／新 session 接續時，先讀 [前端學習 handout](learning/frontend-learning-handout.md)。教材提交 `b7ec5dd`、handout與待辦更正 `979e40c` 已依使用者授權推送至 `origin/worktree-angular-quantity-learning`，後續交接校正保存在同一分支。這是遠端備份與交接，不建 PR、不合併 main，也不直接實作或恢復業務開發。
 - 使用者指出早期清理待辦已不成立；2026-12-18唯讀核對 `bootstrap-backend`／`h2-console-prefill` 兩目錄均不存在，Git無對應工作區或分支，#48與其原本阻塞的#47均已結案。本 session 任務清單沒有未完成事項；第三站實作保留為使用者日後要求時的學習接續點。
 
 | 狀態 | 階段 | 完成條件／下一步 |

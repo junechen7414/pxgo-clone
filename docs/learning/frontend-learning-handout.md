@@ -12,19 +12,19 @@
 | PR #9 | 已合併為 `a308a879ea232c01e1f457652b054de0b0fd2e9c`，main CI、同步及本輪清理已完成，不再重做 |
 | 本機 main | 交接準備時仍為 `a308a87` |
 | 本輪工作分支 | `worktree-angular-quantity-learning` |
-| 本輪工作區 | repo 主目錄下 `.claude/worktrees/angular-quantity-learning/`，是仍在使用的獨立 Git worktree |
-| 教材提交 | `b7ec5dd3e8e6ba19a56918153a45aaee72c54621`；本 handout 與入口調整另以後續文件提交保存，實際 HEAD 用 Git 查核 |
-| 遠端 | 本輪分支未 push、未設定 upstream、未建 PR；main 不含這次教材或 handout |
+| 本輪工作區 | repo 主目錄下 `.claude/worktrees/angular-quantity-learning-restored/`，從保留的學習分支恢復的獨立 Git worktree |
+| 教材提交 | `b7ec5dd3e8e6ba19a56918153a45aaee72c54621`；教材、handout及歷史待辦更正已包含於 `979e40c9cd521e2677c65f66b432ae95011bbeab`，後續交接校正的實際 HEAD 用 Git 查核 |
+| 遠端 | 已依使用者授權推送至 `origin/worktree-angular-quantity-learning` 並設定 upstream；未建 PR，main 不含這次教材或 handout |
 | 正式 App | 與 `a308a87` 相同，仍只做手動商品 GET，沒有數量輸入或 computed 小計 |
-| 環境 | 這份 worktree 已依自己的 lockfile 安裝新版前端相依；node_modules 不入 Git，其他工作區須自行重建 |
+| 環境 | 恢復的是 Git 追蹤檔案；新工作區尚未安裝 node_modules，需執行時依自己的 lockfile 重建，沒有複製秘密或個人設定 |
 
-這個未完成的學習里程碑可以接續使用**目前這份** worktree；它不是舊的 `frontend-learning-guide`。後者已退休並刪除，不能拿舊路徑啟動或再做一次清理。Git worktree 顯示 `locked` 時先辨識擁有它的工作階段，不自行 unlock、搬動或移除。
+這個未完成的學習里程碑可接續使用**目前恢復的 worktree**。原 `angular-quantity-learning` 曾被 session 刪除流程部分移除，目前留有殘留目錄，已不作為可用工作區；本次沒有重試刪除它。更早的 `frontend-learning-guide` 已退休並刪除，兩者都不是現在的教材入口。Git worktree 顯示 `locked` 時先辨識擁有它的工作階段，不自行 unlock、搬動或移除。
 
 ### 換工具不等於自動共享檔案
 
 - **同一台電腦**：讓新工具開啟上述 worktree 根目錄，而不是 main。交接後維持同一份檔案只有一個寫入者。
-- **另一台電腦／雲端代理**：提供本 handout、[數量教材](angular-quantity-subtotal.md)與對應 repo 內容。單獨 clone 遠端 main 看不到本機新增的文件；沒有收到就回報缺少檔案，不假裝已讀，也不憑記憶重建。
-- 使用者可另行決定推送學習分支或傳遞文件；**本次只要求 handout，沒有新增遠端發布授權**。轉交原始碼／文件不包含 `.env`、帳密、token、個人工具設定、DB、node_modules、build或報告。
+- **另一台電腦／雲端代理**：取得遠端 `worktree-angular-quantity-learning` 分支，即可讀本 handout、[數量教材](angular-quantity-subtotal.md)與對應 repo 內容；單獨使用 main 仍看不到這次新增文件。沒有取得所需檔案時回報缺少，不假裝已讀或憑記憶重建。
+- 使用者已授權發布**這個學習分支**作為交接備份，沒有授權合併 main、建立 PR或恢復業務開發。推送保存提交，本機檔案則需 checkout／建立 worktree 才會恢復；`.env`、帳密、token、個人工具設定、DB、node_modules、build與報告都不在備份範圍。
 - 不需要這個對話的 transcript、私人記憶、任務編號、暫存路徑或專屬工具才能接手。
 
 ## 2. 接手的最短順序
@@ -97,7 +97,8 @@ git diff --cached --stat
 | 現行 HttpClient 商品查詢 | 上一站有獨立25項暫存 Chromium 檢查與桌面／手機檢視；那不是新數量功能的證據 |
 | 教材提交 `b7ec5dd` | 本機 `npm --prefix frontend ci --no-fund --no-audit` 與現行 App 的 strict production build 通過，manifest／lockfile未改 |
 | 教材實際片段 | 暫存副本通過 Angular22.3.0／TypeScript6.0.3 的 strict TypeScript／strictTemplates 編譯；25項數量辨識／signal／computed計算與狀態檢查、當時五份文件54個本機連結目標通過 |
-| 本輪未做 | 範例尚未套入真 App，未驗新數量欄位的瀏覽器互動、網路次數或手機排版；未新增永久測試、未啟動後端、未操作DB、未停止使用者程序 |
+| 教材階段未做 | 範例尚未套入真 App，未驗新數量欄位的瀏覽器互動、網路次數或手機排版；未新增永久測試、未啟動後端、未操作DB或停止使用者程序 |
+| 發布與恢復 | 後續依使用者授權推送學習分支、核對遠端提交，並從同一分支在新路徑恢復追蹤檔案；沒有重跑應用驗收，先前 build／範例結果仍是教材準備時的證據 |
 
 教材檢查是本機暫存檢查，腳本／原始報告不是 repo 的永久測試，也不是新代理必須取得的前置。需要驗證後續改動時，用實際檔案與當次情境重新建立適當檢查，不能把找不到舊 scratch 當成理由跳過驗證。既有 legacy gates 保留，但不是新版行為驗收。
 
@@ -117,10 +118,10 @@ git diff --cached --stat
 
 ### 提交、發布與收尾
 
-- 本輪已保存教材本機提交；**commit與push分開看授權**。接手先讀CONTRIBUTING並依使用者當次指示；handout不授權新代理自動commit、push、建PR或合併。
+- 教材與 handout 已保存於遠端學習分支；**本次分支備份不等於未來無限 Git 授權**。接手先讀CONTRIBUTING並依使用者當次指示；handout不授權新代理自動commit、push、建PR或合併。
 - 不push main／master、不force-push、不amend、不跳過hooks、不代merge；保留使用者的Git操作決定。
 - 進入使用者確認的里程碑收尾後，主動銜接PR、最新head CI、使用者合併、合併後main核驗、本機同步與安全退休，依 [工作區收尾流程](../worktree-cleanup.md)。有人類關卡就明說還需要哪一個動作，不把push-only或PR ready當成全部完成。
-- **現在是教材／學習階段，尚未進入第三站收尾**，保留目前worktree與教材，不提前合main或清理。
+- **現在是教材／學習階段，尚未進入第三站收尾**，保留目前worktree與教材，不提前合main或清理。結束對話與移除工作區是不同動作；轉交其他工具時保留工作區，不能把使用者要求停止session解讀成刪除檔案。
 - 2026-12-18已唯讀核對早期 `bootstrap-backend`／`h2-console-prefill` 兩個目錄均不存在，相關歷史清理任務已結案。交接時本 session 沒有 pending／in_progress 待辦；第三站尚未實作是後續學習接續點，不代表功能已完成，也不自動新增或執行任務。
 
 ## 7. 給新代理的起始訊息
