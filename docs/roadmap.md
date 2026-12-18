@@ -2,6 +2,12 @@
 
 這是跨階段的工作狀態，不是 HTTP 規格。階段有驗證證據才標完成；API 契約以執行中的 OpenAPI 為準。
 
+## 目前接續點（2026-12-18）
+
+- 商品查詢學習已隨 [PR #9](https://github.com/junechen7414/pxgo-clone/pull/9) 合併為 `a308a879ea232c01e1f457652b054de0b0fd2e9c`。前一輪已核對合併後 main 的 Backend CI `50027715913`／Frontend CI `50027715819` 皆 success，下載確認後端33／legacy Angular161／Chromium3項零失敗、錯誤及略過；新版行為仍以其獨立25項本機檢查為證，不把 legacy 案例算入新版。
+- #80～#82已完成：本機 main 同步、學習分支與 `frontend-learning-guide` 工作區已退休；最後空目錄由使用者刪除並核對不存在。不再沿用已刪工作區，下方發布／HttpClient小節是當時的歷史紀錄，不是待處理 PR 或清理。
+- 下一站「每列數量輸入＋一個 computed 試算小計」範圍已確認，先交 [完整教材](learning/angular-quantity-subtotal.md)，使用新的 `angular-quantity-learning` worktree。**目前只新增教材與入口，App 尚未實作數量／小計**；不加送單、儲存／恢復、門市或測試工具鏈，不代表整個新里程碑已完成。
+
 | 狀態 | 階段 | 完成條件／下一步 |
 | --- | --- | --- |
 | 完成 | H2 後端骨架 | `30bf530` 已推送，Backend CI run `45954251478` 成功；紀錄提交 `b372a3d` |
@@ -24,7 +30,8 @@
 | 已合併並收尾 | 門市唯讀待揀清單與明細 | #64～#68：使用者已合併[PR #8](https://github.com/junechen7414/pxgo-clone/pull/8)為 `0403ddd` 並刪遠端分支；main Backend `48490942531`／Frontend `48490942592` success，下載核33／161／3項全過。本機main同步，對應worktree／分支已退休；仍只有唯讀待揀，見[驗證](store-picking-verification.md) |
 | 唯讀重評估完成 | 購買流程架構檢視 | #63／#70：[離線HTML](architecture/purchase-reassessment.html)已保存結論與證據；receipt辨識集中仍為小型維護候選、選量表單抽離暫緩，不直接重構 |
 | 第一站完成並告一段落 | Plain JavaScript 商品查詢 | #71～#75：[執行方式與驗證界線](../frontend-plain/README.md)、[教材](learning/plain-javascript-products.md)。正常查詢由使用者試跑，理解DOM原理後由AI補齊既定等待／負向行為；18項記憶體DOM／fetch檢查通過，非完整瀏覽器驗收。不加新功能、不要求全手寫 |
-| HttpClient 對照完成，階段收尾 | Angular 最小商品查詢 | #76～#79：[新版](../frontend/README.md#2026-12-17httpclient-對照收尾)已由 fetch 換成 HttpClient／firstValueFrom／await，資料辨識與 signal／template 不變。使用者試跑成功，本輪另跑 strict build 與25項暫存 Chromium 檢查全過，正常關閉自有服務；[教材第10節](learning/angular-products.md#10-現在可以比較-httpclient-了)已同步。fetch 基準 `629da4b` 保留，不新增測試工具／service／Flow／業務功能；HttpClient head `97027ee` 的 Frontend CI 與下載報告已核對成功，不借舊結果 |
+| 已合併並收尾 | Angular 最小商品查詢 | #76～#82：[新版](../frontend/README.md#2026-12-17httpclient-對照收尾)已由 fetch 換成 HttpClient／firstValueFrom／await，資料辨識與 signal／template 不變。使用者試跑、strict build與25項暫存Chromium檢查通過；[教材第10節](learning/angular-products.md#10-現在可以比較-httpclient-了)已同步。PR #9已合併為 `a308a87`，main CI與本機退休已完成，見上方接續點；fetch基準 `629da4b` 保留 |
+| 範圍已確認，教材先行 | 數量輸入與 computed 試算小計 | #83：[教材](learning/angular-quantity-subtotal.md)說明原文輸入、signal、辨識、computed與template；每列0到本次可用量的整數，非法時提示且不顯示有效小計，重查清空、reload不保存。App 尚未套用，後續驗收與里程碑收尾另行進行，不擴充購買流程 |
 
 ## 2026-12-14：學習分支發布與進度
 
@@ -72,7 +79,7 @@ PR #2階段的後端商品讀取與scope曾以24測試／Javadoc／JAR、Angular
 
 ## 不變的界線
 
-- 本輪學習工作以PR #8合併提交 `0403ddd` 為基準，必要 `.env`／IDE設定只留本機ignored。已合併的Flyway、文件、browser-e2e與store-picking工作區正常退休；舊 `bootstrap-backend` 及Console內容／Git登記已移除但空殼仍列#48，不反覆重試或強刪／強殺。尚未交付／合併的學習工作區保持，不擅自清理使用者練習。
+- 商品查詢學習從PR #8合併提交 `0403ddd` 起步，現已隨PR #9合併為 `a308a87` 並退休原學習工作區；新數量教材工作以 `a308a87` 為基準，另建專用worktree。必要 `.env`／IDE設定只留本機ignored，不複製秘密或個人工具設定。已合併的Flyway、文件、browser-e2e與store-picking工作區正常退休；舊 `bootstrap-backend` 及Console內容／Git登記已移除但空殼仍列#48，不反覆重試或強刪／強殺。尚未交付／合併的新學習工作區保持，不擅自清理使用者練習。
 - 2026-11-30使用者已親自合併 PR #1，並核准 Angular 計畫；本階段新增 API／前端仍需實際測試與人工試跑，不擅自再合併 main 或把本次合併授權當未來無限 git 授權。
 - 尚未提交的內容需保留worktree；持久化資料不納入git。
 - 僅本機合成資料；固定開發買方不是正式認證。不要公開部署或使用真實使用者資料。

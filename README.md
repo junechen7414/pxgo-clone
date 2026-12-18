@@ -24,6 +24,8 @@
 
 [Angular 商品查詢教材](docs/learning/angular-products.md) 第 3～7 節保留 fetch 起步對照，第 10 節說明目前已採用的 HttpClient／firstValueFrom／await；資料辨識與畫面流程不變，沒有加入 Flow、額外 DI 階層或恢復機制。fetch 基準保存在 `629da4b`，[舊版閱讀教材](docs/learning/angular-frontend.md)另留作參考。新增業務功能繼續暫停。
 
+第三站先讀 [數量輸入與 computed 小計](docs/learning/angular-quantity-subtotal.md)：每列輸入 → signal → computed → 試算顯示。範圍已確認，**目前只交教材，App 尚未增加輸入或小計**；不延伸送單、儲存／恢復、門市或測試工具鏈。
+
 ## 架構評估
 
 [購買流程架構重新評估（離線 HTML）](docs/architecture/purchase-reassessment.html)保留舊建議與 `0403ddd` 程式基準的比較、程式證據、測試缺口及暫緩理由。直接用瀏覽器開啟，不需啟動服務；這是評估紀錄，不代表已核准重構或恢復新增業務功能。

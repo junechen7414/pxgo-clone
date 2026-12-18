@@ -6,6 +6,8 @@
 
 [Angular 商品查詢教材](../docs/learning/angular-products.md) 第 3～7 節保留最初 fetch 版本的學習順序，第 10 節對照已完成的 HttpClient 替換。**fetch 基準保存在提交 `629da4b`，目前應用已使用 HttpClient**；沒有加入自訂 service 或舊版 Flow。
 
+下一站的 [數量輸入與 computed 小計教材](../docs/learning/angular-quantity-subtotal.md) 已確認只做每列數量與一個試算小計；先說明原始輸入、signal、computed 和錯誤提示。**目前僅有教材，尚未套用到 App**；不加入送單、儲存／恢復或測試工具鏈。
+
 ## 現在看哪些檔案？
 
 ```text
