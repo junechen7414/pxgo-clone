@@ -4,6 +4,8 @@
 
 ## 目前接續點（2026-12-20）
 
+- **最新原生驗證簡化：** 使用者澄清「用定義減少判斷」後，`readQuantity` 已改讀 `validity.valid`／`valueAsNumber`，只補安全整數保護與統一提示，刪除重複的空白／非負／整數／上限分支。事件保存普通快照，computed只組合列與小計；strict build與37項當次隔離Chromium檢查通過，含改變HTML min／max／step以確認原生規則決定試算。17個API請求全為明確GET，無POST或未捕捉例外，桌面／手機寬度已檢視。細節見 [教材第16節](learning/angular-quantity-subtotal.md#16-2026-12-20讓原生約束真正接手驗證)；依授權推送更新PR #10，最新head CI證據以PR Evidence／checks為準。下方d315926／34項屬前版歷史，不冒稱本次已驗；不代merge或提前清理。
+
 - 商品查詢學習已隨 [PR #9](https://github.com/junechen7414/pxgo-clone/pull/9) 合併為 `a308a879ea232c01e1f457652b054de0b0fd2e9c`。前一輪已核對合併後 main 的 Backend CI `50027715913`／Frontend CI `50027715819` 皆 success，下載確認後端33／legacy Angular161／Chromium3項零失敗、錯誤及略過；新版行為仍以其獨立25項本機檢查為證，不把 legacy 案例算入新版。
 - #80～#82已完成：本機 main 同步、學習分支與 `frontend-learning-guide` 工作區已退休；最後空目錄由使用者刪除並核對不存在。不再沿用已刪工作區，下方發布／HttpClient小節是當時的歷史紀錄，不是待處理 PR 或清理。
 - 第三站「每列數量輸入＋一個 computed 試算小計」已於2026-12-20套入現有App。先前文字輸入版的兩個增量各自strict build通過，實際production畫面通過34項隔離Chromium檢查；API為browser context內合成替身，沒有重驗Spring／CLI proxy或DB。使用者已試跑並接受該版的階段範圍，現明確要求改用原生 `type="number"` 簡化定義，使用原生步進、不保證保留任意非法原文。**number版已獨立通過strict build與34項隔離Chromium檢查**（原生步進、範圍／整數／空白與原有重查／失敗流程）；API為browser替身，17個請求全是明確商品GET，無POST或未捕捉頁面例外，桌面／手機寬度已檢視。文字版試跑不冒稱number版人工驗收；細節見 [教材第15節](learning/angular-quantity-subtotal.md#15-2026-12-20改用原生-number-與發布)。沒有新增送單、儲存／恢復、門市或工具鏈。
@@ -34,7 +36,7 @@
 | 唯讀重評估完成 | 購買流程架構檢視 | #63／#70：[離線HTML](architecture/purchase-reassessment.html)已保存結論與證據；receipt辨識集中仍為小型維護候選、選量表單抽離暫緩，不直接重構 |
 | 第一站完成並告一段落 | Plain JavaScript 商品查詢 | #71～#75：[執行方式與驗證界線](../frontend-plain/README.md)、[教材](learning/plain-javascript-products.md)。正常查詢由使用者試跑，理解DOM原理後由AI補齊既定等待／負向行為；18項記憶體DOM／fetch檢查通過，非完整瀏覽器驗收。不加新功能、不要求全手寫 |
 | 已合併並收尾 | Angular 最小商品查詢 | #76～#82：[新版](../frontend/README.md#2026-12-17httpclient-對照收尾)已由 fetch 換成 HttpClient／firstValueFrom／await，資料辨識與 signal／template 不變。使用者試跑、strict build與25項暫存Chromium檢查通過；[教材第10節](learning/angular-products.md#10-現在可以比較-httpclient-了)已同步。PR #9已合併為 `a308a87`，main CI與本機退休已完成，見上方接續點；fetch基準 `629da4b` 保留 |
-| 已發布PR #10，功能head CI已核，待合併 | 數量輸入與 computed 試算小計 | #83：[教材](learning/angular-quantity-subtotal.md)已對齊原生number；每列0到本次可用量的安全整數，原生步進，無效時沒有有效小計，重查清空、reload不保存。number版獨立strict build／34項隔離Chromium通過；文字版試跑不算新版人工驗收。功能head `d315926` 已推送，PR #10及其push／PR CI與下載報告已核，證據見上方；補紀錄的文件head不沿用舊結果，合併前再看最新checks。合併由使用者操作，之後再核main與退休，不擴充購買流程 |
+| PR #10原生驗證已簡化，最新CI見PR | 數量輸入與 computed 試算小計 | #83：[教材](learning/angular-quantity-subtotal.md)已對齊原生number；每列0到本次可用量的安全整數，原生步進，無效時沒有有效小計，重查清空、reload不保存。最新原生validity簡化版獨立strict build／37項隔離Chromium通過；舊版試跑不算本版人工驗收。功能head `d315926` 已推送，PR #10及其push／PR CI與下載報告已核，證據見上方；補紀錄的文件head不沿用舊結果，合併前再看最新checks。合併由使用者操作，之後再核main與退休，不擴充購買流程 |
 
 ## 2026-12-14：學習分支發布與進度
 

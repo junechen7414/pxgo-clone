@@ -24,7 +24,7 @@
 
 [Angular 商品查詢教材](docs/learning/angular-products.md) 第 3～7 節保留 fetch 起步對照，第 10 節說明目前已採用的 HttpClient／firstValueFrom／await；資料辨識與畫面流程不變，沒有加入 Flow、額外 DI 階層或恢復機制。fetch 基準保存在 `629da4b`，[舊版閱讀教材](docs/learning/angular-frontend.md)另留作參考。新增業務功能繼續暫停。
 
-第三站的 [數量輸入與 computed 小計](docs/learning/angular-quantity-subtotal.md) 已套入 App：signal 保存欄位值，computed 推導有效數量與單一試算小計；重查清空、reload不保存。這是上一站狀態驅動畫面的應用增量，不逐語法解鎖；以可跑骨架逐段補完整行為並測試／編譯。使用者已試跑並接受先前文字輸入版的階段範圍，現明確要求改用原生 `type="number"` 簡化定義，不再保證保留任意非法原文。number版已獨立通過strict build與34項隔離Chromium檢查，不沿用文字版結果；範圍與限制見教材第15節，最新發布／CI狀態見 [roadmap](docs/roadmap.md)。已授權既有分支提交／推送、建立PR並核對CI，合併仍由使用者操作；保留工作區，不延伸送單、儲存／恢復、門市或新測試工具鏈。
+第三站的 [數量輸入與 computed 小計](docs/learning/angular-quantity-subtotal.md) 已套入 App：HTML定義原生約束，事件讀validity／valueAsNumber並保存普通快照，computed只組合列與單一試算小計；重查清空、reload不保存。這是上一站狀態驅動畫面的應用增量，不逐語法解鎖；以可跑骨架逐段補完整行為並測試／編譯。使用者已試跑並接受先前文字輸入版的階段範圍，現明確要求改用原生 `type="number"` 簡化定義，不再保證保留任意非法原文。目前原生validity簡化版已獨立通過strict build與37項隔離Chromium檢查，不沿用前版結果；範圍與限制見教材第16節，最新發布／CI狀態見 [roadmap](docs/roadmap.md)。已授權既有分支提交／推送、建立PR並核對CI，合併仍由使用者操作；保留工作區，不延伸送單、儲存／恢復、門市或新測試工具鏈。
 
 ## 架構評估
 

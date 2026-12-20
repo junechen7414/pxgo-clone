@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
-/** 只手動讀取商品；signal 保存來源，computed 推導數量與試算，不送單。 */
+/** 只手動讀取商品；原生約束驗證數量，signal 保存輸入快照，computed 推導試算。 */
 @Component({
   selector: 'app-root',
   templateUrl: './app.html',
@@ -12,22 +12,16 @@ export class App {
   readonly message = signal('尚未載入商品');
   readonly products = signal<Product[]>([]);
   readonly loading = signal(false);
-  private readonly quantityInputs = signal<Record<number, string>>({});
+  private readonly quantityInputs = signal<Record<number, QuantityInput>>({});
   private readonly http = inject(HttpClient);
 
   readonly rows = computed(() => {
     const products = this.products();
     const inputs = this.quantityInputs();
-    return products.map(product => {
-      const raw = inputs[product.productId] ?? '0';
-      const checked = readQuantity(raw, product.availableQuantity);
-      return {
-        product,
-        raw,
-        quantity: checked.quantity,
-        error: checked.error,
-      };
-    });
+    return products.map(product => ({
+      product,
+      ...(inputs[product.productId] ?? { raw: '0', quantity: 0, error: '' }),
+    }));
   });
 
   /** 任一列無效或加總不再精確時回傳 null；0 仍是合法小計。 */
@@ -41,11 +35,12 @@ export class App {
     return total;
   });
 
-  /** 保存數字欄位的值（含空白）；合法性與小計由 computed 推導。 */
-  setQuantity(productId: number, raw: string): void {
+  /** 在輸入事件擷取原生驗證結果；只保存普通資料，不保留 DOM 元素。 */
+  setQuantity(productId: number, input: HTMLInputElement): void {
+    const quantity = readQuantity(input);
     this.quantityInputs.update(inputs => ({
       ...inputs,
-      [productId]: raw,
+      [productId]: quantity,
     }));
   }
 
@@ -79,27 +74,21 @@ interface Product {
   readonly availableQuantity: number;
 }
 
-interface QuantityCheck {
+interface QuantityInput {
+  readonly raw: string;
   readonly quantity: number | null;
   readonly error: string;
 }
 
-/** 檢查數字欄位的值；空白不當成 0，不截小數或上限，0 表示未選。 */
-function readQuantity(raw: string, availableQuantity: number): QuantityCheck {
-  if (raw === '') {
-    return { quantity: null, error: '請輸入數量，0 表示未選。' };
-  }
-  const quantity = Number(raw);
-  if (!Number.isInteger(quantity) || quantity < 0) {
-    return { quantity: null, error: '請輸入 0 或正整數。' };
-  }
-  if (!Number.isSafeInteger(quantity)) {
-    return { quantity: null, error: '數量超出可精確表示的整數範圍。' };
-  }
-  if (quantity > availableQuantity) {
-    return { quantity: null, error: `不可超過本次可用量 ${availableQuantity} 件。` };
-  }
-  return { quantity, error: '' };
+/** 讀取原生約束驗證與數值，只補上 JavaScript 的安全整數保護。 */
+function readQuantity(input: HTMLInputElement): QuantityInput {
+  const quantity = input.valueAsNumber;
+  const valid = input.validity.valid && Number.isSafeInteger(quantity);
+  return {
+    raw: input.value,
+    quantity: valid ? quantity : null,
+    error: valid ? '' : '請輸入可用量範圍內的有效整數，0 表示未選。',
+  };
 }
 
 /** 先檢查整份清單；任一必要欄位不符就拒絕，不略過壞資料或當成空清單。 */

@@ -25,7 +25,7 @@
             <input #quantityInput type="number" inputmode="numeric" class="quantity-input"
               min="0" [attr.max]="row.product.availableQuantity" step="1" required
               [value]="row.raw"
-              (input)="setQuantity(row.product.productId, quantityInput.value)"
+              (input)="setQuantity(row.product.productId, quantityInput)"
               [attr.aria-invalid]="row.error ? 'true' : null"
               [attr.aria-describedby]="row.error ? 'quantity-error-' + row.product.productId : null">
           </label>

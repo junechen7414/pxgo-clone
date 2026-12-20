@@ -6,9 +6,9 @@
 
 [Angular 商品查詢教材](../docs/learning/angular-products.md) 第 3～7 節保留最初 fetch 版本的學習順序，第 10 節對照已完成的 HttpClient 替換。**fetch 基準保存在提交 `629da4b`，目前應用已使用 HttpClient**；沒有加入自訂 service 或舊版 Flow。
 
-[數量輸入與 computed 小計](../docs/learning/angular-quantity-subtotal.md) 已於2026-12-20套用；本輪依使用者新要求改採原生 `type="number"` 與 numeric 鍵盤提示，不加自訂加減鈕。每列初始0，signal 保存瀏覽器提供的 `input.value` 字串以區分空白與0，就地提示錯誤，computed 推導表格下的一個試算小計；重查清空、reload不保存。瀏覽器可能阻擋或清空非法文字，不再保證保留任意非法原文。這是既有狀態驅動畫面的應用增量，不要求逐語法解鎖；不加入送單、儲存／恢復或新測試工具鏈；number版已獨立通過strict build與34項隔離Chromium檢查。
+[數量輸入與 computed 小計](../docs/learning/angular-quantity-subtotal.md) 已於2026-12-20套用；本輪依使用者新要求改採原生 `type="number"` 與 numeric 鍵盤提示，不加自訂加減鈕。每列初始0，事件直接讀瀏覽器的 `validity.valid`／`valueAsNumber`，signal保存顯示值與合法數量或null的普通快照，統一提示錯誤，computed只組合畫面列與表格下的一個試算小計；重查清空、reload不保存。瀏覽器可能阻擋或清空非法文字，不再保證保留任意非法原文。這是既有狀態驅動畫面的應用增量，不要求逐語法解鎖；不加入送單、儲存／恢復或新測試工具鏈；最新原生validity簡化版已獨立通過strict build與37項隔離Chromium檢查。
 
-`number` 欄位使用 `min="0"`、對應該列可用量的 `max`、`step="1"` 與 `required`，提供原生鍵盤／spinner步進；這些屬性描述瀏覽器限制，不保證手動輸入永遠有效。數量辨識先檢查空白，再以 `Number` 轉換並檢查非負整數、安全整數與本次可用量，不再採數字專用正則；`2.0`、`2e1` 若代表範圍內整數也可有效。不自動截值或補0。
+`number` 欄位使用 `min="0"`、對應該列可用量的 `max`、`step="1"` 與 `required`，提供原生鍵盤／spinner步進；這些屬性描述瀏覽器限制，不保證手動輸入永遠有效。合法性直接取原生 `validity.valid`，數值取 `valueAsNumber`，只補 `Number.isSafeInteger` 保護；不再重寫空白、非負、整數與上限分支，也不保存DOM元素。`2.0`、`2e1`若符合原生約束且為安全整數也可有效。不自動截值或補0；所有無效輸入採統一提示，詳見教材第16節。
 
 ## 現在看哪些檔案？
 
@@ -103,7 +103,9 @@ npm --prefix frontend run build
 
 number版另行通過 `npm --prefix frontend run build` 與34項隔離Chromium檢查，含原生上下步進、min／動態max／step／required、空白、未完成數字、字母阻擋、數值寫法、手動小數／負數／超量、原有重查／失敗／reload流程。17個請求全是明確商品GET，沒有POST或未捕捉頁面例外；桌面1280與375寬度截圖已檢視。API仍為browser替身，不是本機真後端／proxy或實體手機驗收；首輪修正對原生錯誤旗標的過窄假設後完整重跑全過，詳見 [教材第15節](../docs/learning/angular-quantity-subtotal.md#15-2026-12-20改用原生-number-與發布)。
 
-本輪已授權既有分支提交／推送、建立PR與核對CI；確切發布head、PR與CI證據集中於 [roadmap](../docs/roadmap.md)。number版尚未由使用者手動試跑確認，合併由使用者操作；工作區保留至合併後核驗與安全退休，不把PR ready當整輪已完成。
+後續原生validity簡化版另通過strict build與37項隔離Chromium檢查，含暫改min／max／step以確認原生定義確實決定試算；採統一提示，沒有重複手寫範圍分支，詳見 [教材第16節](../docs/learning/angular-quantity-subtotal.md#16-2026-12-20讓原生約束真正接手驗證)。
+
+本輪已授權提交／推送更新同一個PR #10；最新head的CI證據集中在PR Evidence與checks，歷史發布證據見 [roadmap](../docs/roadmap.md)。number版尚未由使用者手動試跑確認，合併由使用者操作；工作區保留至合併後核驗與安全退休，不把PR ready當整輪已完成。
 
 ## 這輪不加入什麼？
 

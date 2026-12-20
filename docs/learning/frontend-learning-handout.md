@@ -4,6 +4,8 @@
 
 ## 1. 先知道現在停在哪裡
 
+**最新補正：** 使用者澄清要讓HTML定義真正減少判斷，目前 `readQuantity` 直接讀原生 `validity.valid`／`valueAsNumber`，只補安全整數保護並統一提示；事件保存普通資料，computed不讀DOM。這個簡化版已通過strict build與37項隔離Chromium檢查，依授權推送更新同一個PR #10；最新head／CI以PR Evidence與checks為準，下段34項與舊head均為歷史證據，不沿用為本次結果。
+
 **使用者於2026-12-20授權實作第三站「數量輸入與 computed 小計」；先前文字輸入版已套入App，兩個增量各自strict build與34項隔離Chromium檢查通過，使用者也已試跑並接受本階段切片。現在明確要求改用原生 `type="number"` 簡化定義，並已授權在既有分支提交／推送、建立PR與核對CI；number版已獨立通過strict build與34項隔離Chromium檢查，已依授權推送並建立PR #10，功能head的push／PR CI與下載報告已核；確切提交與證據集中於 [roadmap](../roadmap.md)，後續補紀錄的文件head仍須核最新checks。合併由使用者操作，worktree不提前退休。文字版的試跑不代表number版已獲使用者手動驗收。** 使用者指出狀態驅動畫面已在上一站理解，本次只是應用增量；往後以可跑骨架、完整行為切片與測試／編譯掌握責任和取捨，不逐語法設關，也不一次交付整套陌生前端。切換代理不是重新開工或重新問整套需求。
 
 | 項目 | 已核對狀態 |
@@ -15,7 +17,7 @@
 | 本輪工作區 | 當次Git核對為 repo 下 `.claude/worktrees/angular-quantity-learning/`；不是先前快照的restored路徑 |
 | 教材提交 | `b7ec5dd3e8e6ba19a56918153a45aaee72c54621`；教材、handout及歷史待辦更正已包含於 `979e40c9cd521e2677c65f66b432ae95011bbeab`，後續交接校正的實際HEAD用Git查核 |
 | 遠端 | 沿用 `origin/worktree-angular-quantity-learning`，本輪已授權發布number版實作與文件；實際發布狀態以roadmap與Git核對，不只依分支名稱判斷 |
-| 正式 App | 手動商品GET＋每列數量輸入＋computed驗證／單一試算小計；本輪改用原生number欄位，不保證保留任意非法原文；沒有送單或儲存／恢復 |
+| 正式 App | 手動商品GET＋原生number約束；事件讀validity／valueAsNumber，只補安全整數保護並保存普通快照，computed組合列／單一小計。不重寫required／min／max／step規則，無效採統一提示；沒有送單或儲存／恢復 |
 | 環境 | 本輪已依各自鎖檔重建frontend與legacy相依；legacy只借用既有Playwright驗證，不改其來源或工具鏈。沒有複製秘密或個人設定 |
 
 這個未完成的學習里程碑接續使用**當次Git核實的worktree**。2026-12-18交接曾記錄restored路徑與舊目錄殘留；2026-12-20核對目前登記的學習工作區為上表路徑，不依舊快照搬動或清理目錄。更早的 `frontend-learning-guide` 已退休，不是現在的教材入口。Git worktree顯示 `locked` 時先辨識擁有它的工作階段，不自行unlock、搬動或移除。
@@ -83,9 +85,9 @@ git diff --cached --stat
 本節是接手摘要；實作步驟、程式範例與驗收以 [數量教材](angular-quantity-subtotal.md) 為準，不另造第二套課程。
 
 - 每個已載入商品一個數量欄位，初始 `0` 表示未選；表格下只有一個試算小計。
-- 數量為 `0` 到**本次 GET 顯示的可用量**之間的安全整數。signal保留瀏覽器提供的 `input.value` 字串，先檢查空白，再以 `Number` 轉換並檢查非負整數、安全整數及可用量；不截值、不偷偷補成0。
+- 數量為 `0` 到**本次GET顯示的可用量**之間的安全整數。HTML約束是規則來源，事件讀 `validity.valid`／`valueAsNumber`，只補安全整數保護；signal保存普通 `{ raw, quantity, error }` 快照，不保留DOM或ValidityState。無效統一提示，不截值或偷偷補0。
 - 任一列無效就沒有有效小計，不能只算其他合法列；全0則是有效的 `NT$ 0`。
-- 輸入事件更新 signal，computed 推導每列辨識結果與小計，template 顯示；輸入不發 HTTP，也不用 effect 把總額複製到另一個 signal。
+- 輸入事件擷取原生驗證後更新signal，computed只組合畫面列與小計，不讀DOM；輸入不發HTTP，不用effect複製總額。
 - 再按載入時清掉舊商品與數量，新結果從0開始；reload回到未載入、不自動GET、不保存或恢復。
 - 使用者本輪明確要求原生 `type="number" min="0" [attr.max]="row.product.availableQuantity" step="1" required`，保留numeric鍵盤提示，使用原生鍵盤／spinner步進，不加自訂加減鈕。這些屬性描述瀏覽器限制，不保證手動輸入永遠有效；瀏覽器可能阻擋或清空任意文字，不再承諾保留 `abc`、`+` 等非法原文。
 - 不再採嚴格正則／純數字字串文法；`2.0`、`2e1` 若轉成範圍內安全整數可有效，真正的小數值、空白、負數、非數字或超量仍無效。這是縮小輸入定義的明確取捨，不重開整套購買需求。
@@ -104,7 +106,9 @@ git diff --cached --stat
 | 發布與恢復（2026-12-18） | 依當時授權推送學習分支、核對遠端提交，從同分支恢復追蹤檔案；當時沒有重跑應用驗收，不能當本次功能證據 |
 | 數量實作：文字版歷史（2026-12-20） | 該版輸入／驗證及小計／清空兩增量各自strict build通過；實際production畫面的34項隔離Chromium檢查全過，桌面／手機截圖已檢視。17個API請求全為明確商品GET，編輯不發HTTP／POST；API為該context內替身，未重驗Spring／CLI proxy／DB或hosted CI。不是number版的證據，詳見教材第14節 |
 | 使用者試跑與本輪授權 | 使用者已操作先前文字版並接受本階段切片，沒有宣稱其逐項驗完自動檢查。其後明確要求number欄位並授權既有分支提交／推送、建PR與核對CI；未授權合併。沒有新增永久測試工具，本機未重跑legacy；本輪hosted CI結果另見roadmap |
-| number版當次證據 | strict production build與34項隔離Chromium檢查通過，含原生約束與上下步進／邊界；17個API請求全為明確商品GET，桌面1280／375寬度已檢視。API為browser替身，未在本機重驗後端／proxy或實體手機；詳見 [教材第15節](angular-quantity-subtotal.md#15-2026-12-20改用原生-number-與發布)。最新發布head、PR與CI集中於roadmap；尚無number版人工試跑確認，合併留給使用者 |
+| 第一個number版歷史證據 | strict production build與34項隔離Chromium檢查通過，含原生約束與上下步進／邊界；17個API請求全為明確商品GET，桌面1280／375寬度已檢視。API為browser替身，未在本機重驗後端／proxy或實體手機；詳見 [教材第15節](angular-quantity-subtotal.md#15-2026-12-20改用原生-number-與發布)。最新發布head、PR與CI集中於roadmap；尚無number版人工試跑確認，合併留給使用者 |
+
+最新原生validity簡化版的37項檢查與限制見 [教材第16節](angular-quantity-subtotal.md#16-2026-12-20讓原生約束真正接手驗證)，含暫改HTML約束確認合法性確由原生規則決定；沒有把if搬到其他方法。先前head的CI不代替本次最新head。
 
 教材檢查是本機暫存檢查，腳本／原始報告不是 repo 的永久測試，也不是新代理必須取得的前置。需要驗證後續改動時，用實際檔案與當次情境重新建立適當檢查，不能把找不到舊 scratch 當成理由跳過驗證。既有 legacy gates 保留，但不是新版行為驗收。
 
