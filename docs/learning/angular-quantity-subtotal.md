@@ -450,6 +450,12 @@ build 只做 strict TypeScript／template 建置，不會啟動網站。啟動�
 
 依使用者授權推送更新同一個PR #10；確切最新head與CI以PR的Evidence／checks為準，前次 `e70e58a` 的綠燈不是本次簡化的證據。合併仍由使用者操作，之後接main核驗與安全退休。
 
+## 17. 2026-12-21：本階段合併與接續
+
+使用者已合併 [PR #10](https://github.com/junechen7414/pxgo-clone/pull/10)，merge commit為 `8b0b6e7a4e54c04e68e595bfce96a1b5f86336ee`，完整包含最終原生驗證head `68ced04`，合併當時tree一致。合併後main Frontend CI `50704621875`成功，下載報告核對legacy161／Chromium3項零失敗、錯誤或略過，新舊strict build、真HTTP與E2E gates均成功；這些legacy案例不是新版37項行為檢查。沒有後端對應路徑變更，Backend CI不適用，未另跑後端33項。
+
+本機main已fast-forward，舊數量工作區清理的尚未完成項目以 [roadmap](../roadmap.md) 為準，不把合併等同工作區已退休。下一站另讀 [父子元件](angular-components.md)，使用新的 `angular-component-learning`工作區；本輪只交教材，不要重做數量驗證或自行恢復購買功能。
+
 ## 官方參考
 
 - [Angular Signals：computed、update、依賴追蹤與相等性](https://angular.dev/guide/signals)

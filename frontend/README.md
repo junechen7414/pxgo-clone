@@ -105,7 +105,11 @@ number版另行通過 `npm --prefix frontend run build` 與34項隔離Chromium�
 
 後續原生validity簡化版另通過strict build與37項隔離Chromium檢查，含暫改min／max／step以確認原生定義確實決定試算；採統一提示，沒有重複手寫範圍分支，詳見 [教材第16節](../docs/learning/angular-quantity-subtotal.md#16-2026-12-20讓原生約束真正接手驗證)。
 
-本輪已授權提交／推送更新同一個PR #10；最新head的CI證據集中在PR Evidence與checks，歷史發布證據見 [roadmap](../docs/roadmap.md)。number版尚未由使用者手動試跑確認，合併由使用者操作；工作區保留至合併後核驗與安全退休，不把PR ready當整輪已完成。
+PR #10已由使用者合併為 `8b0b6e7`；其確切合併後CI與清理狀態見 [roadmap](../docs/roadmap.md)。本機main已同步，使用者已停止舊服務；舊本機／遠端分支及worktree登記皆不存在，僅Windows拒刪的空目錄待正常釋放。未強停程序、強刪或重試鎖定目錄。
+
+### 下一站：父子元件的資料與事件
+
+完整教材見 [Angular父子元件](../docs/learning/angular-components.md)。新 `angular-component-learning` worktree目前仍是同一個正式App，沒有新增子元件／套件；本輪只提供可編譯骨架與完整遷移範例。抽取範例的38項隔離原型檢查與正式實作驗收分開，不能用舊37項或legacy CI冒充已正式抽取。先理解狀態仍由App持有、子層只接值並回報普通資料，再接一個完整實作增量。
 
 ## 這輪不加入什麼？
 
