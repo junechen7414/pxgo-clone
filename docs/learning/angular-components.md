@@ -2,7 +2,7 @@
 
 這是第四站，從已合併的 [數量輸入與 computed 小計](angular-quantity-subtotal.md) 接續。**這次不增加畫面功能，先學會一個元件的責任怎麼交給另一個元件，而不複製狀態。**
 
-2026-12-21，本輪先交完整教材與可編譯接線骨架／目標範例，供一次自行閱讀；**尚未把子元件放進正式 `frontend/src/app/`**。閱讀後可針對取捨討論，再由 AI 協助一個完整增量，不逐語法解鎖，也不一次拆成整套前端架構。
+2026-12-21，本輪先交完整教材與可編譯接線骨架／目標範例，供一次自行閱讀；閱讀後由使用者要求，已在同日把子元件套入正式 `frontend/src/app/`（見[第 11 節](#11-2026-12-21套入正式-app)）。不逐語法解鎖，也不一次拆成整套前端架構。
 
 ## 1. 為什麼下一步是這個，不是確認頁？
 
@@ -288,7 +288,7 @@ App 原本的 `QuantityInput` 宣告與 `readQuantity` 移除，改用子元件�
 
 這輪在新的 `.claude/worktrees/angular-component-learning/`，基準為PR #10合併提交 `8b0b6e7`，不是已解除Git登記、只殘留空目錄的舊數量worktree。不搬秘密或舊node_modules；要啟動／建置沿用 [frontend README](../../frontend/README.md)，若4200／8081仍有服務先確認其工作區，不再開第二份或強殺。
 
-本教材目前只有範例，沒有改正式App、manifest／lockfile、CLI／CI或後端。下一步是先讀這份材料、討論Interface或需要時由AI協助套用；不是自動新增確認頁、POST、購物車、門市、儲存／恢復、路由、service／Flow、effect、通用表單或UI kit。
+第 1～10 節撰寫時只有範例，沒有改正式App、manifest／lockfile、CLI／CI或後端；子元件之後才套入，範圍見第 11 節。不是自動新增確認頁、POST、購物車、門市、儲存／恢復、路由、service／Flow、effect、通用表單或UI kit。
 
 **不是每個元件都需要這四個inputs，也不是每次抽取都值得。** 這次能說清楚唯一狀態、普通資料的Interface與原生事件的位置，就已達到新學習目標，不必背全部寫法。
 
@@ -304,6 +304,17 @@ App 原本的 `QuantityInput` 宣告與 `readQuantity` 移除，改用子元件�
 - 抽取工具初版遇到Windows換行與暫存目錄的Angular HTTP次入口解析問題，修正暫存工具的換行正規化與解析對應後重新完整編譯／檢查；沒有為此改正式專案設定、刪斷言或略過案例。
 
 **限制：** 38項是從教材抽取的暫存目標原型，不是正式App子元件的production build／正式抽取驗收，也不是hosted CI、真後端／proxy、實體手機或多瀏覽器證據。暫存腳本、截圖與報告不加入repo；正式實作時仍需對實際檔案重新驗證。完整目標範例與接線骨架都不等於已上線或使用者已掌握。
+
+## 11. 2026-12-21套入正式 App
+
+使用者讀完教材後明確要求實作，已把完整目標套入正式 `frontend/src/app/`：
+
+- 新增 `quantity-field.ts`／`.html`／`.css`，內容即第 5 節目標範例。
+- `app.ts` 加 `imports: [QuantityField]`，`setQuantity` 改收 `QuantityInput`，移除 App 內的 `QuantityInput` 與 `readQuantity`。
+- `app.html` 數量格 `<td>` 改用 `<app-quantity-field>` 並綁定 `(quantityChange)`；`app.css` 移除已搬走的兩條樣式。
+- 沒有改 manifest／lockfile、CLI／CI、後端，也沒有新增 service、effect、Forms 或測試工具。
+
+**驗證範圍：** `npm --prefix frontend run build` 通過，沒有新警告；使用者手動操作確認行為與抽取前一致。這**不是**新的自動化瀏覽器回歸（第 10 節的 38 項屬於暫存原型），也不是 hosted CI、真後端／proxy 或實體手機證據。
 
 ## 官方參考
 
