@@ -1,0 +1,12 @@
+<label>
+  {{ productName() }}數量
+  <input #quantityInput type="number" inputmode="numeric" class="quantity-input"
+    min="0" [attr.max]="availableQuantity()" step="1" required
+    [value]="value().raw"
+    (input)="onInput(quantityInput)"
+    [attr.aria-invalid]="value().error ? 'true' : null"
+    [attr.aria-describedby]="value().error ? 'quantity-error-' + productId() : null">
+</label>
+@if (value().error) {
+<p class="quantity-error" [id]="'quantity-error-' + productId()">{{ value().error }}</p>
+}

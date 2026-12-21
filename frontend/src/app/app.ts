@@ -1,10 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { QuantityField, type QuantityInput } from './quantity-field';
 
-/** 只手動讀取商品；原生約束驗證數量，signal 保存輸入快照，computed 推導試算。 */
+/** 只手動讀取商品；數量欄位由子元件回報輸入快照，signal 保存，computed 推導試算。 */
 @Component({
   selector: 'app-root',
+  imports: [QuantityField],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -35,9 +37,8 @@ export class App {
     return total;
   });
 
-  /** 在輸入事件擷取原生驗證結果；只保存普通資料，不保留 DOM 元素。 */
-  setQuantity(productId: number, input: HTMLInputElement): void {
-    const quantity = readQuantity(input);
+  /** 保存子元件回報的普通輸入快照；小計仍由 computed 推導。 */
+  setQuantity(productId: number, quantity: QuantityInput): void {
     this.quantityInputs.update(inputs => ({
       ...inputs,
       [productId]: quantity,
@@ -72,23 +73,6 @@ interface Product {
   readonly name: string;
   readonly unitPrice: number;
   readonly availableQuantity: number;
-}
-
-interface QuantityInput {
-  readonly raw: string;
-  readonly quantity: number | null;
-  readonly error: string;
-}
-
-/** 讀取原生約束驗證與數值，只補上 JavaScript 的安全整數保護。 */
-function readQuantity(input: HTMLInputElement): QuantityInput {
-  const quantity = input.valueAsNumber;
-  const valid = input.validity.valid && Number.isSafeInteger(quantity);
-  return {
-    raw: input.value,
-    quantity: valid ? quantity : null,
-    error: valid ? '' : '請輸入可用量範圍內的有效整數，0 表示未選。',
-  };
 }
 
 /** 先檢查整份清單；任一必要欄位不符就拒絕，不略過壞資料或當成空清單。 */

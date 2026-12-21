@@ -9,17 +9,3 @@ button {
   font: inherit;
   cursor: pointer;
 }
-
-.quantity-input {
-  display: block;
-  width: 5rem;
-  max-width: 100%;
-  box-sizing: border-box;
-  font: inherit;
-}
-
-.quantity-error {
-  margin: 0.25rem 0;
-  max-width: 12rem;
-  color: #b42318;
-}

@@ -22,9 +22,12 @@ frontend/
     ├── index.html                   放置 app-root
     ├── styles.css                   全域基本樣式
     └── app/
-        ├── app.ts                   手動查詢、來源 signal、數量辨識與 computed 小計
-        ├── app.html                 載入／輸入事件、錯誤提示與試算顯示
+        ├── app.ts                   手動查詢、來源 signal、保存數量快照與 computed 小計
+        ├── app.html                 載入、表格與試算顯示，數量格使用 app-quantity-field
         ├── app.css                  本頁排版
+        ├── quantity-field.ts        數量欄位子元件：input／output 與原生驗證
+        ├── quantity-field.html      數量 label／input／就地錯誤
+        ├── quantity-field.css       數量欄位局部樣式
         └── app.config.ts            CLI 的全域錯誤監聽設定
 ```
 
@@ -105,7 +108,13 @@ number版另行通過 `npm --prefix frontend run build` 與34項隔離Chromium�
 
 後續原生validity簡化版另通過strict build與37項隔離Chromium檢查，含暫改min／max／step以確認原生定義確實決定試算；採統一提示，沒有重複手寫範圍分支，詳見 [教材第16節](../docs/learning/angular-quantity-subtotal.md#16-2026-12-20讓原生約束真正接手驗證)。
 
-本輪已授權提交／推送更新同一個PR #10；最新head的CI證據集中在PR Evidence與checks，歷史發布證據見 [roadmap](../docs/roadmap.md)。number版尚未由使用者手動試跑確認，合併由使用者操作；工作區保留至合併後核驗與安全退休，不把PR ready當整輪已完成。
+PR #10已由使用者合併為 `8b0b6e7`；其確切合併後CI與清理狀態見 [roadmap](../docs/roadmap.md)。本機main已同步，使用者已停止舊服務；舊本機／遠端分支及worktree登記皆不存在，僅Windows拒刪的空目錄待正常釋放。未強停程序、強刪或重試鎖定目錄。
+
+### 下一站：父子元件的資料與事件
+
+完整教材見 [Angular父子元件](../docs/learning/angular-components.md)。2026-12-21已依使用者要求把數量欄位抽成 `QuantityField` 子元件並接進正式App：狀態仍由App持有，子層以 `input()` 接值、以 `output()` 回報普通 `{ raw, quantity, error }`。沒有新增套件、service、effect或測試工具，manifest／lockfile未改。
+
+驗證：`npm --prefix frontend run build` 通過，並由使用者手動確認行為與抽取前一致。這不是新的自動化瀏覽器回歸；教材第10節的38項是抽取前的隔離原型檢查，也不能當成hosted CI、真後端／proxy或實體手機證據。
 
 ## 這輪不加入什麼？
 

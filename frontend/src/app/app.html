@@ -20,18 +20,13 @@
         <td>NT$ {{ row.product.unitPrice }}</td>
         <td>{{ row.product.availableQuantity }} 件</td>
         <td>
-          <label>
-            {{ row.product.name }}數量
-            <input #quantityInput type="number" inputmode="numeric" class="quantity-input"
-              min="0" [attr.max]="row.product.availableQuantity" step="1" required
-              [value]="row.raw"
-              (input)="setQuantity(row.product.productId, quantityInput)"
-              [attr.aria-invalid]="row.error ? 'true' : null"
-              [attr.aria-describedby]="row.error ? 'quantity-error-' + row.product.productId : null">
-          </label>
-          @if (row.error) {
-          <p class="quantity-error" [id]="'quantity-error-' + row.product.productId">{{ row.error }}</p>
-          }
+          <app-quantity-field
+            [productId]="row.product.productId"
+            [productName]="row.product.name"
+            [availableQuantity]="row.product.availableQuantity"
+            [value]="row"
+            (quantityChange)="setQuantity(row.product.productId, $event)">
+          </app-quantity-field>
         </td>
       </tr>
       }
