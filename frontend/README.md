@@ -1,10 +1,14 @@
-# Angular 最小商品查詢
+# Angular 商品查詢與數量試算
 
 這是重新建立的最小 Angular 學習環境；原本的購買／門市 Angular 完整保存在 [frontend-legacy/](../frontend-legacy/README.md)，plain JS 完成品在 [frontend-plain/](../frontend-plain/README.md)。現在不需要再搬目錄或執行 `ng new`。
 
 目前已接上 **按鈕 → HttpClient → 資料辨識 → signal → template**：手動 GET 商品、顯示名稱／整數單價／可用量，並區分載入中、成功、空清單與失敗。`firstValueFrom` 訂閱 HttpClient 的 Observable 並轉成 Promise，`await` 等待結果後沿用原本的辨識與收尾。開頁與 reload 不自動查詢，不做送單或儲存。
 
 [Angular 商品查詢教材](../docs/learning/angular-products.md) 第 3～7 節保留最初 fetch 版本的學習順序，第 10 節對照已完成的 HttpClient 替換。**fetch 基準保存在提交 `629da4b`，目前應用已使用 HttpClient**；沒有加入自訂 service 或舊版 Flow。
+
+[數量輸入與 computed 小計](../docs/learning/angular-quantity-subtotal.md) 已於2026-12-20套用；本輪依使用者新要求改採原生 `type="number"` 與 numeric 鍵盤提示，不加自訂加減鈕。每列初始0，事件直接讀瀏覽器的 `validity.valid`／`valueAsNumber`，signal保存顯示值與合法數量或null的普通快照，統一提示錯誤，computed只組合畫面列與表格下的一個試算小計；重查清空、reload不保存。瀏覽器可能阻擋或清空非法文字，不再保證保留任意非法原文。這是既有狀態驅動畫面的應用增量，不要求逐語法解鎖；不加入送單、儲存／恢復或新測試工具鏈；最新原生validity簡化版已獨立通過strict build與37項隔離Chromium檢查。
+
+`number` 欄位使用 `min="0"`、對應該列可用量的 `max`、`step="1"` 與 `required`，提供原生鍵盤／spinner步進；這些屬性描述瀏覽器限制，不保證手動輸入永遠有效。合法性直接取原生 `validity.valid`，數值取 `valueAsNumber`，只補 `Number.isSafeInteger` 保護；不再重寫空白、非負、整數與上限分支，也不保存DOM元素。`2.0`、`2e1`若符合原生約束且為安全整數也可有效。不自動截值或補0；所有無效輸入採統一提示，詳見教材第16節。
 
 ## 現在看哪些檔案？
 
@@ -18,8 +22,8 @@ frontend/
     ├── index.html                   放置 app-root
     ├── styles.css                   全域基本樣式
     └── app/
-        ├── app.ts                   查詢方法、三個 signal 與必要資料辨識
-        ├── app.html                 點擊／停用綁定、狀態提示與商品表格
+        ├── app.ts                   手動查詢、來源 signal、數量辨識與 computed 小計
+        ├── app.html                 載入／輸入事件、錯誤提示與試算顯示
         ├── app.css                  本頁排版
         └── app.config.ts            CLI 的全域錯誤監聽設定
 ```
@@ -91,6 +95,18 @@ npm --prefix frontend run build
 
 這一站到此收尾：元件保存狀態與方法、template 綁定事件與 DOM 呈現、HttpClient 的訂閱透過 firstValueFrom 轉成 Promise，再以 await 接續；資料辨識與 catch／finally 不變。沒有新增套件、service、Flow 或永久測試工程，後續學習不由這次收尾自動開始。
 
+### 2026-12-20：數量與小計增量
+
+以下是**先前文字輸入版的歷史證據，不是本輪 number 版驗收**：先完成輸入／驗證，再接 computed 小計與重查清空，兩個增量各自通過 `npm --prefix frontend run build`。該版實際 production build 在隔離 Chromium 通過34項暫存瀏覽器檢查，涵蓋有效加總、原文保留／就地錯誤、全0、超量、安全整數、重查等待／清空、失敗／空清單、reload與零自動請求；桌面／手機截圖已檢視。API使用該browser context內的合成替身，17個請求全是明確的商品GET，編輯不發HTTP／POST；沒有啟動Spring、重驗CLI proxy或操作DB。
+
+該輪首測因太早讀取狀態文字而失敗，改為等待預期狀態後完整重跑全過，未刪斷言或改應用湊綠燈。沿用legacy既有Playwright，沒有新增套件／永久測試target，manifest／lockfile未改；沒有重跑legacy或hosted CI。完整範圍與限制見 [教材第14節](../docs/learning/angular-quantity-subtotal.md#14-2026-12-20文字版套入與歷史驗證)。使用者已試跑文字版並確認階段切法合理，之後明確要求改用 number 欄位，不再保證保留任意非法原文。
+
+number版另行通過 `npm --prefix frontend run build` 與34項隔離Chromium檢查，含原生上下步進、min／動態max／step／required、空白、未完成數字、字母阻擋、數值寫法、手動小數／負數／超量、原有重查／失敗／reload流程。17個請求全是明確商品GET，沒有POST或未捕捉頁面例外；桌面1280與375寬度截圖已檢視。API仍為browser替身，不是本機真後端／proxy或實體手機驗收；首輪修正對原生錯誤旗標的過窄假設後完整重跑全過，詳見 [教材第15節](../docs/learning/angular-quantity-subtotal.md#15-2026-12-20改用原生-number-與發布)。
+
+後續原生validity簡化版另通過strict build與37項隔離Chromium檢查，含暫改min／max／step以確認原生定義確實決定試算；採統一提示，沒有重複手寫範圍分支，詳見 [教材第16節](../docs/learning/angular-quantity-subtotal.md#16-2026-12-20讓原生約束真正接手驗證)。
+
+本輪已授權提交／推送更新同一個PR #10；最新head的CI證據集中在PR Evidence與checks，歷史發布證據見 [roadmap](../docs/roadmap.md)。number版尚未由使用者手動試跑確認，合併由使用者操作；工作區保留至合併後核驗與安全退休，不把PR ready當整輪已完成。
+
 ## 這輪不加入什麼？
 
-只做已確認的手動商品 GET。沒有選量、送單、門市切換、儲存／恢復、跨分頁同步、輪詢、重試或自訂逾時。業務功能仍暫停，這個環境不是可營運版本，不得公開部署或放真實資料。
+只做已確認的手動商品 GET、每列數量與瀏覽器試算。沒有送單、門市切換、儲存／恢復、跨分頁同步、輪詢、重試或自訂逾時。試算不保留庫存、不確認價格或供應。業務功能仍暫停，這個環境不是可營運版本，不得公開部署或放真實資料。

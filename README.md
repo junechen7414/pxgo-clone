@@ -24,13 +24,17 @@
 
 [Angular 商品查詢教材](docs/learning/angular-products.md) 第 3～7 節保留 fetch 起步對照，第 10 節說明目前已採用的 HttpClient／firstValueFrom／await；資料辨識與畫面流程不變，沒有加入 Flow、額外 DI 階層或恢復機制。fetch 基準保存在 `629da4b`，[舊版閱讀教材](docs/learning/angular-frontend.md)另留作參考。新增業務功能繼續暫停。
 
+第三站的 [數量輸入與 computed 小計](docs/learning/angular-quantity-subtotal.md) 已套入 App：HTML定義原生約束，事件讀validity／valueAsNumber並保存普通快照，computed只組合列與單一試算小計；重查清空、reload不保存。這是上一站狀態驅動畫面的應用增量，不逐語法解鎖；以可跑骨架逐段補完整行為並測試／編譯。使用者已試跑並接受先前文字輸入版的階段範圍，現明確要求改用原生 `type="number"` 簡化定義，不再保證保留任意非法原文。目前原生validity簡化版已獨立通過strict build與37項隔離Chromium檢查，不沿用前版結果；範圍與限制見教材第16節，最新發布／CI狀態見 [roadmap](docs/roadmap.md)。已授權既有分支提交／推送、建立PR並核對CI，合併仍由使用者操作；保留工作區，不延伸送單、儲存／恢復、門市或新測試工具鏈。
+
 ## 架構評估
 
 [購買流程架構重新評估（離線 HTML）](docs/architecture/purchase-reassessment.html)保留舊建議與 `0403ddd` 程式基準的比較、程式證據、測試缺口及暫緩理由。直接用瀏覽器開啟，不需啟動服務；這是評估紀錄，不代表已核准重構或恢復新增業務功能。
 
 ## 開工交接
 
-從 [交接入口](docs/new-requirements-handout/README.md) 開始，依序閱讀產品需求與工程起跑手冊。Module 地圖只在追溯來源設計時查閱。交接是當時的規劃快照；本次經討論精簡的起跑範圍與實測狀態以後端 README／驗證紀錄為準。
+**換代理／新 session 接續目前前端學習時，先讀 [前端學習 handout](docs/learning/frontend-learning-handout.md)**：包含工作區與教材進度、下一步、合作偏好及安全界線，適用 Claude、IBM Bob 或其他能讀 repo 的工具，不依賴舊對話記憶。
+
+需要追溯原始產品需求與工程起跑背景時，再讀 [舊交接入口](docs/new-requirements-handout/README.md)。Module 地圖只在追溯來源設計時查閱。這是當時的規劃快照，不是目前待執行清單；後續決定與實測狀態以現行 README／roadmap／驗證紀錄為準。
 
 [舊版最小 Chromium E2E](frontend-legacy/README.md#可重現的-chromium-e2e)使用專案鎖定的 Playwright、真後端與每案例獨立 H2 file，驗明確送單、回應遺失後的原意圖恢復，以及門市唯讀查詢／切回買方不重複保留；與 Angular 單元測試、真 HTTP gate 分開。實際通過範圍以驗證紀錄與精確 head 的 CI 為準，不代表多瀏覽器或完整產品驗收。來源 Playwright 專案及舊案例不搬入，也未加入監控容器。
 

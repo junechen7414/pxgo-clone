@@ -2,25 +2,46 @@
   <h1>Angular 商品查詢</h1>
   <button type="button" [disabled]="loading()" (click)="loadProducts()">載入商品</button>
   <p role="status">{{ message() }}</p>
-  @if (products().length > 0) {
+  @if (rows().length > 0) {
   <table>
-    <caption>本次查詢結果</caption>
+    <caption>本次查詢結果與數量試算</caption>
     <thead>
       <tr>
         <th scope="col">商品名稱</th>
         <th scope="col">單價</th>
         <th scope="col">可用量</th>
+        <th scope="col">數量</th>
       </tr>
     </thead>
     <tbody>
-      @for (product of products(); track product.productId) {
+      @for (row of rows(); track row.product.productId) {
       <tr>
-        <td>{{ product.name }}</td>
-        <td>NT$ {{ product.unitPrice }}</td>
-        <td>{{ product.availableQuantity }} 件</td>
+        <td>{{ row.product.name }}</td>
+        <td>NT$ {{ row.product.unitPrice }}</td>
+        <td>{{ row.product.availableQuantity }} 件</td>
+        <td>
+          <label>
+            {{ row.product.name }}數量
+            <input #quantityInput type="number" inputmode="numeric" class="quantity-input"
+              min="0" [attr.max]="row.product.availableQuantity" step="1" required
+              [value]="row.raw"
+              (input)="setQuantity(row.product.productId, quantityInput)"
+              [attr.aria-invalid]="row.error ? 'true' : null"
+              [attr.aria-describedby]="row.error ? 'quantity-error-' + row.product.productId : null">
+          </label>
+          @if (row.error) {
+          <p class="quantity-error" [id]="'quantity-error-' + row.product.productId">{{ row.error }}</p>
+          }
+        </td>
       </tr>
       }
     </tbody>
   </table>
+  @if (subtotal() === null) {
+  <p role="status">暫無有效試算小計：數量有誤，或金額超出可精確試算範圍。</p>
+  } @else {
+  <p>試算小計：NT$ {{ subtotal() }}</p>
+  }
+  <p>僅依本次查詢試算，不保留庫存，也不代表已確認價格或供應。</p>
   }
 </main>
