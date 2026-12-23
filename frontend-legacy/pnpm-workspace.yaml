@@ -1,0 +1,6 @@
+# 與先前npm一致：不批准依賴的install scripts。pnpm 12要求逐一明確決定，這四項為目前lockfile內會要求build的套件。
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false

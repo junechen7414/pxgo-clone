@@ -14,7 +14,8 @@
 
 ```text
 frontend/
-├── package.json / package-lock.json  固定相依與操作指令
+├── package.json / pnpm-lock.yaml    固定相依與操作指令
+├── pnpm-workspace.yaml              pnpm設定：明確不批准依賴的install scripts
 ├── angular.json                     CLI 建置／本機代理設定
 ├── proxy.conf.json                  /api/** → 127.0.0.1:8081
 └── src/
@@ -44,11 +45,13 @@ Test-Path .\frontend-legacy\angular.json
 Test-Path .\frontend-plain\app.js
 ```
 
-需要 JDK25，以及相容的 Node；本輪沿用 Node24.22.3、npm11.19.1與 Angular22.3.0。新環境首次相依安裝由本輪準備；之後重新 clone／換工作區才需要：
+需要 JDK25，以及相容的 Node與pnpm；沿用 Node24.22.3、Angular22.3.0，套件管理器為 `package.json` 的 `packageManager` 所固定的 pnpm12.6.0（可用 Corepack 或自行安裝該版）。重新 clone／換工作區後依鎖檔安裝：
 
 ```powershell
-npm --prefix frontend ci --no-fund --no-audit
+pnpm --dir frontend install --frozen-lockfile
 ```
+
+`--frozen-lockfile` 不改 `pnpm-lock.yaml`，鎖檔與 manifest 不一致就失敗，等同先前的 `npm ci`。pnpm12 對有 install script 的依賴要求逐一決定，否則安裝失敗；`pnpm-workspace.yaml` 的 `allowBuilds` 把目前的4項（`@parcel/watcher`、`esbuild`、`lmdb`、`msgpackr-extract`）明確設為 `false`，與先前不批准 install scripts 的立場一致。
 
 不用全域 Angular CLI，不必重跑生成指令，不搬用 legacy 的 node_modules 或 lockfile。瀏覽器測試工具僅在 legacy，沒有裝入新的學習應用。
 
@@ -65,7 +68,7 @@ npm --prefix frontend ci --no-fund --no-audit
 ### 終端二：新版 Angular
 
 ```powershell
-npm --prefix frontend start
+pnpm --dir frontend start
 ```
 
 開 **http://127.0.0.1:4200/**。應看到商品查詢與「尚未載入商品」，不是完整購買／門市畫面。按「載入商品」才發一次 GET；等待時停用按鈕並清掉舊表格，完成後恢復。
@@ -79,12 +82,12 @@ npm --prefix frontend start
 ## 建置與測試的界線
 
 ```powershell
-npm --prefix frontend run build
+pnpm --dir frontend run build
 ```
 
-這會以 strict TypeScript／template 編譯新起點並退出，產物在 `frontend/dist/pxgo-frontend/browser/`，**不是啟動網站或完成商品查詢驗收**。不要用它取代 `npm start`。
+這會以 strict TypeScript／template 編譯新起點並退出，產物在 `frontend/dist/pxgo-frontend/browser/`，**不是啟動網站或完成商品查詢驗收**。不要用它取代 `pnpm start`。
 
-新版沒有配置永久 test target，不提供空的 `npm test` 冒充驗證。舊版的161項 Angular、真 HTTP 與3項 Chromium 仍在 legacy，參見 [legacy 操作說明](../frontend-legacy/README.md)。CI 同時建置新版並保留舊版全部 gates；沒有因為換目錄而刪測試或 skip。
+新版沒有配置永久 test target，不提供空的 `pnpm test` 冒充驗證。舊版的161項 Angular、真 HTTP 與3項 Chromium 仍在 legacy，參見 [legacy 操作說明](../frontend-legacy/README.md)。CI 同時建置新版並保留舊版全部 gates；沒有因為換目錄而刪測試或 skip。
 
 先前 fetch 基準（`629da4b`）通過 strict build，以及25項暫存 Chromium 檢查：初始零 GET、點擊一次真 GET、等待時停用／清舊結果、再次查詢不累加、空清單、必要欄位與重複 ID 拒絕、HTTP503／網路／JSON 失敗、失敗後可手動恢復、reload 不自動查詢，以及零可用量與商品名純文字呈現。桌面／手機截圖已檢視。
 

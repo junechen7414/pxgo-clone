@@ -20,7 +20,7 @@
 
 **Plain JavaScript 商品查詢第一站已完成並告一段落**：[執行方式與驗證範圍](frontend-plain/README.md)、[完整分步教材](docs/learning/plain-javascript-products.md)。使用者已試跑正常查詢、複習 document／DOM 原理，再由 AI 補齊已確認的等待與負向行為；18項記憶體 DOM／fetch 檢查通過，不冒稱全情境瀏覽器驗收。保留這個小範圍，不繼續追加功能；教材供對照複習，不要求全部親手默寫。
 
-**第二站的 [Angular 最小商品查詢](frontend/README.md) 已接上 HttpClient、signal 與 template**：`frontend/` 手動載入商品並呈現表格，區分載入／空清單／失敗；舊版完整保存在 `frontend-legacy/`。在工作區根目錄執行 `npm --prefix frontend start`，開 `http://127.0.0.1:4200/`；後端與代理說明見新版 README，不必再搬目錄或執行 `ng new`。
+**第二站的 [Angular 最小商品查詢](frontend/README.md) 已接上 HttpClient、signal 與 template**：`frontend/` 手動載入商品並呈現表格，區分載入／空清單／失敗；舊版完整保存在 `frontend-legacy/`。在工作區根目錄執行 `pnpm --dir frontend start`，開 `http://127.0.0.1:4200/`；後端與代理說明見新版 README，不必再搬目錄或執行 `ng new`。
 
 [Angular 商品查詢教材](docs/learning/angular-products.md) 第 3～7 節保留 fetch 起步對照，第 10 節說明目前已採用的 HttpClient／firstValueFrom／await；資料辨識與畫面流程不變，沒有加入 Flow、額外 DI 階層或恢復機制。fetch 基準保存在 `629da4b`，[舊版閱讀教材](docs/learning/angular-frontend.md)另留作參考。新增業務功能繼續暫停。
 

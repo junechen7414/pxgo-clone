@@ -4,7 +4,7 @@ Angular **22.3.0**、TypeScript **6.0.3**、Angular CLI，接真後端的購買�
 
 **只供本機合成資料；固定買方不是登入，受理不是供應保證。** 沒有取消、釋放、自動到期或完整訂單功能。
 
-**這份 README 描述的是已保存在 `frontend-legacy/` 的舊版購買／門市 Angular。** 新起點在 [frontend/](../frontend/README.md)，教材為 [Angular 最小商品查詢](../docs/learning/angular-products.md)。舊版的應用、測試與 lockfile 均保留，這裡不是新畫面的入門前置條件。下方 repo 根目錄指令都明確使用 `--prefix frontend-legacy`；與新版不要同時占用4200。
+**這份 README 描述的是已保存在 `frontend-legacy/` 的舊版購買／門市 Angular。** 新起點在 [frontend/](../frontend/README.md)，教材為 [Angular 最小商品查詢](../docs/learning/angular-products.md)。舊版的應用、測試與 lockfile 均保留，這裡不是新畫面的入門前置條件。下方 repo 根目錄指令都明確使用 `--dir frontend-legacy`；與新版不要同時占用4200。
 
 需要追讀舊系統時，再看 [舊版 Angular 閱讀教材](../docs/learning/angular-frontend.md)。以下是舊版的架構、操作與測試地圖。
 
@@ -72,7 +72,7 @@ src/
 
 | 設定 | 用途 |
 | --- | --- |
-| `package.json`／`package-lock.json` | 操作 scripts、相依與鎖定版本；專案使用本地 CLI，不需全域安裝 |
+| `package.json`／`pnpm-lock.yaml`／`pnpm-workspace.yaml` | 操作 scripts、相依與鎖定版本，以及明確不批准依賴 install scripts 的 `allowBuilds`；專案使用本地 CLI，不需全域安裝 |
 | `angular.json` | CLI 的 build／serve／test targets、proxy 與建置設定 |
 | `tsconfig.json` | 共用 TypeScript 嚴格規則與 Angular template 檢查 |
 | `tsconfig.app.json` | 繼承共用規則，編譯應用程式並排除 `*.spec.ts` |
@@ -90,10 +90,10 @@ src/
 
 ```powershell
 node --version
-npm --prefix frontend-legacy ci
+pnpm --dir frontend-legacy install --frozen-lockfile
 ```
 
-`package.json`／`package-lock.json` 要保留在 Git；`node_modules` 不提交。換 worktree／重新 clone 後重新 `npm ci` 即可，不依賴別的 session 已下載的套件。第一次安裝及快取未命中需要網路。實作驗證使用的 job 可攜 Node 不是長期啟動路徑；日常環境請自行透過現有 Node 管理器選擇相容版本，不需照抄暫存目錄。
+`package.json`／`pnpm-lock.yaml` 要保留在 Git；`node_modules` 不提交。換 worktree／重新 clone 後重新 `pnpm install --frozen-lockfile` 即可（鎖檔與 manifest 不一致會失敗，不會改鎖檔），不依賴別的 session 已下載的套件。套件管理器版本由 `package.json` 的 `packageManager` 固定為 pnpm12.6.0。第一次安裝及快取未命中需要網路。實作驗證使用的 job 可攜 Node 不是長期啟動路徑；日常環境請自行透過現有 Node 管理器選擇相容版本，不需照抄暫存目錄。
 
 開兩個終端：
 
@@ -104,12 +104,12 @@ npm --prefix frontend-legacy ci
 
 ```powershell
 # 終端二：repo 根目錄啟動 Angular
-npm --prefix frontend-legacy start
+pnpm --dir frontend-legacy start
 ```
 
 瀏覽器開 **http://127.0.0.1:4200/**。前端只監聽本機，CLI 透過 `proxy.conf.json` 將 `/api/**` 轉給本機8081後端；沒有放寬 CORS、不需 `.env`。不要同時啟動另一份後端占用同一個DB／8081。port被占用時不要開第二個程序硬搶，先核對自己啟動的程序；正常停止用 Ctrl+C／IDE Stop。
 
-若後端啟動在其他 port，調整該次開發 proxy 的 target 並重啟 Angular。這只是本機開發連線，不是 production 部署方案；`npm run build` 產生的靜態檔本身不會轉發 API。
+若後端啟動在其他 port，調整該次開發 proxy 的 target 並重啟 Angular。這只是本機開發連線，不是 production 部署方案；`pnpm run build` 產生的靜態檔本身不會轉發 API。
 
 後端的 Swagger／H2 Console 操作仍只維護於 [backend README](../backend/README.md)。**唯一當前 HTTP 契約仍為執行中產生的 OpenAPI**；前端只保留少量消費型別與必要回應辨識，沒有第二份 OpenAPI snapshot、型別產生器或 SDK。
 
@@ -144,19 +144,19 @@ npm --prefix frontend-legacy start
 
 ## 指令、測試與建置產物
 
-**指令取決於目前所在目錄**，不要在 `frontend-legacy/` 裡再次加 `--prefix frontend-legacy`：
+**指令取決於目前所在目錄**，不要在 `frontend-legacy/` 裡再次加 `--dir frontend-legacy`：
 
 | 用途 | worktree 根目錄執行 | 已在 `frontend-legacy/` 目錄執行 |
 | --- | --- | --- |
-| 依鎖檔安裝 | `npm --prefix frontend-legacy ci` | `npm ci` |
-| 開發伺服器 | `npm --prefix frontend-legacy start` | `npm start` |
-| 單元／畫面測試 | `npm --prefix frontend-legacy test` | `npm test` |
-| 正式建置 | `npm --prefix frontend-legacy run build` | `npm run build` |
-| 真後端 HTTP 檢查 | `npm --prefix frontend-legacy run test:integration` | `npm run test:integration` |
-| 安裝 E2E Chromium | `npm --prefix frontend-legacy run e2e:install` | `npm run e2e:install` |
-| 建置後真瀏覽器 E2E | `npm --prefix frontend-legacy run test:e2e` | `npm run test:e2e` |
-| 僅驗既有產物（CI） | `npm --prefix frontend-legacy run test:e2e:run` | `npm run test:e2e:run` |
-| E2E 型別檢查 | `npm --prefix frontend-legacy run typecheck:e2e` | `npm run typecheck:e2e` |
+| 依鎖檔安裝 | `pnpm --dir frontend-legacy install --frozen-lockfile` | `pnpm install --frozen-lockfile` |
+| 開發伺服器 | `pnpm --dir frontend-legacy start` | `pnpm start` |
+| 單元／畫面測試 | `pnpm --dir frontend-legacy test` | `pnpm test` |
+| 正式建置 | `pnpm --dir frontend-legacy run build` | `pnpm run build` |
+| 真後端 HTTP 檢查 | `pnpm --dir frontend-legacy run test:integration` | `pnpm run test:integration` |
+| 安裝 E2E Chromium | `pnpm --dir frontend-legacy run e2e:install` | `pnpm run e2e:install` |
+| 建置後真瀏覽器 E2E | `pnpm --dir frontend-legacy run test:e2e` | `pnpm run test:e2e` |
+| 僅驗既有產物（CI） | `pnpm --dir frontend-legacy run test:e2e:run` | `pnpm run test:e2e:run` |
+| E2E 型別檢查 | `pnpm --dir frontend-legacy run typecheck:e2e` | `pnpm run typecheck:e2e` |
 
 - test 執行 `ng test --watch=false`：CLI 內建 Vitest／jsdom 與 TestBed／HttpTestingController；報告在此 legacy 目錄的 ignored `test-results/unit.xml`。
 - build 執行 `ng build --configuration production`：Angular AOT、strict TypeScript 與 strictTemplates；編譯現有原始碼，不會重新產生或改寫 `src/` 的業務目錄。
@@ -176,28 +176,28 @@ dist/frontend/
 
 ```powershell
 .\backend\gradlew.bat -p backend bootJar
-npm --prefix frontend-legacy run test:integration
+pnpm --dir frontend-legacy run test:integration
 ```
 
 使用自己新建的暫存 H2 file／空閒port，核對實際 OpenAPI 與消費欄位、商品讀取、送單／重播／GET、scope拒絕、門市清單／明細／404與有限庫存一次保留；門市 GET 前後商品回應必須相同。只對該程序啟用本機 Boot admin MBean，JDK Attach helper 先核對資料庫URL再正常關閉；不新增正式 shutdown endpoint、不強殺其他程序。報告僅複製啟停日誌至 `test-results/`，不提交／上傳DB。
 
 ### 可重現的 Chromium E2E
 
-先以 `npm ci` 安裝鎖定相依，再下載該版Playwright配套的Chromium；換clone／worktree不能假設已有node_modules或瀏覽器：
+先以 `pnpm install --frozen-lockfile` 安裝鎖定相依，再下載該版Playwright配套的Chromium；換clone／worktree不能假設已有node_modules或瀏覽器：
 
 ```powershell
 # 第一次／鎖檔或Playwright版本變更時；repo根目錄
-npm --prefix frontend-legacy ci
-npm --prefix frontend-legacy run e2e:install
+pnpm --dir frontend-legacy install --frozen-lockfile
+pnpm --dir frontend-legacy run e2e:install
 
 # 日常：自動建JAR與Angular，再驗型別並顯示Chromium執行案例
-npm --prefix frontend-legacy run test:e2e -- --headed
+pnpm --dir frontend-legacy run test:e2e --headed
 ```
 
 - `@playwright/test` 固定1.65.2，僅Chromium、單worker、零重試；不使用個人Edge、瀏覽器profile或全域driver。`e2e:install`會下載Chromium與其配套元件，瀏覽器不入Git。Playwright版本改變後須重跑安裝；使用自訂 `PLAYWRIGHT_BROWSERS_PATH` 時，安裝與執行須使用同一值。
-- 預設 `test:e2e` 的順序是 `build:backend → build → test:e2e:run`；後者執行 `typecheck:e2e → playwright test`。可附 `-- --headed` 或 `-- --grep 關鍵字`；先前步驟失敗就不進下一步，不每輪安裝、下載或clean。Windows／Unix由 `scripts/build-backend.mjs` 選正確Wrapper執行方式。
+- 預設 `test:e2e` 的順序是 `build:backend → build → test:e2e:run`；後者執行 `typecheck:e2e → playwright test`。可直接附 `--headed` 或 `--grep 關鍵字`（pnpm 會把額外參數接到腳本最後一個指令；**不要**像 npm 那樣再加 `--`，pnpm 會原樣傳給 Playwright 而被當成檔名過濾）；先前步驟失敗就不進下一步，不每輪安裝、下載或clean。Windows／Unix由 `scripts/build-backend.mjs` 選正確Wrapper執行方式。
 - `bootJar`只產生可執行JAR，`ng build --configuration production`把TS／template／CSS編譯、打包與最佳化至 `dist/frontend/browser`；兩者完成後退出，**不是啟動服務，也不代表部署production**。E2E fixture才執行JAR、服務靜態檔、正常停止；production前端仍可對local-dev合成後端。
-- `test:e2e:run`明確重用已建置產物，適合CI先前已build的步驟；**不判斷來源是否較新**。IDE直接點Playwright或 `npx playwright test`也繞過npm建置／型別檢查，可能用到舊產物；日常用預設入口避免此誤會。
+- `test:e2e:run`明確重用已建置產物，適合CI先前已build的步驟；**不判斷來源是否較新**。IDE直接點Playwright或 `pnpm exec playwright test`也繞過pnpm建置／型別檢查，可能用到舊產物；日常用預設入口避免此誤會。
 - `playwright.config.ts` 管探索／期限／報告，`tsconfig.e2e.json`獨立strict noEmit檢查。Playwright本身只轉譯；root references補足IDE專案歸屬不等於取消CLI型別檢查。
 - `e2e/fixtures/app.fixture.ts`依賴順序串接test-scoped backend、frontend、browser session與POM／traffic／API；實作各在 `runtime/`。每test獨立H2 file、JVM home／temp、隨機loopback port與browser context，不讀.env、不用8081／4200、不重用開發服務；依賴反向正常收尾。
 - `e2e/purchase.spec.ts`保留兩條購買流程：明確確認後才真201受理；以及真後端先提交201後刻意丟失回應、同分頁reload零自動POST、手動以原key／scope／內容恢復200且不再次保留。`e2e/store-picking.spec.ts`另驗真送單後門市清單／明細、唯讀刷新與切回買方不丟結果或重複保留。沒有mock後端或捏造receipt，不改產品規則。
@@ -299,7 +299,7 @@ Angular TestBed沒有Playwright Page，`testing/purchase-page-driver.ts`使用�
 | 前端應用／template／CSS | Angular `test`、strict `build`；購買操作另跑一鍵E2E |
 | 單元測試 | 對應Angular或後端測試 |
 | E2E POM／runtime／fixture | `typecheck:e2e`與三個真E2E，生命週期改動另驗失敗正常清理 |
-| 相依／lockfile | `npm ci`與受影響gates；Playwright換版另裝配套Chromium |
+| 相依／lockfile | `pnpm install --frozen-lockfile`與受影響gates；Playwright換版另裝配套Chromium |
 | CI workflow | 定義檢查及exact head的hosted結果，不借舊綠燈 |
 
 [Frontend CI](../.github/workflows/frontend-ci.yml)保留鎖檔安裝、Angular測試、strict build與HTTP gate，再安裝Chromium／Linux系統相依，以 `test:e2e:run` 驗既有產物；報告沿用既有artifact。Backend CI獨立驗後端測試／Javadoc／JAR，沒有觸及path filters則記不適用。真正通過的head／執行證據與未驗範圍見 [Angular驗證](../docs/angular-verification.md)，不能只因workflow有步驟就宣稱browser CI已通過。
