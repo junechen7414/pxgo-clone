@@ -2,7 +2,15 @@
 
 這是跨階段的工作狀態，不是 HTTP 規格。階段有驗證證據才標完成；API 契約以執行中的 OpenAPI 為準。
 
-## 目前接續點（2026-12-21）
+## 目前接續點（2026-12-22）
+
+- **第4站已完成，不再重做教材骨架。** `QuantityField`與App的正式接線已隨 [PR #11](https://github.com/junechen7414/pxgo-clone/pull/11) 合併為 `fe8a2e78d82d030fa09a5aa853a11861772efd1f`，實作head `f3f8a0e5abf081adb069068de7d5ef168ba32b23`；本輪核對main原始碼與PR metadata均一致。其文件記錄strict build與使用者手動確認行為不變，使用者另確認第4站與工作區清理完成；本輪沒有重跑該站hosted CI，不虛列新CI或自動化回歸數字。
+- 建立第5站前，Git只登記main，原 `angular-component-learning`目錄不存在，本機main乾淨並位於fe8a2e7。新工作區為 `.claude/worktrees/angular-service-learning/`、分支 `worktree-angular-service-learning`，同樣以fe8a2e7為基準；不沿用已退休工作區。較早quantity同名路徑仍被本次啟動環境引用但非worktree，本輪不處理或刪除它，不以其存在否定第4站退休結果。
+- **第5站已正式實作**：[商品查詢service與DI](learning/angular-products-service.md)。單一 `ProductsApi.load(): Promise<Product[]>`封裝HTTP與整份回傳辨識；App維持載入／提示、商品／數量與小計，QuantityField不變。學root實例與每次請求、Promise錯誤契約、型別與執行期辨識的差別；不新增確認頁、POST、快取、全域狀態或工具鏈。
+- 2026-12-23：新增 `frontend/src/app/products-api.ts`，App改注入ProductsApi並刪除自身的Product／readProducts／isProduct與HttpClient／firstValueFrom匯入。checkpoint一（骨架）與checkpoint二（完整接線）strict build均通過；使用者於瀏覽器按載入確認結果正確。checkpoint三完整回歸已用Chrome headless對正式build與假API逐項驗證，21項全過（重查、空清單、格式錯誤、HTTP失敗、選量／小計、無POST；詳見教材第11節）；非真後端／跨瀏覽器，也無hosted CI。設定／manifest／lockfile／後端均未改動。
+- 下一步：commit／push／PR依使用者當次授權，先前僅授權6份文件本機commit。換代理先讀 [最新handout](learning/frontend-learning-handout.md)。
+
+## 2026-12-21：第四站教材準備快照（歷史）
 
 - **PR #10已由使用者合併**，merge commit `8b0b6e7a4e54c04e68e595bfce96a1b5f86336ee`；已核對最終原生validity head `68ced044fc16d1121c2037ef6d7b3176c30eff9d`完整包含於main，合併當時tree一致，不再待使用者合併。原生驗證簡化版的37項本機行為檢查仍是新版證據，見 [教材第16節](learning/angular-quantity-subtotal.md#16-2026-12-20讓原生約束真正接手驗證)。
 - 該merge commit的 [main Frontend CI 50704621875](https://github.com/junechen7414/pxgo-clone/actions/runs/50704621875) success，下載核legacy161／Chromium3項零失敗、錯誤及略過；新舊strict build、真HTTP、E2E型別與報告上傳全過，HTTP與3個E2E有Spring／Hikari正常shutdown，E2E各PID且exit0，artifact僅9份XML／log。這不是新版37項的替代，也不是重跑後端33項；Backend CI無對應路徑變更，不適用。本機main已fast-forward到同一merge，原有本機設定未讀取或修改。
@@ -45,7 +53,8 @@
 | 第一站完成並告一段落 | Plain JavaScript 商品查詢 | #71～#75：[執行方式與驗證界線](../frontend-plain/README.md)、[教材](learning/plain-javascript-products.md)。正常查詢由使用者試跑，理解DOM原理後由AI補齊既定等待／負向行為；18項記憶體DOM／fetch檢查通過，非完整瀏覽器驗收。不加新功能、不要求全手寫 |
 | 已合併並收尾 | Angular 最小商品查詢 | #76～#82：[新版](../frontend/README.md#2026-12-17httpclient-對照收尾)已由 fetch 換成 HttpClient／firstValueFrom／await，資料辨識與 signal／template 不變。使用者試跑、strict build與25項暫存Chromium檢查通過；[教材第10節](learning/angular-products.md#10-現在可以比較-httpclient-了)已同步。PR #9已合併為 `a308a87`，main CI與本機退休已完成，見上方接續點；fetch基準 `629da4b` 保留 |
 | 已合併並核main，僅殘留空目錄 | 數量輸入與 computed 試算小計 | PR #10合併 `8b0b6e7`，main CI與本機同步已核，新版以37項獨立本機檢查為證。舊服務已停，遠端不存在，本機分支／origin追蹤／worktree登記已移除；Windows拒刪的空目錄待正常釋放後非遞迴移除，詳頂端 |
-| 教材先行，正式App未改 | 父子元件與狀態所有權 | [第四站](learning/angular-components.md)：只以現有數量欄位學input／output、普通payload、父層唯一狀態與樣式範圍。新專用worktree，教材骨架／完整目標暫存編譯與38項原型檢查通過，不是正式抽取；讀完再按完整行為增量接線，不新增業務或工具鏈 |
+| 已實作、合併，使用者確認收尾 | 父子元件與狀態所有權 | PR #11合併fe8a2e7、實作f3f8a0e；正式QuantityField與App接線存在，文件記錄strict build及使用者手動確認。使用者確認第4站／worktree清理完成；本輪已核Git無該worktree／目錄，不重做、不冒稱重跑CI |
+| 已實作並回歸驗證 | 商品查詢service與DI | [第5站](learning/angular-products-service.md)：單一ProductsApi接手HTTP／回傳辨識，App保有UI狀態。正式接線strict build通過、使用者瀏覽器載入確認正確；Chrome headless＋假API的21項畫面回歸全過；教材階段另有14項DI／HttpClient替身契約檢查。無真後端／跨瀏覽器／hosted CI驗證 |
 
 ## 2026-12-14：學習分支發布與進度
 
@@ -77,7 +86,7 @@ Angular 功能 `b356253`、CI／規範 `18df911`、前端分類／導讀 `4eb28c
 
 **PR #7與#58～#62已完成並退休**：最終 `744d7a2` 的 push `47993697207`／PR `47993703245` 皆success，下載XML確認91項Angular／2項Chromium全過；合併為 `c28226a` 後main Frontend亦成功。**PR #8也已由使用者合併為 `0403ddd` 並完成#68本機收尾**，不要再使用已刪除的browser-e2e／store-picking-readonly路徑。
 
-**目前優先讓使用者跟上學習，不再新增業務功能。** `frontend-plain/` 商品查詢第一站已告一段落：使用者正常試跑、複習事件／fetch／DOM，再由AI補齊已確認的實作細節與負向行為；不以全手寫驗收，也不自動搬回舊功能或擴充plainJS。教材保留作複習，原理與範圍先達成共識，實作可用AI協助。#76已補 Angular 同等最小查詢的教材；依使用者授權，#77已將舊版移至 `frontend-legacy/`，生成與安裝新 `frontend/`，接好 start／proxy，並完成 strict build 與自有埠／DB／瀏覽器的實跑驗證。之後使用者已接上最小 fetch 查詢；#78核對並補齊提示區，保存比較基準並發布遠端學習分支；#79再收尾已由使用者替換的 HttpClient／firstValueFrom／await版本，獨立驗證相同行為。不拿舊案例當新版驗收，也不因查詢完成恢復新增業務功能。#63評估已完成且不自動轉實作；早期空殼已於2026-12-18核對不存在，#47／#48均已結案。2026-12-20再依使用者授權實作數量／小計小增量；文字版已驗證並經使用者試跑接受階段範圍。其後使用者要求原生number與validity簡化，已隨PR #10合併並核main；舊分支與Git登記已清理，只剩Windows拒刪的空目錄待正常釋放。2026-12-21新工作區先交父子元件教材，正式App未抽取，詳見頂端。
+**目前優先讓使用者跟上學習，不再新增業務功能。** `frontend-plain/` 商品查詢第一站已告一段落：使用者正常試跑、複習事件／fetch／DOM，再由AI補齊已確認的實作細節與負向行為；不以全手寫驗收，也不自動搬回舊功能或擴充plainJS。教材保留作複習，原理與範圍先達成共識，實作可用AI協助。#76已補 Angular 同等最小查詢的教材；依使用者授權，#77已將舊版移至 `frontend-legacy/`，生成與安裝新 `frontend/`，接好 start／proxy，並完成 strict build 與自有埠／DB／瀏覽器的實跑驗證。之後使用者已接上最小 fetch 查詢；#78核對並補齊提示區，保存比較基準並發布遠端學習分支；#79再收尾已由使用者替換的 HttpClient／firstValueFrom／await版本，獨立驗證相同行為。不拿舊案例當新版驗收，也不因查詢完成恢復新增業務功能。#63評估已完成且不自動轉實作；早期空殼已於2026-12-18核對不存在，#47／#48均已結案。2026-12-20再依使用者授權實作數量／小計小增量；文字版已驗證並經使用者試跑接受階段範圍。其後使用者要求原生number與validity簡化，已隨PR #10合併並核main；舊分支與Git登記已清理，只剩Windows拒刪的空目錄待正常釋放。第4站後續已實作QuantityField、隨PR #11合併為fe8a2e7，使用者確認階段／清理完成；2026-12-22另開新工作區交第5站service／DI教材，2026-12-23正式接線ProductsApi，詳見頂端。
 
 指定Swagger key與currency的隔離真瀏覽器／同JVM Console對應已驗；未重現使用者先前現場差異，原因仍未確定，不宣稱已修正該現場問題，詳見 [Angular驗證](angular-verification.md)。
 
@@ -99,3 +108,4 @@ PR #2階段的後端商品讀取與scope曾以24測試／Javadoc／JAR、Angular
 - 僅本機合成資料；固定開發買方不是正式認證。不要公開部署或使用真實使用者資料。
 - 不重設日常 DB、不修改已套用的 V1／V2、不清理舊 Oracle 資源、不改來源兩個 repo。
 - 門市唯讀待揀不等於人工供應回報；供應確認、認領、門市取消／釋放、自動到期、真正登入與完整產品仍未完成，不是可營運 MVP。
+��揀不等於人工供應回報；供應確認、認領、門市取消／釋放、自動到期、真正登入與完整產品仍未完成，不是可營運 MVP。
