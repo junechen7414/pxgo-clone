@@ -1,6 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { ProductsApi, type Product } from './products-api';
 import { QuantityField, type QuantityInput } from './quantity-field';
 
 /** 只手動讀取商品；數量欄位由子元件回報輸入快照，signal 保存，computed 推導試算。 */
@@ -15,7 +14,7 @@ export class App {
   readonly products = signal<Product[]>([]);
   readonly loading = signal(false);
   private readonly quantityInputs = signal<Record<number, QuantityInput>>({});
-  private readonly http = inject(HttpClient);
+  private readonly productsApi = inject(ProductsApi);
 
   readonly rows = computed(() => {
     const products = this.products();
@@ -53,8 +52,7 @@ export class App {
     this.message.set('載入中…');
 
     try {
-      const data: unknown = await firstValueFrom(this.http.get('/api/products'));
-      const products = readProducts(data);
+      const products = await this.productsApi.load();
       this.products.set(products);
       this.message.set(products.length === 0
         ? '目前沒有可售商品。'
@@ -66,36 +64,4 @@ export class App {
       this.loading.set(false);
     }
   }
-}
-
-interface Product {
-  readonly productId: number;
-  readonly name: string;
-  readonly unitPrice: number;
-  readonly availableQuantity: number;
-}
-
-/** 先檢查整份清單；任一必要欄位不符就拒絕，不略過壞資料或當成空清單。 */
-function readProducts(data: unknown): Product[] {
-  if (data === null || typeof data !== 'object' || Array.isArray(data)
-    || !('items' in data) || !Array.isArray(data.items)) {
-    throw new Error('Invalid product list');
-  }
-  const items: unknown[] = data.items;
-  if (!items.every(isProduct)
-    || new Set(items.map(item => item.productId)).size !== items.length) {
-    throw new Error('Invalid product items');
-  }
-  return items;
-}
-
-function isProduct(value: unknown): value is Product {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
-  return 'productId' in value && typeof value.productId === 'number'
-    && Number.isInteger(value.productId) && value.productId > 0
-    && 'name' in value && typeof value.name === 'string' && value.name.trim() !== ''
-    && 'unitPrice' in value && typeof value.unitPrice === 'number'
-    && Number.isInteger(value.unitPrice) && value.unitPrice > 0
-    && 'availableQuantity' in value && typeof value.availableQuantity === 'number'
-    && Number.isInteger(value.availableQuantity) && value.availableQuantity >= 0;
 }
