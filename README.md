@@ -28,7 +28,7 @@
 
 第四站 [父子元件：資料向下，事件向上](docs/learning/angular-components.md) 已完成：正式App使用 `QuantityField` 的 `input()`／`output()`，狀態仍由App持有，使用者已確認行為不變。PR #11已合併為 `fe8a2e7`，原第4站worktree已退休，不再當成「只有教材」。
 
-第5站先讀 [商品查詢service與DI](docs/learning/angular-products-service.md)：用一個 `ProductsApi.load(): Promise<Product[]>` 封裝HTTP與回傳辨識，App保留畫面狀態及錯誤提示，不新增業務行為。本輪只有教材、未接線骨架與已編譯的完整目標，**正式App尚未改用service**；新的工作區為 `angular-service-learning`，範例契約檢查不當成正式接線驗收。
+第5站先讀 [商品查詢service與DI](docs/learning/angular-products-service.md)：用一個 `ProductsApi.load(): Promise<Product[]>` 封裝HTTP與回傳辨識，App保留畫面狀態及錯誤提示，不新增業務行為。2026-12-23已正式實作：新增 `frontend/src/app/products-api.ts`，**App已改用service**；strict build通過、使用者瀏覽器載入確認正確，另有21項Chrome＋假API畫面回歸通過。新的工作區為 `angular-service-learning`，教材階段的範例契約檢查不當成正式接線驗收。
 
 ## 架構評估
 

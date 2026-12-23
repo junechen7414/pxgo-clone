@@ -4,7 +4,7 @@
 
 ## 1. 目前停在哪裡
 
-**第4站已正式完成並合併，第5站先交service／DI教材；正式App尚未改用ProductsApi。**
+**第4站已正式完成並合併；第5站教材已交，2026-12-23 App已正式改用ProductsApi（build通過、使用者瀏覽器載入確認正確、21項畫面回歸通過）。**
 
 | 項目 | 當次核對 |
 | --- | --- |
@@ -15,8 +15,8 @@
 | 舊工作區 | 使用者確認第4站與清理完成；新工作區建立前，Git只登記main，原angular-component-learning目錄亦不存在。不沿用或重建它 |
 | 第5站工作區 | `.claude/worktrees/angular-service-learning/`，分支 `worktree-angular-service-learning`，基準fe8a2e7 |
 | 第5站教材 | [商品查詢service與DI](angular-products-service.md)：單一ProductsApi，HTTP／回傳辨識與畫面狀態分工，root實例與每次請求分開理解 |
-| 正式App | 仍為App＋QuantityField。App直接注入HttpClient並保有原辨識；本輪沒有新增正式service或改接線 |
-| 本輪證據 | 未改App strict build過；教材骨架／完整目標抽取至暫存副本strict編譯通過，真正service在Angular injector／HttpClient替身下14項契約檢查通過。不是瀏覽器、真HTTP或正式service驗收 |
+| 正式App | App＋QuantityField＋ProductsApi（`frontend/src/app/products-api.ts`）。App注入ProductsApi，不再匯入HttpClient，也不再有自己的Product／辨識函式 |
+| 本輪證據 | 骨架與完整接線兩個checkpoint的strict build均通過；使用者在瀏覽器按載入確認結果正確。另以Chrome headless對正式build與假API做checkpoint三回歸，21項全過（重查、空清單、格式錯誤、HTTP失敗、選量／小計、無POST，見教材第11節）；教材階段的14項替身契約檢查是另一種證據。無真後端／跨瀏覽器／hosted CI |
 | Git狀態 | 使用者於2026-12-23授權將第5站6份教材／狀態文件先提交至本機 `worktree-angular-service-learning`；本次只commit，不push、不建PR。實際提交以Git核對，過去分支發布授權不延伸為本輪自動發布 |
 
 ## 2. 接手最短順序
@@ -36,11 +36,11 @@
 
 2. 讀 [CONTRIBUTING](../../CONTRIBUTING.md)、[第5站完整教材](angular-products-service.md)，再對照 [App](../../frontend/src/app/app.ts)。父子流程有疑問才回 [第4站](angular-components.md)；原生驗證背景見 [第3站第16節](angular-quantity-subtotal.md#16-2026-12-20讓原生約束真正接手驗證)。
 
-   完成條件：分清目前正式App、未接線骨架、完整目標與已做檢查，不因範例編譯過就說正式service已存在。
+   完成條件：分清正式App實況、教材目標與已做檢查，不把使用者單次載入確認說成完整回歸。
 
-3. 使用者閱讀後要求套用時，先未接線ProductsApi骨架build，再一次完成HTTP／辨識並改App依賴／刪舊副本；正式接線後重新驗正常、空清單、格式錯誤、HTTP失敗、重查與選量／小計行為。
+3. checkpoint三已完成：正常、空清單、格式錯誤、HTTP失敗、重查與選量／小計行為共21項通過。
 
-   完成條件：App不再知道JSON包裝與HTTP細節；service不持有畫面signal或吞錯，QuantityField不變。這些是未來實作條件，不是本輪已完成。
+   完成條件（已達成）：App不知道JSON包裝與HTTP細節；service不持有畫面signal或吞錯，QuantityField不變。剩下只有使用者決定是否commit／發布。
 
 4. 要建置／啟動時看 [frontend README](../../frontend/README.md)，在目前工作區操作，先核4200／8081，不搬其他worktree的node_modules或main秘密，也不為教材啟動後端或碰DB。
 
@@ -72,7 +72,7 @@
 
 - 第3站PR #10合併／main核驗及原生驗證37項是既有歷史，不算第5站證據；更早文字版34項也不再是現行輸入契約。
 - 第4站的38項是當時抽取教材的隔離原型；正式抽取的文件另記strict build與使用者確認。本輪只核其程式與PR #11已合併，不聲稱重做CI／全部清理。
-- 第5站當次14項只驗service／DI與受控HttpClient替身，詳見 [教材第10節](angular-products-service.md#10-本輪教材核對不是正式service驗收)。沒有跑新瀏覽器／真後端／proxy，沒有改DB。
+- 第5站教材階段14項只驗service／DI與受控HttpClient替身，詳見 [教材第10節](angular-products-service.md#10-本輪教材核對不是正式service驗收)。正式接線的證據是strict build、使用者瀏覽器載入確認，以及教材第11節的21項Chrome＋假API回歸；沒有改DB。
 - legacy161／Chromium3屬舊應用保護，不能當新版service或QuantityField的行為驗收；hosted CI必須對應實際head與下載報告，沒有查的就不宣稱。
 
 ## 6. Git與操作安全
@@ -88,6 +88,6 @@
 
 先開本輪工作區，再貼下段；只有檔名不會自動傳送內容：
 
-> 請讀 `docs/learning/frontend-learning-handout.md`，核對實際worktree與未保存內容。第4站QuantityField已隨PR #11合併，使用者確認完成／清理，不重做。現在接續angular-service-learning的第5站教材：ProductsApi封裝HTTP與資料辨識，App保有畫面狀態；正式App尚未改用service。先理解每次load的契約、DI實例與請求的差別，再依我的新指示做一個可編譯／可驗證增量，不自動增加業務或工具鏈。這次要接續的是：〔填入閱讀疑問或明確實作要求〕。
+> 請讀 `docs/learning/frontend-learning-handout.md`，核對實際worktree與未保存內容。第4站QuantityField已隨PR #11合併，使用者確認完成／清理，不重做。現在接續angular-service-learning的第5站：ProductsApi已封裝HTTP與資料辨識，App已改注入它並保有畫面狀態；build通過、我在瀏覽器載入確認正確，checkpoint三的21項Chrome＋假API回歸已通過。先理解每次load的契約、DI實例與請求的差別，再依我的新指示做一個可編譯／可驗證增量，不自動增加業務或工具鏈。這次要接續的是：〔填入閱讀疑問或明確實作要求〕。
 
 沒有repo存取時可討論概念，但不能聲稱已核程式／執行測試；文件可攜不等於舊session權限、暫存或執行環境可攜。

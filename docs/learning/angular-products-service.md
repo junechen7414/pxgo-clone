@@ -2,7 +2,7 @@
 
 這是第5站，接在已完成的 [父子元件](angular-components.md) 後面。這次仍不增加業務功能：**把「取得並辨識商品資料」交給一個service，App只協調畫面狀態。**
 
-本輪先交可一次連讀的教材、未接線骨架與完整目標。**正式App尚未改用ProductsApi**；範例核對與正式實作是兩件事，當次檢查見第10節。不要重做第4站，也不要先搬回舊購買流程。
+教材先交，2026-12-23已依本文件正式實作：**App已改用ProductsApi**。範例核對與正式實作是兩件事，證據分別見第10、11節。不要重做第4站，也不要先搬回舊購買流程。
 
 ## 1. 這次要做的判斷，不只是搬程式
 
@@ -250,7 +250,28 @@ App內原本的Product、readProducts、isProduct移除，**不是保留兩份�
 - 抽出的真正ProductsApi在Angular injector與可控制的HttpClient替身下通過**14項契約檢查**：同一injector共用實例、建構時零請求、load在await前訂閱、每次load新請求、成功／空清單、null／錯誤形狀／缺欄位／重複ID／空名稱／負可用量拒絕、HTTP與JSON錯誤保持拒絕，以及失敗後可再次明確呼叫成功。
 - 暫存檢查沒有新增套件、正式測試target、service檔案、bootstrap／proxy／CLI／CI設定，也沒有啟動瀏覽器、後端或操作DB；腳本與暫存輸出不提交。
 
-**限制：** 14項是service／DI契約檢查，不是14項瀏覽器案例或真HTTP；沒有驗本次目標接線的完整畫面回歸、hosted CI、實體手機或跨瀏覽器。正式 `frontend/src/app/` 尚未新增ProductsApi或改接線；日後套用後，仍需對實際檔案重新build與驗行為，不把本教材或第4站結果當正式抽取已完成。
+**限制：** 14項是service／DI契約檢查，不是14項瀏覽器案例或真HTTP；不能當正式接線的畫面回歸。正式實作的證據見第11節。
+
+## 11. 2026-12-23正式實作
+
+- 新增 `frontend/src/app/products-api.ts`：先只放未接線骨架，strict build通過（checkpoint一）；再補HTTP與沿用的readProducts／isProduct。
+- `app.ts`改注入ProductsApi、呼叫 `load()`，刪除自身的Product、readProducts、isProduct及HttpClient／firstValueFrom匯入（checkpoint二），strict build通過。
+- 未改 `app.config.ts`、`main.ts`、manifest／lockfile、CLI／CI；沒有新增test target。
+- 使用者在瀏覽器按載入，確認結果正確。
+
+### checkpoint三：同一畫面回歸（21項）
+
+對正式build輸出（`frontend/dist`）用暫存Node腳本起假的 `/api/products`，以本機Chrome headless經遠端除錯協定操作真實DOM；沒有新增套件、沒有碰真後端或DB，腳本與暫存輸出不提交。結果21項全過、API請求共14次：
+
+- 開頁零GET、初始訊息正確。
+- 正常載入：一次GET、成功訊息、2列、按鈕恢復；選量與小計（2×30＋3×20＝120）、超過可用量的子元件錯誤、改回有效後恢復。
+- 重查：等待中按鈕停用、訊息「載入中…」、舊商品與選量清空；完成後多一次GET、顯示新資料、數量回到0。
+- 空清單與「失敗」分開呈現。
+- 整份拒絕：缺欄位、重複ID、空白名稱、負可用量、單價0、items非陣列、裸陣列、null，都顯示失敗、無表格、按鈕恢復。
+- HTTP 500與JSON解析失敗顯示失敗；失敗後再按可成功恢復。
+- 全程只有 `GET /api/products`，沒有POST或其他請求。
+
+**限制：** 這是假後端加單一瀏覽器（Chrome）的證據，不是真後端、真proxy、跨瀏覽器、實體手機或hosted CI；腳本沒有保留為正式test target。
 
 ## 官方參考
 

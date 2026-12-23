@@ -120,7 +120,7 @@ PR #11已合併為 `fe8a2e7`，最終功能head為 `f3f8a0e`；本輪已核對ma
 
 ### 第五站先讀：商品查詢service與DI
 
-[第5站完整教材](../docs/learning/angular-products-service.md) 將以一個 `ProductsApi` 封裝HTTP與回傳辨識，App只保有畫面與選量／小計狀態；不把root service變成商品快取或全域store。這輪先交教材，**正式App仍直接注入HttpClient，尚未新增service**。新工作區 `angular-service-learning` 依自己的lockfile安裝相依，現有App build通過；教材抽出的骨架／完整目標strict編譯及14項service／DI替身契約檢查通過，不是瀏覽器或真HTTP驗收。實作時的完整接線回歸另做，不沿用舊案例。
+[第5站完整教材](../docs/learning/angular-products-service.md) 將以一個 `ProductsApi` 封裝HTTP與回傳辨識，App只保有畫面與選量／小計狀態；不把root service變成商品快取或全域store。2026-12-23已正式實作：**App改注入ProductsApi，不再直接使用HttpClient**（`src/app/products-api.ts`）。新工作區 `angular-service-learning` 依自己的lockfile安裝相依，接線後strict build通過、使用者瀏覽器載入確認正確；教材階段的14項替身契約檢查不是瀏覽器或真HTTP驗收。重查、空清單、格式錯誤、HTTP失敗與選量／小計已另以Chrome headless＋假API做21項回歸全過（見教材第11節），不沿用舊案例；不是真後端或跨瀏覽器驗收。
 
 ## 這輪不加入什麼？
 
