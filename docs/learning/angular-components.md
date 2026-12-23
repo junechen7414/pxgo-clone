@@ -316,6 +316,12 @@ App 原本的 `QuantityInput` 宣告與 `readQuantity` 移除，改用子元件�
 
 **驗證範圍：** `npm --prefix frontend run build` 通過，沒有新警告；使用者手動操作確認行為與抽取前一致。這**不是**新的自動化瀏覽器回歸（第 10 節的 38 項屬於暫存原型），也不是 hosted CI、真後端／proxy 或實體手機證據。
 
+## 12. 第4站已完成，接續第5站
+
+本階段實作提交 `f3f8a0e5abf081adb069068de7d5ef168ba32b23` 已隨 [PR #11](https://github.com/junechen7414/pxgo-clone/pull/11) 合併為 `fe8a2e78d82d030fa09a5aa853a11861772efd1f`。使用者確認第4站與工作區清理完成；2026-12-22核對main已有QuantityField與App接線，Git亦無原第4站worktree登記。第1～10節是原先教材準備流程，第11節才是正式實作紀錄，不再要求重做骨架。
+
+下一站讀 [商品查詢service與DI](angular-products-service.md)，改學HTTP資料取得的Interface，而非繼續切更多UI元件。第5站使用新工作區、先交教材，正式App尚未改用service，不自動增加確認頁或送單。
+
 ## 官方參考
 
 - [Angular：signal inputs與required inputs](https://angular.dev/guide/components/inputs)

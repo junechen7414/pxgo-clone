@@ -110,11 +110,17 @@ number版另行通過 `npm --prefix frontend run build` 與34項隔離Chromium�
 
 PR #10已由使用者合併為 `8b0b6e7`；其確切合併後CI與清理狀態見 [roadmap](../docs/roadmap.md)。本機main已同步，使用者已停止舊服務；舊本機／遠端分支及worktree登記皆不存在，僅Windows拒刪的空目錄待正常釋放。未強停程序、強刪或重試鎖定目錄。
 
-### 下一站：父子元件的資料與事件
+### 第四站：父子元件的資料與事件
 
 完整教材見 [Angular父子元件](../docs/learning/angular-components.md)。2026-12-21已依使用者要求把數量欄位抽成 `QuantityField` 子元件並接進正式App：狀態仍由App持有，子層以 `input()` 接值、以 `output()` 回報普通 `{ raw, quantity, error }`。沒有新增套件、service、effect或測試工具，manifest／lockfile未改。
 
 驗證：`npm --prefix frontend run build` 通過，並由使用者手動確認行為與抽取前一致。這不是新的自動化瀏覽器回歸；教材第10節的38項是抽取前的隔離原型檢查，也不能當成hosted CI、真後端／proxy或實體手機證據。
+
+PR #11已合併為 `fe8a2e7`，最終功能head為 `f3f8a0e`；本輪已核對main確實有QuantityField接線，使用者也確認第4站及其worktree清理完成。此處不冒稱本輪另外重跑第4站的hosted CI或自動化回歸。
+
+### 第五站先讀：商品查詢service與DI
+
+[第5站完整教材](../docs/learning/angular-products-service.md) 將以一個 `ProductsApi` 封裝HTTP與回傳辨識，App只保有畫面與選量／小計狀態；不把root service變成商品快取或全域store。這輪先交教材，**正式App仍直接注入HttpClient，尚未新增service**。新工作區 `angular-service-learning` 依自己的lockfile安裝相依，現有App build通過；教材抽出的骨架／完整目標strict編譯及14項service／DI替身契約檢查通過，不是瀏覽器或真HTTP驗收。實作時的完整接線回歸另做，不沿用舊案例。
 
 ## 這輪不加入什麼？
 

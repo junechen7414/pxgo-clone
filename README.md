@@ -26,7 +26,9 @@
 
 第三站的 [數量輸入與 computed 小計](docs/learning/angular-quantity-subtotal.md) 已套入 App：HTML定義原生約束，事件讀validity／valueAsNumber並保存普通快照，computed只組合列與單一試算小計；重查清空、reload不保存。這是上一站狀態驅動畫面的應用增量，不逐語法解鎖；以可跑骨架逐段補完整行為並測試／編譯。使用者已試跑並接受先前文字輸入版的階段範圍，現明確要求改用原生 `type="number"` 簡化定義，不再保證保留任意非法原文。目前原生validity簡化版已獨立通過strict build與37項隔離Chromium檢查，不沿用前版結果；範圍與限制見教材第16節，最新發布／CI狀態見 [roadmap](docs/roadmap.md)。PR #10已由使用者合併為 `8b0b6e7`，合併後main CI與本機同步已核對；舊服務已停，本機／遠端分支及worktree登記皆已不存在；僅Windows拒刪的舊空目錄待正常釋放，詳見roadmap。不延伸送單、儲存／恢復、門市或新測試工具鏈。
 
-第四站先讀 [父子元件：資料向下，事件向上](docs/learning/angular-components.md)：用既有數量欄位認識 `input()`／`output()`、狀態所有權與樣式範圍，不改業務行為。本輪只有教材與已核對的骨架／完整目標範例，**尚未改正式App**；接續使用新的 `angular-component-learning` worktree，讀完再套用一個完整增量。
+第四站 [父子元件：資料向下，事件向上](docs/learning/angular-components.md) 已完成：正式App使用 `QuantityField` 的 `input()`／`output()`，狀態仍由App持有，使用者已確認行為不變。PR #11已合併為 `fe8a2e7`，原第4站worktree已退休，不再當成「只有教材」。
+
+第5站先讀 [商品查詢service與DI](docs/learning/angular-products-service.md)：用一個 `ProductsApi.load(): Promise<Product[]>` 封裝HTTP與回傳辨識，App保留畫面狀態及錯誤提示，不新增業務行為。本輪只有教材、未接線骨架與已編譯的完整目標，**正式App尚未改用service**；新的工作區為 `angular-service-learning`，範例契約檢查不當成正式接線驗收。
 
 ## 架構評估
 
