@@ -59,9 +59,10 @@ Node24是action本身的執行環境，不改應用Java25。Hosted Ubuntu管理r
 
 frontend workflow 由新舊前端、後端及自身相關變更觸發，使用 `.node-version` 的相容 Node。legacy 的 HTTP gate 以真後端與獨立 H2 file 驗契約及送單重播；Chromium E2E 在它之後執行，不借用個人電腦的 Edge／driver，也不以 HTTP 檢查冒充 browser 測試。
 
-- setup-node `7.1.0` 由官方 release／tag 核對後固定完整 SHA；只負責 Node 與 npm package cache，不快取 node_modules 或 Angular build。
+- setup-node `7.1.0` 由官方 release／tag 核對後固定完整 SHA；只負責 Node 與 pnpm store 的 package cache（`cache: pnpm`，兩個 `pnpm-lock.yaml` 為 key），不快取 node_modules 或 Angular build。`pnpm/action-setup` `v6.1.1`（完整 SHA `73e46992e05b19abd31f2f3c20e0e7370d762115`）先於 setup-node 安裝 pnpm，版本取自 `frontend/package.json` 的 `packageManager`（12.6.0）。
 - Gradle 仍只有 setup-gradle basic 管 User Home；setup-java不另開cache，無額外actions/cache重管相同目錄。
-- 同機開另一worktree仍需 `npm ci`，提交的鎖檔才是重建依據；cache只加速下載，不是版本來源或測試通過證據。
+- 同機開另一worktree仍需 `pnpm install --frozen-lockfile`，提交的鎖檔才是重建依據；cache只加速下載，不是版本來源或測試通過證據。
+- **2026-12-23 改用 pnpm：** 兩個前端各自以 `pnpm-lock.yaml` 取代 `package-lock.json`（用 `pnpm import` 保留原相依版本），CI 依 `pnpm --dir <專案> install --frozen-lockfile` 安裝；步驟順序與 gates 不變，`playwright install` 改為 `pnpm exec`。pnpm12 對有 install script 的依賴要求逐一決定，各專案 `pnpm-workspace.yaml` 的 `allowBuilds` 將4項明確設為 `false`（與先前不批准一致）。本機已驗新版 build、legacy 161項、build、型別檢查、HTTP integration與Chromium E2E 3項；**這個workflow的hosted結果以PR最新head的checks為準，這裡不預先宣稱。**
 - Angular JUnit與測試擁有的後端啟停日誌保留14天，不上傳DB、環境檔或完整工作區。HTTP runner會核對自有DB再正常關閉其JVM，不需公開shutdown或遠端JMX。
 - 2026-12-01，功能提交 `b356253` 與獨立CI提交 `18df9118a95f0be74cc30cb4e95648420d318f3d` 已推送；以下兩個push run的head均為 `18df911`，結論皆success，並已下載XML核對，不借用舊main或PR #1結果。
   - [Backend CI 46582642770](https://github.com/junechen7414/pxgo-clone/actions/runs/46582642770)：7 suites、24 tests，0 failures／errors／skipped；測試、Javadoc、JAR與報告上傳成功。

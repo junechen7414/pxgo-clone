@@ -114,7 +114,7 @@ export class FrontendServer {
   /** Checks that the production build exists, then listens on 127.0.0.1 port 0 within 10s. Call once. */
   async start(): Promise<void> {
     assert.ok(fs.existsSync(path.join(distribution, 'index.html')),
-      'Build Angular first: npm --prefix frontend-legacy run build');
+      'Build Angular first: pnpm --dir frontend-legacy run build');
     await within(new Promise<void>((resolve, reject) => {
       this.server.once('error', reject);
       this.server.listen(0, '127.0.0.1', resolve);

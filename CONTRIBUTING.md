@@ -23,7 +23,7 @@
 
 - 新學習起點見 [frontend README](frontend/README.md)，目前只用一個 App，不預造 feature、service 或 Flow。下列購買／恢復規則針對 [legacy 前端](frontend-legacy/README.md#架構與閱讀順序)：按購買 feature 集中，再以 pages／services／models 分清責任，測試隨被測檔案放置，不預造 core／shared 空層；頁面範圍狀態不自動變成全域 store，先寫有用的 TSDoc 呼叫契約，再做實作。
 - TypeScript型別不驗證網路或browser storage；必要輸入在interface辨識。原意圖key與內容一起保存，技術失敗不換key、不自動POST重試；不要讓template／effect產生送單副作用。
-- 專案相依與鎖檔提交，node_modules、報告及暫存不提交；在相容 Node 下各自用自己的 lockfile 跑 npm ci。新版先驗 strict build；legacy 的 Angular CLI 測試、strict build、真 HTTP 與 Chromium gates 保留，不能拿舊案例當新版驗收。不擅加 formatter／linter 或保留無用途的 CLI 產物。
+- 專案相依與鎖檔提交，node_modules、報告及暫存不提交；在相容 Node 與固定版 pnpm（`packageManager`）下各自用自己的 lockfile 跑 `pnpm install --frozen-lockfile`。新版先驗 strict build；legacy 的 Angular CLI 測試、strict build、真 HTTP 與 Chromium gates 保留，不能拿舊案例當新版驗收。不擅加 formatter／linter 或保留無用途的 CLI 產物。
 
 ## Commit message
 
