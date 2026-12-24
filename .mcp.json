@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "angular-cli": {
+      "command": "cmd",
+      "args": ["/c", "pnpm", "--dir", "${CLAUDE_PROJECT_DIR:-.}/frontend", "exec", "ng", "mcp"]
+    }
+  }
+}
