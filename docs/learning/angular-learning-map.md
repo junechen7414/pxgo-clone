@@ -45,7 +45,7 @@ App（畫面狀態：message／loading／products／quantityInputs；推導：ro
 | --- | --- | --- | --- |
 | 非同步與錯誤延伸 | **延伸**：第 5 站第 7 節講過 Promise／Observable 與拒絕契約 | `loadProducts()` 的 `try／catch／finally` | 有基本流程；沒有取消、逾時、重試 |
 | 資料與表單（Forms） | **延伸**：第 3 站講過原生 `validity`，第 5 站講過回應辨識 | `QuantityField` 的原生約束與快照 | 沒有 `@angular/forms` |
-| 測試 | **全新** | 無 | **沒有**：沒有 test target、vitest、jsdom；只有第 5 站的暫存回歸腳本 |
+| 測試 | **全新** | `products-api.spec.ts` | **已加入最小設施**（2026-12-24）：test target、vitest、jsdom、`ProductsApi` 的 12 項 service 測試；尚無元件測試與真瀏覽器測試。說明見 [angular-test-and-config.md](angular-test-and-config.md) |
 | 狀態與流程延伸 | **延伸**：第 2、3 站講過 signal 與 computed | `message`、`loading`、`products`、`quantityInputs` | 有，但同步靠手動 |
 
 ### 依賴與建議順序

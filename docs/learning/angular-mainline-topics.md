@@ -3,7 +3,7 @@
 這份教材接在 [第 5 站 service 與 DI](angular-products-service.md) 之後，一次講完四個主題。**你可以單章跳讀，也可以只讀地圖。** 先讀 [學習地圖](angular-learning-map.md) 會更清楚各章的位置與依賴。
 
 > **狀態聲明（2026-12-24）：**
-> - 這是教學文件，**沒有改任何程式、設定或相依，也沒有執行任何程式碼**。
+> - 原本是純教學文件；**第三章的最小測試設施之後已實作**（見 [測試工具與 angular.json 逐項說明](angular-test-and-config.md)）。第 3.1、3.6、3.7 節描述的是**實作前**的狀態，其餘章節仍未改任何程式。
 > - 文中的程式片段是**概念示意**，沒有經過編譯，不是可直接貼上的實作目標；真要實作時會另做可編譯的骨架。
 > - 引用「現在的程式」的地方，已對照 2026-12-24 的 `main`（`65d5630`）原始碼。
 > - 每章最後的「對應增量」都是**候選**，尚未決定要做。
@@ -173,7 +173,7 @@ async loadProducts(): Promise<void> {
 
 ## 第三章　測試
 
-### 3.1 現況：新版沒有永久測試
+### 3.1 現況：新版沒有永久測試（實作前；已於 2026-12-24 補上，見 [說明文件](angular-test-and-config.md)）
 
 - [`frontend/package.json`](../../frontend/package.json) **沒有** `vitest`、`jsdom`、`test` script；`angular.json` 也沒有 test target。
 - 第 5 站的「21 項畫面回歸」是**暫存腳本**，用假 API 與 Chrome headless 跑，**沒有進 repo**，也不會在 CI 重跑。
