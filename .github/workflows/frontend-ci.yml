@@ -51,6 +51,8 @@ jobs:
         run: pnpm --dir frontend install --frozen-lockfile
       - name: Build new Angular learning starter with strict templates
         run: pnpm --dir frontend run build
+      - name: Test new Angular learning starter
+        run: pnpm --dir frontend test
       - name: Install locked legacy frontend dependencies
         run: pnpm --dir frontend-legacy install --frozen-lockfile
       - name: Test legacy Angular with CLI runner
