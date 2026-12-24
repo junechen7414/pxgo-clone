@@ -50,7 +50,7 @@
 
 `ProductsApi.load(): Promise<Product[]>`：每次明確呼叫查詢一次，成功回傳整份已辨識清單；HTTP／JSON／必要欄位或重複ID失敗時Promise拒絕，不能偷偷回空陣列或部分資料。
 
-- service：`@Injectable({ providedIn: 'root' })`、注入HttpClient、相對GET、firstValueFrom、Product與原有readProducts／isProduct；不因移動而改驗證政策。
+- service：`@Service()`（預設root範圍）、注入HttpClient、相對GET、firstValueFrom、Product與原有readProducts／isProduct；不因移動而改驗證政策。
 - App：注入ProductsApi，維持products／loading／message、quantityInputs、rows／subtotal、開始清空、catch／finally與UI提示。
 - QuantityField：維持input／output普通快照、HTML原生約束、統一錯誤與局部樣式，不發HTTP。
 - root共享的是無狀態service物件，不是HTTP回應；建構不發請求，每次load重新訂閱。維持現有Promise／await，不改成整套RxJS狀態流。

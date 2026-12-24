@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Service, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
@@ -10,7 +10,7 @@ export interface Product {
 }
 
 /** 封裝本次商品GET與回傳辨識；不保存商品、不管理畫面或自動重試。 */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ProductsApi {
   private readonly http = inject(HttpClient);
 
