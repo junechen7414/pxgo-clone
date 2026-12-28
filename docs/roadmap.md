@@ -8,7 +8,8 @@
 - 建立第5站前，Git只登記main，原 `angular-component-learning`目錄不存在，本機main乾淨並位於fe8a2e7。新工作區為 `.claude/worktrees/angular-service-learning/`、分支 `worktree-angular-service-learning`，同樣以fe8a2e7為基準；不沿用已退休工作區。較早quantity同名路徑仍被本次啟動環境引用但非worktree，本輪不處理或刪除它，不以其存在否定第4站退休結果。
 - **第5站已正式實作**：[商品查詢service與DI](learning/angular-products-service.md)。單一 `ProductsApi.load(): Promise<Product[]>`封裝HTTP與整份回傳辨識；App維持載入／提示、商品／數量與小計，QuantityField不變。學root實例與每次請求、Promise錯誤契約、型別與執行期辨識的差別；不新增確認頁、POST、快取、全域狀態或工具鏈。
 - 2026-12-23：新增 `frontend/src/app/products-api.ts`，App改注入ProductsApi並刪除自身的Product／readProducts／isProduct與HttpClient／firstValueFrom匯入。checkpoint一（骨架）與checkpoint二（完整接線）strict build均通過；使用者於瀏覽器按載入確認結果正確。checkpoint三完整回歸已用Chrome headless對正式build與假API逐項驗證，21項全過（重查、空清單、格式錯誤、HTTP失敗、選量／小計、無POST；詳見教材第11節）；非真後端／跨瀏覽器，也無hosted CI。設定／manifest／lockfile／後端均未改動。
-- 下一步：commit／push／PR依使用者當次授權，先前僅授權6份文件本機commit。換代理先讀 [最新handout](learning/frontend-learning-handout.md)。
+- **已合併：** 第5站為 [PR #12](https://github.com/junechen7414/pxgo-clone/pull/12)（`fcd46c1`），前端與 legacy 改用 pnpm 為 [PR #13](https://github.com/junechen7414/pxgo-clone/pull/13)（`65d5630`，main Frontend CI success）。兩個舊工作區的Git登記與分支均已清理；`.claude/worktrees/` 下兩個空目錄（`angular-quantity-learning`、`angular-service-learning`）因Windows占用待使用者關閉相關session後手動刪除。
+- **教材改為批次交付（2026-12-24）：** 新增 [學習地圖](learning/angular-learning-map.md) 與 [主線教材：四個延伸主題](learning/angular-mainline-topics.md)（非同步與錯誤、Forms、測試、狀態與流程）。這是教學文件，沒有改程式、設定或相依，也沒有執行程式；章末的「對應增量」都是候選，**尚未決定實作**。換代理先讀 [最新handout](learning/frontend-learning-handout.md)。
 
 ## 2026-12-21：第四站教材準備快照（歷史）
 

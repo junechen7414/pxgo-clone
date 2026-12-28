@@ -47,13 +47,13 @@ service不操作DOM、不寫畫面signal、不顯示toast，也不把錯誤轉�
 ## 3. DI：用你已懂的Spring概念對照
 
 ```ts
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ProductsApi {
   private readonly http = inject(HttpClient);
 }
 ```
 
-- `@Injectable`提供Angular建立／注入這個class所需的資訊；`providedIn: 'root'`讓應用root injector可提供它。
+- `@Service()`提供Angular建立／注入這個class所需的資訊；預設就由應用root injector提供，不必另寫 `providedIn: 'root'`。
 - App用 `inject(ProductsApi)` 取得依賴，由Angular處理建立與相依關係，不自己 `new ProductsApi()`。
 - 這和Spring把物件交給容器管理、使用者不手動組完整依賴鏈的想法相近；但瀏覽器的Angular應用不是後端JVM，不能把兩邊的容器或生命週期當成同一份。
 
@@ -68,7 +68,7 @@ export class ProductsApi {
 將來正式套用時，第一個checkpoint只新增 `frontend/src/app/products-api.ts`，不修改App、不替換查詢：
 
 ```ts
-import { Injectable } from '@angular/core';
+import { Service } from '@angular/core';
 
 export interface Product {
   readonly productId: number;
@@ -77,7 +77,7 @@ export interface Product {
   readonly availableQuantity: number;
 }
 
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ProductsApi {
   /** 一次查詢取得已辨識的商品；HTTP或資料格式失敗時Promise拒絕。 */
   async load(): Promise<Product[]> {
@@ -95,7 +95,7 @@ export class ProductsApi {
 以下是之後取代骨架的完整 `products-api.ts`。`readProducts`與 `isProduct`沿用現有規則，不藉搬家順便放寬或加嚴API政策。
 
 ```ts
-import { Injectable, inject } from '@angular/core';
+import { Service, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
@@ -107,7 +107,7 @@ export interface Product {
 }
 
 /** 封裝本次商品GET與回傳辨識；不保存商品、不管理畫面或自動重試。 */
-@Injectable({ providedIn: 'root' })
+@Service()
 export class ProductsApi {
   private readonly http = inject(HttpClient);
 
@@ -195,7 +195,7 @@ App內原本的Product、readProducts、isProduct移除，**不是保留兩份�
 
 ### 這次不加 `imports: [ProductsApi]`
 
-第4站的 `imports: [QuantityField]` 是給template用子元件；ProductsApi不是template tag，不放進那裡。這次由 `providedIn: 'root'`提供service，不再加一份 `providers: [ProductsApi]`。
+第4站的 `imports: [QuantityField]` 是給template用子元件；ProductsApi不是template tag，不放進那裡。這次由 `@Service()` 預設的root範圍提供service，不再加一份 `providers: [ProductsApi]`。
 
 沿用現有已能正常查詢的HttpClient注入設定，不重建bootstrap、改proxy或導入新的HTTP工具。`app.config.ts`、`main.ts`、manifest／lockfile、CLI／CI均不用因本次抽取改動。
 
@@ -280,4 +280,4 @@ App內原本的Product、readProducts、isProduct移除，**不是保留兩份�
 - [Angular：HttpClient請求、型別與錯誤](https://angular.dev/guide/http/making-requests)
 - [RxJS：firstValueFrom](https://rxjs.dev/api/index/function/firstValueFrom)
 
-範例以本專案鎖定的Angular22.3.0／RxJS7.8.2為準，使用既有可用的 `@Injectable`；不因線上文件出現更新寫法便順便升級或改全專案慣例。
+範例以本專案鎖定的Angular22.3.0／RxJS7.8.2為準。Angular v22起官方best practices建議新的單例service用 `@Service()`，本專案新版 `frontend/` 的 `ProductsApi` 已採用；`@Service()` 預設範圍與 `@Injectable({ providedIn: 'root' })` 相同，行為不變。`frontend-legacy/` 沿用 `@Injectable`，不為此改動舊版。

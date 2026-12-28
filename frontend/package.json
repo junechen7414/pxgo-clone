@@ -10,7 +10,8 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve --host 127.0.0.1 --port 4200",
-    "build": "ng build --configuration production"
+    "build": "ng build --configuration production",
+    "test": "ng test --watch=false"
   },
   "dependencies": {
     "@angular/common": "22.3.0",
@@ -24,6 +25,8 @@
     "@angular/build": "22.3.0",
     "@angular/cli": "22.3.0",
     "@angular/compiler-cli": "22.3.0",
-    "typescript": "6.0.3"
+    "jsdom": "31.0.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   }
 }
